@@ -1,29 +1,14 @@
 <script setup lang="ts">
+import { useSystemConfig } from '~/api/system'
+import { submitVoteRequest, useVoteStatistics } from '~/api/vote'
+
 const toast = useToast()
 
-interface VoteResponse {
-  code: string | number
-  message?: string
-  msg?: string
-  data: {
-    total: number
-    agree?: number
-    disagree?: number
-    userVote?: {
-      voteType: number
-      opinion?: string
-      createTime?: string
-    } | null
-  } | null
-}
-
-// SSR 等待统计数据，水合时复用 Nuxt payload，不重复请求。
-const { data: stats, status: statsStatus, error: statsError, refresh: refreshStats } = await useFetch<VoteResponse>('/api/vote/statistics', {
-  key: 'vote-statistics',
-  server: true,
-  timeout: 15000,
-  retry: 0
-})
+// 两个请求并行执行，水合时复用 Nuxt payload。
+const [
+  { data: systemConfig, status: configStatus, refresh: refreshConfig },
+  { data: stats, status: statsStatus, error: statsError, refresh: refreshStats }
+] = await Promise.all([useSystemConfig(), useVoteStatistics()])
 const statsFailure = computed(() => {
   if (statsError.value) return '统计加载失败，请稍后重试'
   if (stats.value && !['0', '200'].includes(String(stats.value.code))) {
@@ -82,15 +67,7 @@ const submitVote = async () => {
 
   loading.value = true
   try {
-    const res = await $fetch<VoteResponse>('/api/vote/submit', {
-      method: 'POST',
-      retry: 0,
-      query: { 
-        voteType: currentVoteType.value,
-        opinion: opinion.value,
-        'cf-turnstile-response': turnstileToken.value
-      }
-    })
+    const res = await submitVoteRequest(currentVoteType.value, opinion.value, turnstileToken.value)
     
     if (['0', '200'].includes(String(res.code))) {
       toast.add({ title: '投票成功', color: 'success' })
@@ -128,6 +105,8 @@ const submitVote = async () => {
         <div class="absolute inset-0 bg-black/25"></div>
       </div>
 
+      <HomeBanner :image-urls="systemConfig.homeBannerUrls" />
+
       <!-- Hero Content -->
       <UPageHero
         title="男娘网 Web项目"
@@ -149,6 +128,8 @@ const submitVote = async () => {
         </template>
       </UPageHero>
     </div>
+
+    <CountyMap />
 
     <!-- Voting Section -->
     <UPageSection
@@ -212,7 +193,7 @@ const submitVote = async () => {
                   <UButton
                     class="flex-1 justify-center"
                     size="xl"
-                    color="gray"
+                    color="neutral"
                     variant="ghost"
                     label="取消"
                     @click="cancelConfirm"
@@ -242,14 +223,31 @@ const submitVote = async () => {
 
                 <!-- Cloudflare Turnstile Widget -->
                 <div class="flex justify-center py-2 min-h-[65px]">
-                  <NuxtTurnstile v-model="turnstileToken" :options="{ theme: 'light' }" />
+                  <NuxtTurnstile
+                    v-if="systemConfig.turnstileSiteKey"
+                    :key="systemConfig.turnstileSiteKey"
+                    v-model="turnstileToken"
+                    :site-key="systemConfig.turnstileSiteKey"
+                    :options="{ theme: 'light' }"
+                  />
+                  <div v-else class="space-y-2 text-center">
+                    <p role="status" class="text-sm text-gray-500">
+                      {{ configStatus === 'pending' ? '正在加载安全验证配置…' : '安全验证配置暂不可用，请重试' }}
+                    </p>
+                    <UButton
+                      label="重新加载配置"
+                      variant="soft"
+                      :loading="configStatus === 'pending'"
+                      @click="refreshConfig()"
+                    />
+                  </div>
                 </div>
                 
                 <div class="flex gap-4 w-full pt-5">
                   <UButton
                     class="flex-1 justify-center"
                     size="xl"
-                    color="gray"
+                    color="neutral"
                     variant="ghost"
                     label="返回"
                     @click="cancelVote"

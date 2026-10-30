@@ -25,16 +25,51 @@ NUXT_API_BASE='https://api.mcgo.ninocs.com:24264' \
 PORT=8964 node .output/server/index.mjs
 ```
 
-PM2 已有服务：
+## PM2 生产环境
+
+根目录的 `ecosystem.config.cjs` 统一设置生产运行变量：
+
+- `NODE_ENV=production`
+- `HOST=0.0.0.0`
+- `PORT=8964`
+- `NUXT_API_BASE=https://api.mcgo.ninocs.com:24264`
+
+安装 PM2、构建并启动：
 
 ```bash
-NUXT_API_BASE='https://api.mcgo.ninocs.com:24264' \
-PORT=8964 pm2 restart nanniang-web --update-env
+npm install -g pm2
+pnpm install
+pnpm build
+pnpm pm2:start
 pm2 save
 ```
 
+更新构建后重新加载：
+
+```bash
+pnpm build
+pnpm pm2:reload
+pm2 save
+```
+
+部署机已有同名服务时，用下面的命令读取最新配置和环境变量：
+
+```bash
+pm2 reload ecosystem.config.cjs --env production --update-env
+pm2 save
+```
+
+PM2 不会自动读取项目根目录的 `.env`。需要临时覆盖配置时，在启动或重载命令前设置
+shell 环境变量即可，例如：
+
+```bash
+NUXT_API_BASE='https://api.example.com' PORT=8965 \
+pm2 start ecosystem.config.cjs --env production
+```
+
 如果直接上传 `.output` 的内容，启动路径为 `server/index.mjs`。
-也可在 Node 20.6+ 使用 `node --env-file=/实际路径/.env .output/server/index.mjs`。
+此时需要把 `ecosystem.config.cjs` 中的 `script` 改为该路径。也可在 Node 20.6+
+使用 `node --env-file=/实际路径/.env .output/server/index.mjs`。
 
 验收：`curl -s http://localhost:8964/` 的 HTML 中应直接包含“已有”及后端返回的总票数；
 刷新浏览器后，Network 中不应出现水合触发的 `/api/vote/statistics` 请求。

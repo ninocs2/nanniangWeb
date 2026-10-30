@@ -1,6 +1,6 @@
 <script setup>
 
-const title = 'Where All Miracles Begin'
+const title = '男娘❀femboy'
 const description = 'A production-ready starter template powered by Nuxt UI. Build beautiful, accessible, and performant applications in minutes, not hours.'
 
 useSeoMeta({
@@ -14,6 +14,8 @@ useSeoMeta({
 </script>
 
 <template>
+  <TemplateMenu>
+  </TemplateMenu>
   <UApp>
     <UMain>
       <NuxtPage :page-key="route => route.path" />

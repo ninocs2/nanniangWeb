@@ -6,10 +6,6 @@ export default defineNuxtConfig({
     '@nuxtjs/turnstile'
   ],
 
-  turnstile: {
-    siteKey: process.env.NUXT_PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAAS2444444444444'
-  },
-
   ui: {
     fonts: false // 禁用 @nuxt/fonts 模块
   },
