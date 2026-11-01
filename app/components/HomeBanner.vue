@@ -30,13 +30,11 @@ onMounted(() => {
         :items="images"
         :loop="images.length > 1"
         :autoplay="autoplay"
-        :arrows="images.length > 1"
+        :arrows="false"
         :dots="images.length > 1"
         :ui="{
           container: 'ms-0',
           item: 'basis-full ps-0',
-          prev: 'start-3 sm:start-5',
-          next: 'end-3 sm:end-5',
           dots: 'absolute inset-x-0 bottom-3'
         }"
       >

@@ -14,16 +14,23 @@ interface VoteStatistics {
 export type VoteResponse = ApiResponse<VoteStatistics>
 
 export function useVoteStatistics() {
+  const { $api } = useNuxtApp()
   return useFetch<VoteResponse>('/api/vote/statistics', {
     key: 'vote-statistics',
     server: true,
     timeout: 15000,
-    retry: 0
+    retry: 0,
+    $fetch: $api
   })
 }
 
-export function submitVoteRequest(voteType: number, opinion: string, turnstileToken: string) {
-  return $fetch<VoteResponse>('/api/vote/submit', {
+export function submitVoteRequest(
+  request: typeof $fetch,
+  voteType: number,
+  opinion: string,
+  turnstileToken: string
+) {
+  return request<VoteResponse>('/api/vote/submit', {
     method: 'POST',
     retry: 0,
     query: {

@@ -2,6 +2,8 @@
 import type { EChartsType } from 'echarts/core'
 import { fetchRegionStatistics, type RegionCount } from '~/api/users'
 
+const { $api } = useNuxtApp()
+
 type MapFeature = {
   type: 'Feature'
   properties: { name: string, gb: string }
@@ -12,9 +14,9 @@ type MapFeature = {
 
 type Level = 'province' | 'city' | 'county'
 const levels = {
-  province: { label: '省级', url: '/中国_省.geojson' },
-  city: { label: '市级', url: '/中国_市.geojson' },
-  county: { label: '县级', url: '/County.geojson' }
+  province: { label: '省级', url: '/map/中国_省.geojson' },
+  city: { label: '市级', url: '/map/中国_市.geojson' },
+  county: { label: '县级', url: '/map/County.geojson' }
 }
 const container = ref<HTMLDivElement>()
 const loading = ref(false)
@@ -94,7 +96,7 @@ async function loadStatistics() {
   statsController = new AbortController()
   refreshCountLabels()
   try {
-    const rows = await fetchRegionStatistics(statsController.signal)
+    const rows = await fetchRegionStatistics($api, statsController.signal)
     if (disposed) return
     counts.value = new Map(rows.map(row => [row.adcode, row]))
     statsReady.value = true

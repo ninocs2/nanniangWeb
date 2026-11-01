@@ -2,7 +2,7 @@
 import { useSystemConfig } from '~/api/system'
 import { submitVoteRequest, useVoteStatistics } from '~/api/vote'
 
-const toast = useToast()
+const { $alert, $api } = useNuxtApp()
 
 // 两个请求并行执行，水合时复用 Nuxt payload。
 const [
@@ -30,7 +30,7 @@ const turnstileToken = ref('')
 
 const handleVoteClick = (voteType: number) => {
   if (voted.value) {
-    toast.add({ title: '您已经投过票了', color: 'warning' })
+    $alert.warning('您已经投过票了')
     return
   }
   currentVoteType.value = voteType
@@ -47,7 +47,7 @@ const cancelVote = () => {
 
 const startConfirm = () => {
   if (!turnstileToken.value) {
-    toast.add({ title: '请先完成安全验证', color: 'warning' })
+    $alert.warning('请先完成安全验证')
     return
   }
   isConfirming.value = true
@@ -60,31 +60,29 @@ const cancelConfirm = () => {
 const submitVote = async () => {
   if (loading.value || currentVoteType.value === null) return
   if (!turnstileToken.value) {
-    toast.add({ title: '验证令牌已过期，请重试', color: 'error' })
+    $alert.error('验证令牌已过期，请重试')
     isConfirming.value = false
     return
   }
 
   loading.value = true
   try {
-    const res = await submitVoteRequest(currentVoteType.value, opinion.value, turnstileToken.value)
+    const res = await submitVoteRequest($api, currentVoteType.value, opinion.value, turnstileToken.value)
     
     if (['0', '200'].includes(String(res.code))) {
-      toast.add({ title: '投票成功', color: 'success' })
+      $alert.success('投票成功')
       showOpinionInput.value = false
       isConfirming.value = false
       if (res.data) {
         stats.value = res
       }
     } else {
-      toast.add({ title: res.message || '投票失败', color: 'error' })
       isConfirming.value = false
       // 失败后重置验证由 NuxtTurnstile 自动或手动处理
       turnstileToken.value = ''
     }
-  } catch (err: any) {
-    const msg = err.data?.message || err.data?.msg || '服务器连接失败'
-    toast.add({ title: msg, color: 'error' })
+  } catch {
+    // 全局 $api 已统一展示接口错误。
     isConfirming.value = false
   } finally {
     loading.value = false
@@ -128,8 +126,6 @@ const submitVote = async () => {
         </template>
       </UPageHero>
     </div>
-
-    <CountyMap />
 
     <!-- Voting Section -->
     <UPageSection

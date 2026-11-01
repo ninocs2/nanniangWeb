@@ -7,6 +7,15 @@
   }
 }
 
+#nprogress .bar {
+  height: 3px;
+  background: #00c16a;
+}
+
+#nprogress .peg {
+  box-shadow: 0 0 10px #00c16a, 0 0 5px #00c16a;
+}
+
 @theme static {
   --font-sans: 'Public Sans', sans-serif;
 

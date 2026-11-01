@@ -17,7 +17,7 @@ const emptyConfig = (): SystemConfig => ({
 })
 
 export function useSystemConfig() {
-  const requestFetch = useRequestFetch()
+  const { $api } = useNuxtApp()
   const pageError = useError()
   const isErrorPage = Boolean(pageError.value)
   const errorData = pageError.value?.data
@@ -26,7 +26,7 @@ export function useSystemConfig() {
 
   // 配置失败进入错误页后不再重试同一请求，避免重复等待或递归报错。
   const request = useAsyncData('system-config', async () => {
-    const response = await requestFetch<ApiResponse<SystemConfig>>('/api/system/config', {
+    const response = await $api<ApiResponse<SystemConfig>>('/api/system/config', {
       timeout: 5000,
       retry: 0
     })

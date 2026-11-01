@@ -6,8 +6,11 @@ export interface RegionCount {
   belowThreshold: boolean
 }
 
-export async function fetchRegionStatistics(signal?: AbortSignal): Promise<RegionCount[]> {
-  const response = await $fetch<ApiResponse<RegionCount[]>>('/api/users/region-statistics', {
+export async function fetchRegionStatistics(
+  request: typeof $fetch,
+  signal?: AbortSignal
+): Promise<RegionCount[]> {
+  const response = await request<ApiResponse<RegionCount[]>>('/api/users/region-statistics', {
     signal,
     timeout: 15000,
     retry: 0
