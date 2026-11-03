@@ -1,6 +1,31 @@
 {
-  "name": "nanniang",
-  "private": true,
+  "name": "@ninocs2/nanniang",
+  "version": "0.1.0",
+  "description": "Nanniang Nuxt web application",
+  "private": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ninocs2/nanniangWeb.git"
+  },
+  "homepage": "https://github.com/ninocs2/nanniangWeb#readme",
+  "bugs": {
+    "url": "https://github.com/ninocs2/nanniangWeb/issues"
+  },
+  "license": "MIT",
+  "files": [
+    "app",
+    "server",
+    "public",
+    "eslint.config.mjs",
+    "nuxt.config.ts",
+    "tsconfig.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
+  },
   "type": "module",
   "scripts": {
     "build": "nuxt build",
