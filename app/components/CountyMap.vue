@@ -13,6 +13,7 @@ type MapFeature = {
 }
 
 type Level = 'province' | 'city' | 'county'
+const MAX_ZOOM = 80
 const levels = {
   province: { label: '省级', url: '/map/中国_省.geojson' },
   city: { label: '市级', url: '/map/中国_市.geojson' },
@@ -220,11 +221,12 @@ async function loadMap(level: Level = targetLevel.value) {
         boundingCoords: bounds,
         ...view,
         roam: true,
-        scaleLimit: { min: 1, max: 25 },
+        scaleLimit: { min: 1, max: MAX_ZOOM },
         layoutCenter: ['50%', '50%'],
         layoutSize: '95%',
         label: {
-          show: true,
+          // 县级区域数量多，全部标签会显著拖慢缩放；悬停时仍会显示标签。
+          show: level !== 'county',
           formatter: regionName,
           fontSize: level === 'province' ? 12 : 10,
           color: '#334155',
@@ -253,7 +255,7 @@ async function loadMap(level: Level = targetLevel.value) {
         data: cache.get(level)?.lines ?? [],
         lineStyle: { color: '#64748b', width: 1, opacity: 1 }
       }]
-    })
+    }, { lazyUpdate: true })
     currentLevel.value = level
     selected.value = ''
     ready.value = true

@@ -1,0 +1,693 @@
+<template>
+  <div class="login-container">
+    <!-- 左侧图片区域 -->
+    <div class="left-section">
+      <div
+        class="image-placeholder"
+        :class="{ visible: !imageLoaded && !imageFailed }"
+        aria-hidden="true"
+      >
+        <span class="placeholder-glow" />
+      </div>
+      <transition name="fade">
+        <img 
+          v-if="currentImage"
+          :key="currentImage" 
+          :src="currentImage" 
+          alt="登录背景" 
+          class="login-bg"
+          decoding="async"
+          fetchpriority="high"
+          @load="handleImageLoad"
+        >
+      </transition>
+      <div class="overlay" :class="{ show: imageLoaded || imageFailed }">
+        <div class="typewriter-container">
+          <div class="typewriter">
+            <span class="typewriter-text" :class="{ 'typing': isTyping }">{{ currentText }}</span>
+            <span class="cursor" :class="{ 'blink': isBlinking }">|</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧按钮区域 -->
+    <div class="right-section">
+      <div class="welcome-section">
+        <h2 class="welcome-title">欢迎来到 Femboy 避难所</h2>
+        <p class="welcome-subtitle">Welcome to the Femboy Sanctuary!</p>
+      </div>
+      <div class="buttons-container">
+        <button class="action-btn login-btn" @click="showLoginModal = true">
+          <img src="/svg/login.svg" class="btn-icon" alt="登录">
+          <span>登录账号</span>
+        </button>
+
+        <div class="divider">
+          <span class="divider-text">或</span>
+        </div>
+        
+        <!-- 第三方应用授权登录按钮 -->
+        <div class="social-login">
+          <button class="social-btn qq-btn" @click="handleQqLogin">
+            <img src="/svg/qq.svg" class="social-icon" alt="QQ登录">
+            <span>通过 QQ 继续</span>
+          </button>
+        </div>
+        <h2 class="section-title">没有账号？</h2>
+        <button 
+          class="action-btn register-btn" 
+          @click="handleRegisterClick"
+        >
+          <img src="/svg/profile_fill.svg" class="btn-icon" alt="注册">
+          <span>立即注册</span>
+        </button>
+      </div>
+      <div class="footer-text">
+        <p>登录即代表您同意我们的
+          <a href="/protocal/agreement.html" target="_blank" class="link">用户协议</a>
+          和
+          <a href="/protocal/privacyPolicy.html" target="_blank" class="link">隐私政策</a>
+        </p>
+      </div>
+    </div>
+
+    <!-- 使用 transition 包装登录弹窗 -->
+    <transition name="modal-fade" appear>
+      <LoginModal 
+        v-if="showLoginModal" 
+        @close="showLoginModal = false"
+        @login-success="handleLoginSuccess"
+        :show="showLoginModal"
+      />
+    </transition>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { onMounted, onUnmounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import LoginModal from '@/components/user/auth/LoginModal.vue'
+import { alertService } from '@/utils/alertService'
+
+const router = useRouter()
+
+// 控制弹窗显示
+const showLoginModal = ref(false)
+
+// 处理注册点击
+const handleRegisterClick = () => {
+  router.push('/user/Register')
+}
+
+// 处理登录成功事件
+const handleLoginSuccess = () => {
+  showLoginModal.value = false
+}
+
+// 打字机效果相关
+const texts = [
+  'Sensei~欢迎回来！',
+  '永远相信美好的事情即将发生！',
+  '一切奇迹的起点',
+  '科技不是高高在上，而是服务人民。——雷军'
+]
+const currentText = ref('')
+const currentIndex = ref(0)
+const isTyping = ref(true)
+const isBlinking = ref(true)
+
+// 背景图片数组
+const backgroundImages = Array.from({ length: 6 }, (_, i) =>
+  `https://s3.mcgo.api.ernai.net/pictures/web/contexts/login/start_${i + 1}.jpg`
+)
+
+// 当前显示的图片
+const currentImage = ref('')
+const imageLoaded = ref(false)
+const imageFailed = ref(false)
+let disposed = false
+
+const preloadImage = (url: string) => {
+  return new Promise<boolean>((resolve) => {
+    const image = new Image()
+    image.decoding = 'async'
+    image.setAttribute('fetchpriority', 'high')
+    image.onload = () => {
+      void image.decode().catch(() => undefined).finally(() => resolve(true))
+    }
+    image.onerror = () => resolve(false)
+    image.src = url
+  })
+}
+
+const loadRandomImage = async () => {
+  const candidates = [...backgroundImages]
+  for (let index = candidates.length - 1; index > 0; index--) {
+    const randomIndex = Math.floor(Math.random() * (index + 1))
+    const current = candidates[index]
+    candidates[index] = candidates[randomIndex] as string
+    candidates[randomIndex] = current as string
+  }
+
+  for (const url of candidates) {
+    if (disposed) return
+    if (await preloadImage(url)) {
+      currentImage.value = url
+      return
+    }
+  }
+  if (!disposed) imageFailed.value = true
+}
+
+// 图片加载完成的处理函数
+const handleImageLoad = () => {
+  imageLoaded.value = true
+}
+
+// 打字效果函数
+const typeText = async () => {
+  while (true) {
+    const text = texts[currentIndex.value] ?? ''
+    isTyping.value = true
+    
+    // 打字效果
+    for (let i = 0; i <= text.length; i++) {
+      currentText.value = text.substring(0, i)
+      await new Promise(resolve => setTimeout(resolve, 100)) // 打字速度
+    }
+    
+    isTyping.value = false
+    await new Promise(resolve => setTimeout(resolve, 2000)) // 等待时间
+    
+    // 删除效果
+    for (let i = text.length; i >= 0; i--) {
+      currentText.value = text.substring(0, i)
+      await new Promise(resolve => setTimeout(resolve, 50)) // 删除速度
+    }
+    
+    currentIndex.value = (currentIndex.value + 1) % texts.length
+    await new Promise(resolve => setTimeout(resolve, 500)) // 切换文本前的等待时间
+  }
+}
+
+// 组件挂载时选择随机图片并启动打字机效果
+onMounted(() => {
+  void loadRandomImage()
+  void typeText()
+})
+
+onUnmounted(() => {
+  disposed = true
+})
+
+const handleQqLogin = () => {
+  alertService.info('QQ 登录功能暂未开放，敬请期待')
+}
+</script>
+
+<style scoped>
+.login-container {
+  display: flex;
+  height: 100vh;
+  height: 100dvh;
+  width: 100vw;
+  overflow: hidden;
+  color: #f8fafc;
+  background: #020617;
+}
+
+/* 左侧区域样式 */
+.left-section {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(0, 193, 106, 0.16), transparent 36%),
+    linear-gradient(145deg, #020617, #0f172a 60%, #111827);
+}
+
+.login-bg {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 10s ease;
+}
+
+.login-bg:hover {
+  transform: scale(1.1);
+}
+
+.image-placeholder {
+  display: grid;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.image-placeholder.visible {
+  opacity: 1;
+}
+
+.placeholder-glow {
+  width: 44%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, rgba(0, 220, 130, 0.2), transparent 68%);
+  filter: blur(18px);
+  animation: placeholder-pulse 1.8s ease-in-out infinite;
+}
+
+.overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, rgba(2, 6, 23, 0.42), rgba(2, 6, 23, 0.18));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  color: white;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.overlay.show {
+  opacity: 1;
+}
+
+.typewriter-container {
+  text-align: center;
+}
+
+.typewriter {
+  display: inline-block;
+  position: relative;
+}
+
+.typewriter-text {
+  font-size: 2.2rem;
+  color: white;
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+  white-space: nowrap;
+}
+
+.cursor {
+  display: inline-block;
+  width: 2px;
+  margin-left: 2px;
+  background-color: white;
+  animation: blink 1s infinite;
+}
+
+@keyframes blink {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes placeholder-pulse {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+/* 右侧按钮区域样式 */
+.right-section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background:
+    radial-gradient(circle at 82% 12%, rgba(0, 220, 130, 0.12), transparent 34%),
+    radial-gradient(circle at 12% 88%, rgba(59, 130, 246, 0.1), transparent 32%),
+    linear-gradient(145deg, #020617 0%, #0f172a 58%, #111827 100%);
+  padding: 2rem;
+  position: relative;
+  overflow: hidden;
+}
+
+/* 欢迎区域样式 */
+.welcome-section {
+  text-align: center;
+  margin-bottom: 3rem;
+}
+
+.welcome-title {
+  font-size: 3rem;
+  color: #f8fafc;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+}
+
+.welcome-subtitle {
+  font-size: 1.2rem;
+  color: rgba(226, 232, 240, 0.68);
+  margin: 0;
+}
+
+/* 按钮容器样式 */
+.buttons-container {
+  width: 100%;
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+/* 按钮基础样式 */
+.action-btn {
+  width: 100%;
+  padding: 14px 24px;
+  border: none;
+  border-radius: 12px;
+  font-size: 1.1rem;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 500;
+  position: relative;
+  overflow: hidden;
+}
+
+/* 登录按钮样式 */
+.login-btn {
+  background: linear-gradient(135deg, #00dc82 0%, #00a155 100%);
+  color: white;
+  box-shadow: 0 4px 18px rgba(0, 193, 106, 0.28);
+}
+
+.login-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 193, 106, 0.4);
+}
+
+.login-btn:active {
+  transform: translateY(0);
+}
+
+/* 注册按钮样式 */
+.register-btn {
+  background: rgba(255, 255, 255, 0.04);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
+}
+
+.register-btn:hover {
+  background: rgba(0, 220, 130, 0.1);
+  border-color: #00dc82;
+  transform: translateY(-2px);
+}
+
+.register-btn:active:not(.disabled-btn) {
+  transform: translateY(0);
+}
+
+.disabled-btn {
+  opacity: 0.6;
+  cursor: not-allowed;
+  background: rgba(255, 255, 255, 0.04);
+  color: #64748b;
+  border-color: #334155;
+}
+
+.disabled-btn:hover {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: #334155;
+  transform: none;
+}
+
+.disabled-btn .btn-icon {
+  filter: brightness(0) opacity(0.4);
+}
+
+/* 按钮图标样式 */
+.btn-icon {
+  width: 20px;
+  height: 20px;
+  display: inline-block;
+  vertical-align: middle;
+  filter: brightness(0) invert(1);
+}
+
+/* 注册按钮图标颜色 */
+.register-btn .btn-icon {
+  filter: brightness(0) invert(1);
+  opacity: 0.88;
+}
+
+/* 按钮悬浮时图标效果 */
+.login-btn:hover .btn-icon {
+  transform: scale(1.1);
+  transition: transform 0.3s ease;
+}
+
+.register-btn:hover .btn-icon {
+  transform: scale(1.1);
+  transition: transform 0.3s ease;
+}
+
+/* 分隔线样式 */
+.divider {
+  display: flex;
+  align-items: center;
+  text-align: center;
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.divider-text {
+  padding: 0 1rem;
+  color: rgba(226, 232, 240, 0.5);
+  font-size: 0.9rem;
+}
+
+/* 页脚文本样式 */
+.footer-text {
+  margin-top: 3rem;
+  text-align: center;
+  color: rgba(226, 232, 240, 0.58);
+  font-size: 0.9rem;
+}
+
+.link {
+  color: #00dc82;
+  text-decoration: none;
+  transition: color 0.3s;
+}
+
+.link:hover {
+  color: #75edae;
+  text-decoration: underline;
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+  /* 隐藏左侧区域 */
+  .left-section {
+    display: none;
+  }
+
+  /* 右侧区域占满宽度 */
+  .right-section {
+    flex: 1;
+    width: 100%;
+    padding: 1.5rem;
+  }
+
+  /* 调整欢迎区域样式 */
+  .welcome-section {
+    margin-bottom: 2rem;
+  }
+
+  .welcome-title {
+    font-size: 1.8rem;
+  }
+
+  .welcome-subtitle {
+    font-size: 1rem;
+  }
+
+  /* 调整按钮容器样式 */
+  .buttons-container {
+    max-width: 280px;
+    gap: 0.8rem;
+  }
+
+  .action-btn {
+    padding: 12px 20px;
+    font-size: 1rem;
+  }
+
+  /* 调整社交按钮样式 */
+  .social-btn {
+    padding: 10px;
+    font-size: 0.95rem;
+  }
+
+  /* 调整页脚样式 */
+  .footer-text {
+    margin-top: 2rem;
+    font-size: 0.8rem;
+  }
+
+  .divider {
+    margin: 0.6rem 0;
+  }
+}
+
+/* 添加动画效果 */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.welcome-section,
+.buttons-container,
+.footer-text {
+  animation: fadeIn 0.6s ease-out forwards;
+}
+
+.buttons-container {
+  animation-delay: 0.2s;
+}
+
+.footer-text {
+  animation-delay: 0.4s;
+}
+
+/* 修改社交账号登录样式为竖向排列 */
+.social-login {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.social-btn {
+  width: 100%;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.3s ease;
+  font-size: 1rem;
+  color: #e2e8f0;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+}
+
+.social-icon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+/* QQ登录按钮样式 */
+.qq-btn {
+  border-color: rgba(18, 183, 245, 0.26);
+}
+
+.qq-btn:hover {
+  background: rgba(18, 183, 245, 0.12);
+  border-color: #12B7F5;
+  color: #12B7F5;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(18, 183, 245, 0.15);
+}
+
+/* 添加新的标题样式 */
+.section-title {
+  font-size: 1.4rem;
+  color: #f8fafc;
+  margin: 3rem 0 -0.5rem;
+  padding-left: 4px;
+}
+
+/* 修改模态框动画 */
+.modal-fade-enter-active,
+.modal-fade-leave-active {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.modal-fade-enter-from,
+.modal-fade-leave-to {
+  background-color: rgba(0, 0, 0, 0);
+  opacity: 0;
+}
+
+.modal-fade-enter-from .modal-content {
+  opacity: 0;
+  transform: scale(0.95) translateY(-20px);
+}
+
+.modal-fade-leave-to .modal-content {
+  opacity: 0;
+  transform: scale(1.05) translateY(20px);
+}
+
+/* 确保模态框内容动画效果 */
+.modal-fade-enter-active .modal-content,
+.modal-fade-leave-active .modal-content {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* 图片过渡效果 */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 1s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+</style>

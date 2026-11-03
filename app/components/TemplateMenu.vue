@@ -1,34 +1,65 @@
 <script setup lang="ts">
 // 顶部导航栏：首屏透明浮于背景图之上，滚动后渐变为主色背景
 const scrolled = ref(false)
+const menuHidden = ref(false)
 const route = useRoute()
 const transparent = computed(() => route.path === '/' && !scrolled.value)
+let lastScrollY = 0
+let scrollFrame: number | null = null
 
 const navLinks = [
   { label: '首页', to: '/' },
   { label: '聚集地', to: '/map' }
 ]
 
+const updateScrollState = () => {
+  const currentScrollY = Math.max(0, window.scrollY)
+  const firstPageHeight = window.innerHeight
+  scrolled.value = currentScrollY > 10
+
+  if (currentScrollY <= firstPageHeight) {
+    menuHidden.value = false
+  } else if (currentScrollY > lastScrollY) {
+    menuHidden.value = true
+  } else if (currentScrollY < lastScrollY) {
+    menuHidden.value = false
+  }
+
+  lastScrollY = currentScrollY
+  scrollFrame = null
+}
+
 const onScroll = () => {
-  scrolled.value = window.scrollY > 10
+  if (scrollFrame !== null) return
+  scrollFrame = requestAnimationFrame(updateScrollState)
 }
 
 onMounted(() => {
-  onScroll()
+  lastScrollY = window.scrollY
+  updateScrollState()
   window.addEventListener('scroll', onScroll, { passive: true })
 })
 
 onUnmounted(() => {
   window.removeEventListener('scroll', onScroll)
+  if (scrollFrame !== null) cancelAnimationFrame(scrollFrame)
+})
+
+watch(() => route.fullPath, () => {
+  menuHidden.value = false
 })
 </script>
 
 <template>
   <header
     class="fixed inset-x-0 top-0 z-40 w-full border-b transition-all duration-300"
-    :class="transparent
-      ? 'border-transparent bg-transparent'
-      : 'border-gray-200 bg-white/80 backdrop-blur dark:border-gray-800 dark:bg-gray-900/80'"
+    :class="[
+      transparent
+        ? 'border-transparent bg-transparent'
+        : 'border-gray-200 bg-white/80 backdrop-blur dark:border-gray-800 dark:bg-gray-900/80',
+      menuHidden ? '-translate-y-full pointer-events-none' : 'translate-y-0'
+    ]"
+    :aria-hidden="menuHidden ? 'true' : undefined"
   >
     <div class="mx-auto flex h-16 w-full max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6">
       <!-- 左侧：Logo + 主导航 -->
