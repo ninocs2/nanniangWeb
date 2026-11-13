@@ -22,6 +22,11 @@ export default defineNuxtConfig({
     apiBase: ''
   },
 
+  // 地图区县数据体积较大，构建时预压缩公共资源并优先返回 gzip/brotli。
+  nitro: {
+    compressPublicAssets: true
+  },
+
   routeRules: {
     '/': {
       prerender: false,

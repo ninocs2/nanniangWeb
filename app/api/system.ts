@@ -6,6 +6,8 @@ export interface SystemConfig {
   turnstileSiteKey: string
   errorImageUrl: string
   errorImages: Record<'500' | '404' | '502' | '403', string>
+  amapKey: string
+  amapSecurityCode: string
 }
 
 const emptyConfig = (): SystemConfig => ({
@@ -13,7 +15,9 @@ const emptyConfig = (): SystemConfig => ({
   homeBannerUrls: [],
   turnstileSiteKey: '',
   errorImageUrl: '',
-  errorImages: { 500: '', 404: '', 502: '', 403: '' }
+  errorImages: { 500: '', 404: '', 502: '', 403: '' },
+  amapKey: '',
+  amapSecurityCode: ''
 })
 
 export function useSystemConfig() {
@@ -45,6 +49,10 @@ export function useSystemConfig() {
         : (typeof response.data.homeBannerUrl === 'string' && response.data.homeBannerUrl.trim()
             ? [response.data.homeBannerUrl]
             : []),
+      amapKey: typeof response.data.amapKey === 'string' ? response.data.amapKey.trim() : '',
+      amapSecurityCode: typeof response.data.amapSecurityCode === 'string'
+        ? response.data.amapSecurityCode.trim()
+        : '',
       errorImages: { ...fallback.errorImages, ...response.data.errorImages }
     }
   }, {

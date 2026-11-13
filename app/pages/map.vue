@@ -1,6 +1,10 @@
 <script setup lang="ts">
+import { useSystemConfig } from '~/api/system'
+
 const title = '聚集地 · 男娘网'
 const description = '查看全国用户人数的省级、市级和县级分布。'
+
+const { data: config } = await useSystemConfig()
 
 useSeoMeta({
   title,
@@ -20,10 +24,22 @@ useSeoMeta({
         全国地区人数分布
       </h1>
       <p class="mt-3 max-w-3xl text-base text-gray-600 dark:text-gray-300">
-        放大地图可依次查看省、市、县分布；悬停或点击地区可查看名称、人数与行政区编码。
+        点击省份或城市可逐级查看省、市、县分布；悬停地区可查看名称、人数与行政区编码。
       </p>
     </header>
 
-    <CountyMap />
+    <ClientOnly>
+      <AMapCountyMap
+        :amap-key="config.amapKey"
+        :amap-security-code="config.amapSecurityCode"
+      />
+      <template #fallback>
+        <div class="px-4 py-12 sm:px-6">
+          <div class="mx-auto flex h-[clamp(420px,70dvh,820px)] max-w-[1600px] items-center justify-center rounded-2xl border border-gray-200 bg-white text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400">
+            正在加载高德地图…
+          </div>
+        </div>
+      </template>
+    </ClientOnly>
   </main>
 </template>

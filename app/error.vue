@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import type { NuxtError } from '#app'
+import type { PropType } from 'vue'
 import { setResponseStatus } from 'h3'
 import { useSystemConfig } from '~/api/system'
 
-const props = defineProps<{
-  error: NuxtError
-}>()
+const props = defineProps({
+  error: {
+    type: Object as PropType<NuxtError>,
+    required: true
+  }
+})
 
 const { data: config, error: configError } = await useSystemConfig()
 const statusCode = computed(() => configError.value ? 502 : (props.error.statusCode || 500))
@@ -43,6 +47,23 @@ const errorPage = computed(() => errorPages.value[statusCode.value] ?? {
   image: ''
 })
 const illustration = computed(() => errorPage.value.image || config.value.errorImageUrl)
+// 具体错误原因：优先展示错误消息，其次状态描述，最后附带底层 cause 信息。
+const errorDetail = computed(() => {
+  const message = typeof props.error.message === 'string' ? props.error.message.trim() : ''
+  const statusMessage = typeof props.error.statusMessage === 'string' ? props.error.statusMessage.trim() : ''
+  const cause = props.error.cause
+  const causeMessage = cause instanceof Error && cause.message ? cause.message.trim() : ''
+  const parts: string[] = []
+  if (message) {
+    parts.push(message)
+  } else if (statusMessage) {
+    parts.push(statusMessage)
+  }
+  if (causeMessage && causeMessage !== message) {
+    parts.push(`原因：${causeMessage}`)
+  }
+  return parts.join('；')
+})
 
 useHead({
   title: () => `${statusCode.value} - ${errorPage.value.title}`,
@@ -95,6 +116,12 @@ onUnmounted(() => removeNavigationHook?.())
       </h1>
       <p class="mt-4 text-base leading-7 text-gray-600 dark:text-gray-300">
         {{ errorPage.reason }}
+      </p>
+      <p
+        v-if="errorDetail"
+        class="mt-2 max-w-md break-words text-sm leading-6 text-gray-400 dark:text-gray-500"
+      >
+        错误详情：{{ errorDetail }}
       </p>
       <button
         v-if="!isGatewayError && hasPreviousPage"

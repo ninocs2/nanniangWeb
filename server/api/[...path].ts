@@ -22,17 +22,23 @@ export default defineEventHandler((event) => {
     })
   }
 
-  // 统计包含当前访客的投票记录，不能让共享缓存复用其他人的响应。
-  setResponseHeader(event, 'cache-control', 'private, no-store')
   const url = getRequestURL(event)
   // 只去掉本地 /api 前缀，保留查询参数；目标主机只取自服务端配置。
   const path = url.pathname.replace(/^\/api(?=\/|$)/, '')
   return proxyRequest(event, `${base}${path}${url.search}`, {
+    // h3 1.x 没有 xfwd 选项，手动转发真实客户端信息给上游。
+    headers: {
+      'x-forwarded-for': getRequestIP(event) ?? '',
+      'x-forwarded-proto': getRequestProtocol(event),
+      'x-forwarded-host': getRequestHost(event)
+    },
     fetchOptions: {
-      redirect: 'manual',
+      // h3 1.x 无法转发 opaque redirect（会变成空 200），因此跟随上游重定向。
+      redirect: 'follow',
       signal: AbortSignal.timeout(15000)
     },
     onResponse: (proxyEvent) => {
+      // 统计包含当前访客的投票记录，不能让共享缓存复用其他人的响应。
       setResponseHeader(proxyEvent, 'cache-control', 'private, no-store')
     }
   })

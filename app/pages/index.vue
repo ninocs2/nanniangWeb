@@ -103,7 +103,7 @@ const submitVote = async () => {
         <div class="absolute inset-0 bg-black/25"></div>
       </div>
 
-      <HomeBanner :image-urls="systemConfig.homeBannerUrls" />
+      <HomeBanner :image-urls="systemConfig?.homeBannerUrls ?? []" />
 
       <!-- Hero Content -->
       <UPageHero
@@ -207,7 +207,7 @@ const submitVote = async () => {
 
               <!-- 未投票：意见输入状态 -->
               <div v-else-if="showOpinionInput" key="opinion" class="space-y-6 w-full py-2">
-                <UFormGroup :label="currentVoteType === 1 ? '您对项目的发展有什么建议吗？' : '能告诉我们您不赞同的原因吗？'" class="w-full">
+                <UFormField :label="currentVoteType === 1 ? '您对项目的发展有什么建议吗？' : '能告诉我们您不赞同的原因吗？'" class="w-full">
                   <UTextarea
                     v-model="opinion"
                     :placeholder="currentVoteType === 1 ? '请输入您的发展建议...' : '请输入您的反馈原因...'"
@@ -215,7 +215,7 @@ const submitVote = async () => {
                     :rows="4"
                     class="w-full mt-2"
                   />
-                </UFormGroup>
+                </UFormField>
 
                 <!-- Cloudflare Turnstile Widget -->
                 <div class="flex justify-center py-2 min-h-[65px]">

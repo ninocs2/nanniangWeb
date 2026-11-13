@@ -117,9 +117,12 @@ import RippleButton from '@/components/user/auth/RippleButton.vue'
 import CaptchaComponent from '@/components/captcha/captcha.vue'
 
 // 定义组件属性
-const props = defineProps<{
-  show: boolean
-}>()
+const props = defineProps({
+  show: {
+    type: Boolean,
+    default: false
+  }
+})
 
 // 定义事件
 const emit = defineEmits(['close', 'login-success'])

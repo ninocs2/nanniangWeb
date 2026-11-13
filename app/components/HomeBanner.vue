@@ -1,8 +1,15 @@
 <script setup lang="ts">
-const props = defineProps<{ imageUrls: string[] }>()
+import type { PropType } from 'vue'
+
+const props = defineProps({
+  imageUrls: {
+    type: Array as PropType<string[]>,
+    default: () => []
+  }
+})
 const failed = ref(new Set<string>())
 const reducedMotion = ref(true)
-const images = computed(() => [...new Set(props.imageUrls.map(url => url.trim()).filter(Boolean))])
+const images = computed(() => [...new Set((props.imageUrls ?? []).map(url => url.trim()).filter(Boolean))])
 const autoplay = computed(() => images.value.length > 1 && !reducedMotion.value
   ? { delay: 5000, stopOnInteraction: false, stopOnMouseEnter: true, stopOnFocusIn: true }
   : false)
