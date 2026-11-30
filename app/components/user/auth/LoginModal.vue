@@ -3,7 +3,6 @@
   <div
     class="modal"
     :class="{ 'loading-active': isLoading }"
-    @click.self="handleClose"
   >
     <section
       class="modal-content"
@@ -18,7 +17,6 @@
       >
         <div class="loading-gif-wrapper">
           <div class="loading-gif" />
-          <div class="status-dot" />
         </div>
       </div>
 
@@ -238,10 +236,6 @@ const handleRegister = () => {
   if (!isLoading.value) emit('register')
 }
 
-const handleKeyDown = (event: KeyboardEvent) => {
-  if (event.key === 'Escape') handleClose()
-}
-
 onMounted(() => {
   previouslyFocusedElement = document.activeElement as HTMLElement | null
   previousOverflow = document.body.style.overflow
@@ -254,7 +248,6 @@ onMounted(() => {
     document.body.style.paddingRight = `${bodyPaddingRight + scrollbarWidth}px`
   }
   document.body.style.overflow = 'hidden'
-  window.addEventListener('keydown', handleKeyDown)
   nextTick(() => usernameInput.value?.focus({ preventScroll: true }))
 
   // 页面加载时完成初始化，点击登录后即可直接弹出验证窗口。
@@ -272,7 +265,6 @@ onUnmounted(() => {
   destroyGeetestGlobal()
   document.body.style.overflow = previousOverflow
   document.body.style.paddingRight = previousPaddingRight
-  window.removeEventListener('keydown', handleKeyDown)
   previouslyFocusedElement?.focus({ preventScroll: true })
 })
 
@@ -794,14 +786,6 @@ const handleCaptchaVerify = async (attempt: number, validation: GeetestResult) =
   border-top-color: var(--accent-color, #60a5fa);
   border-radius: 50%;
   animation: auth-loading-spin 0.8s linear infinite;
-}
-
-.status-dot {
-  position: absolute;
-  width: 6px;
-  height: 6px;
-  background: var(--accent-color, #60a5fa);
-  border-radius: 50%;
 }
 
 @keyframes auth-loading-spin {

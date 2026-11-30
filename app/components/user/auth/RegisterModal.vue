@@ -3,7 +3,6 @@
   <div
     class="modal"
     :class="{ 'loading-active': isLoading }"
-    @click.self="handleClose"
   >
     <section
       class="modal-content"
@@ -127,7 +126,7 @@
             </button>
           </div>
           <p class="field-hint">
-            至少 12 个字符，UTF-8 编码不超过 72 字节
+            至少 8 个字符，并包含大写字母、小写字母和数字
           </p>
         </div>
 
@@ -229,7 +228,7 @@ import { Check, Eye, EyeOff, UserPlus, X } from 'lucide-vue-next'
 import {
   isAuthSuccess,
   register as registerRequest,
-  type AuthUser
+  type RegistrationResult
 } from '@/api/auth'
 import type { GeetestResult } from '@/utils/captcha/geetest'
 import {
@@ -241,7 +240,7 @@ import { alertService } from '@/utils/alertService'
 const emit = defineEmits<{
   close: []
   login: []
-  registered: [user: AuthUser]
+  registered: [result: RegistrationResult]
 }>()
 
 const form = reactive({
@@ -297,12 +296,16 @@ const validateForm = () => {
     return null
   }
 
-  if (form.password.length < 12) {
-    alertService.warning('密码至少需要 12 个字符')
+  if (form.password.length < 8) {
+    alertService.warning('密码至少需要 8 个字符')
     return null
   }
   if (new TextEncoder().encode(form.password).byteLength > 72) {
     alertService.warning('密码的 UTF-8 编码不能超过 72 字节')
+    return null
+  }
+  if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(form.password)) {
+    alertService.warning('密码必须同时包含大写字母、小写字母和数字')
     return null
   }
   if (form.password !== form.confirmPassword) {
@@ -397,7 +400,7 @@ const handleCaptchaVerify = async (
     captchaVisible.value = false
     destroyGeetestGlobal()
     isLoading.value = false
-    alertService.success('注册成功，请登录')
+    alertService.success(`注册成功，请查收 ${form.email.trim()} 并点击邮件中的激活链接`)
     emit('registered', response.data)
   } catch {
     if (attempt !== captchaAttempt) return
@@ -418,10 +421,6 @@ const handleLogin = () => {
   if (!isLoading.value) emit('login')
 }
 
-const handleKeyDown = (event: KeyboardEvent) => {
-  if (event.key === 'Escape') handleClose()
-}
-
 onMounted(() => {
   previouslyFocusedElement = document.activeElement as HTMLElement | null
   previousOverflow = document.body.style.overflow
@@ -433,7 +432,6 @@ onMounted(() => {
     document.body.style.paddingRight = `${bodyPaddingRight + scrollbarWidth}px`
   }
   document.body.style.overflow = 'hidden'
-  window.addEventListener('keydown', handleKeyDown)
   nextTick(() => accountInput.value?.focus({ preventScroll: true }))
 
   const captchaId = String(runtimeConfig.public.geetestCaptchaId || '').trim()
@@ -450,7 +448,6 @@ onUnmounted(() => {
   destroyGeetestGlobal()
   document.body.style.overflow = previousOverflow
   document.body.style.paddingRight = previousPaddingRight
-  window.removeEventListener('keydown', handleKeyDown)
   previouslyFocusedElement?.focus({ preventScroll: true })
 })
 </script>

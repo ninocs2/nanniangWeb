@@ -3,6 +3,7 @@ import type { ApiResponse } from './types'
 const AUTH_ENDPOINTS = {
   login: '/api/auth/login',
   register: '/api/auth/register',
+  activate: '/api/auth/activate',
   refresh: '/api/auth/refresh',
   me: '/api/auth/me'
 } as const
@@ -45,6 +46,11 @@ export interface RegisterRequest {
   gen_time: string
 }
 
+export interface RegistrationResult {
+  email: string
+  activationExpiresAt: string
+}
+
 export interface LoginResult {
   accessToken: string
   refreshToken: string
@@ -61,7 +67,7 @@ export interface RefreshRequest {
 }
 
 export type LoginResponse = ApiResponse<LoginResult>
-export type RegisterResponse = ApiResponse<AuthUser>
+export type RegisterResponse = ApiResponse<RegistrationResult>
 export type RefreshResponse = LoginResponse
 export type CurrentUserResponse = ApiResponse<AuthUser>
 
@@ -82,6 +88,15 @@ export function register(request: typeof $fetch, body: RegisterRequest): Promise
   return request<RegisterResponse>(AUTH_ENDPOINTS.register, {
     method: 'POST',
     body,
+    retry: 0,
+    timeout: 15000
+  })
+}
+
+export function activateAccount(request: typeof $fetch, token: string): Promise<CurrentUserResponse> {
+  return request<CurrentUserResponse>(AUTH_ENDPOINTS.activate, {
+    method: 'POST',
+    body: { token },
     retry: 0,
     timeout: 15000
   })

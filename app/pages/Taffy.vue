@@ -173,7 +173,6 @@ import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import LoginModal from '@/components/user/auth/LoginModal.vue'
 import RegisterModal from '@/components/user/auth/RegisterModal.vue'
-import type { AuthUser } from '@/api/auth'
 import { alertService } from '@/utils/alertService'
 
 definePageMeta({
@@ -268,9 +267,9 @@ const handleOpenLogin = () => {
   void switchAuthModal('login')
 }
 
-const handleRegisterSuccess = (user: AuthUser) => {
-  loginInitialAccount.value = user.account
-  void switchAuthModal('login')
+const handleRegisterSuccess = () => {
+  // 注册后账号尚未激活，不自动切换到登录弹窗。
+  void switchAuthModal(null)
 }
 
 // 处理登录成功事件
