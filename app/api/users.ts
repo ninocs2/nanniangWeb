@@ -1,9 +1,27 @@
 import type { ApiResponse } from './types'
+import type { AuthUser } from './auth'
 
 export interface RegionCount {
   adcode: string
   amount: number | null
   belowThreshold: boolean
+}
+
+export type UserSpaceResponse = ApiResponse<AuthUser>
+
+export function fetchCurrentUserSpace(
+  request: typeof $fetch,
+  accessToken: string,
+  signal?: AbortSignal
+): Promise<UserSpaceResponse> {
+  return request<UserSpaceResponse>('/api/users/me/space', {
+    headers: {
+      Authorization: `Bearer ${accessToken}`
+    },
+    signal,
+    timeout: 10000,
+    retry: 0
+  })
 }
 
 export async function fetchRegionStatistics(

@@ -244,7 +244,7 @@ async function loadMap(level: Level = targetLevel.value) {
             textBorderColor: '#ffffff',
             textBorderWidth: 3
           },
-          itemStyle: { areaColor: '#60a5fa' }
+          itemStyle: { areaColor: '#f472b6' }
         }
       },
       series: [{

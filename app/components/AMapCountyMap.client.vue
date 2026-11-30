@@ -22,12 +22,14 @@ type MapFeature = {
     | { type: 'MultiLineString', coordinates: number[][][] }
 }
 type Scope = { name: string, adcode: string, level: 'province' | 'city' }
+type HeatPoint = [string, number, number]
 
-const GEO_URLS: Record<GeoLevel, string> = {
-  province: '/map/中国_省_gcj.json',
-  city: '/map/中国_市_gcj.json',
-  county: '/map/County_gcj.json'
+const GEO_URLS: Record<GeoLevel, { gz: string, json: string }> = {
+  province: { gz: '/map/中国_省_gcj.min.bin', json: '/map/中国_省_gcj.min.json' },
+  city: { gz: '/map/中国_市_gcj.min.bin', json: '/map/中国_市_gcj.min.json' },
+  county: { gz: '/map/County_gcj.min.bin', json: '/map/County_gcj.min.json' }
 }
+const HEAT_URL = { gz: '/map/County_heat.bin', json: '/map/County_heat.json' }
 
 const { $api } = useNuxtApp()
 const colorMode = useColorMode()
@@ -43,6 +45,9 @@ const counts = shallowRef(new Map<string, RegionCount>())
 const crumbs = ref<Scope[]>([])
 const currentLabel = ref('全国')
 const currentLevel = ref<GeoLevel>('province')
+const boundaryLabel = computed(() => currentLevel.value === 'province'
+  ? '省级'
+  : currentLevel.value === 'city' ? '市级' : '县级')
 const userRegion = ref<{ province: string, city: string, adcode: string } | null>(null)
 const locating = ref(false)
 const locateFailed = ref(false)
@@ -69,7 +74,9 @@ let regionPolygons = new Map<string, any[]>()
 let geoCache = new Map<GeoLevel, MapFeature[]>()
 let currentFeatures: MapFeature[] = []
 let heatmap: any
-let heatFeatures: MapFeature[] | null = null
+let heatPointData: HeatPoint[] | null = null
+let zoomTimer: ReturnType<typeof setTimeout> | undefined
+let ignoreZoomUntil = 0
 
 function isDark() {
   return colorMode.value === 'dark'
@@ -103,9 +110,9 @@ function colorFor(adcode: string) {
 const HEAT_GRADIENT = {
   0.3: 'rgba(96, 165, 250, 0.35)',
   0.5: 'rgb(59, 130, 246)',
-  0.7: 'rgb(124, 58, 237)',
-  0.9: 'rgb(249, 115, 22)',
-  1: 'rgb(239, 68, 68)'
+  0.7: 'rgb(168, 85, 247)',
+  0.9: 'rgb(236, 72, 153)',
+  1: 'rgb(244, 114, 182)'
 }
 
 function fillOpacity() {
@@ -116,70 +123,14 @@ function hoverOpacity() {
   return viewMode.value === 'heatmap' ? 0.3 : 0.8
 }
 
-function ringArea(ring: number[][]) {
-  let area = 0
-  for (let index = 0, previous = ring.length - 1; index < ring.length; previous = index++) {
-    const a = ring[previous]
-    const b = ring[index]
-    if (!a || !b) continue
-    area += a[0]! * b[1]! - b[0]! * a[1]!
-  }
-  return area / 2
-}
-
-function featureCenter(feature: MapFeature): [number, number] | null {
-  if (feature.geometry.type !== 'MultiPolygon') return null
-  let bestRing: number[][] | null = null
-  let bestArea = 0
-  for (const polygon of feature.geometry.coordinates) {
-    const ring = polygon[0]
-    if (!ring || ring.length < 3) continue
-    const area = Math.abs(ringArea(ring))
-    if (area > bestArea) {
-      bestArea = area
-      bestRing = ring
-    }
-  }
-  if (!bestRing) return null
-  let twiceArea = 0
-  let centerX = 0
-  let centerY = 0
-  for (let index = 0, previous = bestRing.length - 1; index < bestRing.length; previous = index++) {
-    const a = bestRing[previous]
-    const b = bestRing[index]
-    if (!a || !b) continue
-    const factor = a[0]! * b[1]! - b[0]! * a[1]!
-    twiceArea += factor
-    centerX += (a[0]! + b[0]!) * factor
-    centerY += (a[1]! + b[1]!) * factor
-  }
-  if (Math.abs(twiceArea) > 1e-12) {
-    return [centerX / (3 * twiceArea), centerY / (3 * twiceArea)]
-  }
-  let west = Infinity
-  let east = -Infinity
-  let south = Infinity
-  let north = -Infinity
-  for (const [lng, lat] of bestRing) {
-    if (lng === undefined || lat === undefined) continue
-    west = Math.min(west, lng)
-    east = Math.max(east, lng)
-    south = Math.min(south, lat)
-    north = Math.max(north, lat)
-  }
-  return Number.isFinite(west) ? [(west + east) / 2, (south + north) / 2] : null
-}
-
 function heatPoints() {
   const points: Array<{ lng: number, lat: number, count: number }> = []
-  for (const feature of heatFeatures ?? []) {
-    const count = counts.value.get(adcodeOf(feature))
+  for (const [code, lng, lat] of heatPointData ?? []) {
+    const count = counts.value.get(code)
     if (!count) continue
     const value = count.amount ?? (count.belowThreshold ? 5 : 0)
     if (!value || value <= 0) continue
-    const center = featureCenter(feature)
-    if (!center) continue
-    points.push({ lng: center[0], lat: center[1], count: value })
+    points.push({ lng, lat, count: value })
   }
   return points
 }
@@ -188,22 +139,77 @@ function heatRadius() {
   return 12
 }
 
-async function loadHeatFeatures() {
-  if (heatFeatures) return heatFeatures
-  const features = await loadGeo('county')
-  heatFeatures = features
-  return features
+let currentHeatOpacity = 0
+let currentRegionFill = 0.06
+let heatOpacityFrame: number | undefined
+let fillOpacityFrame: number | undefined
+
+function animateHeatOpacity(target: number) {
+  if (!heatmap) return
+  if (heatOpacityFrame !== undefined) cancelAnimationFrame(heatOpacityFrame)
+  const from = currentHeatOpacity
+  const start = performance.now()
+  const duration = 340
+  const step = (now: number) => {
+    const progress = Math.min(1, (now - start) / duration)
+    const eased = 1 - Math.pow(1 - progress, 3)
+    currentHeatOpacity = from + (target - from) * eased
+    try {
+      heatmap.setOptions({ opacity: [0, currentHeatOpacity] })
+    } catch {
+      // 高德内部图层尚未就绪时忽略，下一帧继续尝试。
+    }
+    if (progress < 1) {
+      heatOpacityFrame = requestAnimationFrame(step)
+    } else {
+      heatOpacityFrame = undefined
+    }
+  }
+  heatOpacityFrame = requestAnimationFrame(step)
+}
+
+function animateRegionFill(target: number) {
+  if (fillOpacityFrame !== undefined) cancelAnimationFrame(fillOpacityFrame)
+  const from = currentRegionFill
+  const start = performance.now()
+  const duration = 340
+  const step = (now: number) => {
+    const progress = Math.min(1, (now - start) / duration)
+    const eased = 1 - Math.pow(1 - progress, 3)
+    currentRegionFill = from + (target - from) * eased
+    for (const polygons of regionPolygons.values()) {
+      for (const polygon of polygons) {
+        try {
+          polygon.setOptions({ fillOpacity: currentRegionFill })
+        } catch {
+          // ignore
+        }
+      }
+    }
+    if (progress < 1) {
+      fillOpacityFrame = requestAnimationFrame(step)
+    } else {
+      fillOpacityFrame = undefined
+    }
+  }
+  fillOpacityFrame = requestAnimationFrame(step)
+}
+
+async function loadHeatPoints() {
+  if (heatPointData) return heatPointData
+  heatPointData = await fetchMapJson<HeatPoint[]>(HEAT_URL.gz, HEAT_URL.json)
+  return heatPointData
 }
 
 async function prepareHeatData() {
   if (viewMode.value !== 'heatmap') return
-  if (heatFeatures) {
+  if (heatPointData) {
     updateHeatmap()
     return
   }
   heatLoading.value = true
   try {
-    await loadHeatFeatures()
+    await loadHeatPoints()
     if (!disposed) updateHeatmap()
   } catch {
     // 热力数据加载失败时保留行政区底图，页面统计区域会给出错误提示。
@@ -215,10 +221,6 @@ async function prepareHeatData() {
 function updateHeatmap() {
   if (!heatmap) return
   try {
-    if (viewMode.value !== 'heatmap') {
-      heatmap.setDataSet({ data: [], max: 10 })
-      return
-    }
     const data = heatPoints()
     const counts = data.map(point => point.count).sort((a, b) => a - b)
     const percentile = counts[Math.min(counts.length - 1, Math.floor(counts.length * 0.95))] ?? 10
@@ -235,10 +237,12 @@ function createHeatmap() {
     if (disposed || !map) return
     heatmap = new window.AMap.HeatMap(map, {
       radius: heatRadius(),
-      opacity: [0, 0.85],
+      opacity: [0, 0],
       gradient: HEAT_GRADIENT
     })
+    currentHeatOpacity = 0
     updateHeatmap()
+    if (viewMode.value === 'heatmap') animateHeatOpacity(0.85)
     void prepareHeatData()
   })
 }
@@ -261,13 +265,12 @@ function setMode(mode: 'heatmap' | 'region') {
   if (mode === 'heatmap') {
     ensureHeatmap()
     updateHeatmap()
+    animateRegionFill(0.06)
+    animateHeatOpacity(0.85)
     void prepareHeatData()
-  }
-  for (const [adcode, polygons] of regionPolygons) {
-    for (const polygon of polygons) polygon.setOptions({ fillColor: colorFor(adcode), fillOpacity: fillOpacity() })
-  }
-  if (mode === 'region') {
-    updateHeatmap()
+  } else {
+    animateRegionFill(0.5)
+    animateHeatOpacity(0)
     highlightUserRegion()
   }
 }
@@ -294,13 +297,26 @@ function loadAMap(): Promise<any> {
   return amapPromise
 }
 
+async function fetchMapJson<T>(gzUrl: string, jsonUrl: string): Promise<T> {
+  try {
+    if (typeof DecompressionStream === 'undefined') throw new Error('NO_DECOMPRESSION')
+    const buffer = await $fetch<ArrayBuffer>(gzUrl, {
+      responseType: 'arrayBuffer',
+      timeout: 30000,
+      retry: 0
+    })
+    const stream = new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'))
+    return JSON.parse(await new Response(stream).text()) as T
+  } catch {
+    return await $fetch<T>(jsonUrl, { timeout: 30000, retry: 0 })
+  }
+}
+
 async function loadGeo(level: GeoLevel): Promise<MapFeature[]> {
   const cached = geoCache.get(level)
   if (cached) return cached
-  const data = await $fetch<{ type: string, features: MapFeature[] }>(GEO_URLS[level], {
-    timeout: 30000,
-    retry: 0
-  })
+  const url = GEO_URLS[level]
+  const data = await fetchMapJson<{ type: string, features: MapFeature[] }>(url.gz, url.json)
   if (data?.type !== 'FeatureCollection' || !Array.isArray(data.features)) {
     throw new Error('INVALID_GEOJSON')
   }
@@ -431,7 +447,7 @@ function highlightUserRegion() {
   if (!polygons?.length) return
   for (const polygon of polygons) {
     polygon.setOptions({
-      strokeColor: '#f97316',
+      strokeColor: '#f472b6',
       strokeWeight: 3,
       fillOpacity: viewMode.value === 'heatmap' ? 0.18 : 0.72
     })
@@ -496,6 +512,7 @@ function clearOverlays() {
 }
 
 function updatePolygonColors() {
+  currentRegionFill = fillOpacity()
   for (const [adcode, polygons] of regionPolygons) {
     const fillColor = colorFor(adcode)
     for (const polygon of polygons) polygon.setOptions({ fillColor, fillOpacity: fillOpacity() })
@@ -543,7 +560,9 @@ function renderFeatures(features: MapFeature[]) {
       shape.on('mouseout', () => {
           for (const item of polygons) item.setOptions({ fillOpacity: fillOpacity(), strokeWeight: 1 })
       })
-      shape.on('click', () => { void drillDown(adcode, name) })
+      shape.on('click', () => {
+        selected.value = `${name} · ${countText(adcode)} · ${adcode}`
+      })
       polygons.push(shape)
       added.push(shape)
     }
@@ -551,6 +570,7 @@ function renderFeatures(features: MapFeature[]) {
   }
   if (added.length) map.add(added)
   overlays = added
+  currentRegionFill = fillOpacity()
   updateHeatmap()
 }
 
@@ -575,6 +595,7 @@ async function loadScope(scope: Scope | null) {
     renderFeatures(features)
     currentLabel.value = scope?.name ?? '全国'
     ready.value = true
+    ignoreZoomUntil = Date.now() + 700
     fitOverlays()
   } catch {
     if (!disposed && id === requestId) fatalError.value = '行政区数据加载失败，请重试'
@@ -583,19 +604,48 @@ async function loadScope(scope: Scope | null) {
   }
 }
 
-async function drillDown(adcode: string, name: string) {
-  selected.value = `${name} · ${countText(adcode)} · ${adcode}`
-  if (!adcode) return
-  if (viewMode.value === 'heatmap') setMode('region')
-  if (currentLevel.value === 'province') {
-    const scope: Scope = { name, adcode, level: 'province' }
-    crumbs.value = [...crumbs.value, scope]
-    await loadScope(scope)
-  } else if (currentLevel.value === 'city') {
-    const scope: Scope = { name, adcode, level: 'city' }
-    crumbs.value = [...crumbs.value, scope]
-    await loadScope(scope)
+function levelForZoom(zoom: number): GeoLevel {
+  if (zoom >= 9) return 'county'
+  if (zoom >= 6) return 'city'
+  return 'province'
+}
+
+async function loadNationalLevel(level: GeoLevel) {
+  if (disposed) return
+  const id = ++requestId
+  loading.value = true
+  fatalError.value = ''
+  selected.value = ''
+  try {
+    const features = await loadGeo(level)
+    if (disposed || id !== requestId) return
+    currentLevel.value = level
+    renderFeatures(features)
+    crumbs.value = []
+    currentLabel.value = '全国'
+    ready.value = true
+  } catch {
+    if (!disposed && id === requestId) fatalError.value = '行政区数据加载失败，请重试'
+  } finally {
+    if (id === requestId) loading.value = false
   }
+}
+
+function onZoomChange() {
+  clearTimeout(zoomTimer)
+  zoomTimer = setTimeout(() => { void handleZoomLevel() }, 220)
+}
+
+async function handleZoomLevel() {
+  if (disposed || !map) return
+  if (Date.now() < ignoreZoomUntil) return
+  if (loading.value) {
+    zoomTimer = setTimeout(() => { void handleZoomLevel() }, 220)
+    return
+  }
+  const level = levelForZoom(map.getZoom())
+  if (level === currentLevel.value) return
+  await loadNationalLevel(level)
 }
 
 async function goTo(index: number) {
@@ -650,6 +700,7 @@ async function initialize() {
       mapStyle: isDark() ? 'amap://styles/dark' : 'amap://styles/normal',
       resizeEnable: true
     })
+    map.on('zoomchange', onZoomChange)
     ensureHeatmap()
     void loadStatistics()
     await loadScope(null)
@@ -698,8 +749,10 @@ onMounted(() => { void start() })
 onBeforeUnmount(() => {
   disposed = true
   requestId++
+  clearTimeout(zoomTimer)
   statsController?.abort()
   clearOverlays()
+  map?.off?.('zoomchange', onZoomChange)
   map?.destroy()
   map = undefined
 })
@@ -770,6 +823,9 @@ onBeforeUnmount(() => {
             {{ crumb.name }}
           </button>
         </template>
+        <span class="ml-auto text-xs text-gray-400 dark:text-gray-500">
+          当前边界：{{ boundaryLabel }}
+        </span>
       </div>
       <div
         v-if="userRegion"
@@ -791,13 +847,16 @@ onBeforeUnmount(() => {
       >
         未能自动识别当前地区，可点击省份手动查看
       </div>
-      <div class="flex flex-wrap gap-x-4 gap-y-2 px-5 pb-3 text-xs text-gray-600 dark:text-gray-300">
+      <div
+        :key="viewMode"
+        class="mode-switch-in flex flex-wrap gap-x-4 gap-y-2 px-5 pb-3 text-xs text-gray-600 dark:text-gray-300"
+      >
         <template v-if="viewMode === 'heatmap'">
           <span class="inline-flex items-center gap-2">
             低
             <span
               class="h-2 w-44 rounded-full"
-              style="background: linear-gradient(90deg, rgba(96,165,250,0.25), #3b82f6, #7c3aed, #f97316, #ef4444)"
+              style="background: linear-gradient(90deg, rgba(96,165,250,0.25), #3b82f6, #a855f7, #ec4899, #f472b6)"
               aria-hidden="true"
             />
             高

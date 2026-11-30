@@ -1,135 +1,182 @@
 import { ref } from 'vue'
 import { alertService } from '../alertService'
 
-// Geetest 验证结果的响应式引用
-export const geetestResult = ref<any>(null)
+export interface GeetestResult {
+  lot_number: string
+  captcha_output: string
+  pass_token: string
+  gen_time: string
+}
 
-// 全局验证码实例
-let geetestInstance: any = null
-let isGeetestInitialized = false
-let initializationPromise: Promise<any> | null = null
+interface GeetestCaptcha {
+  appendTo: (selector: string) => void
+  onReady: (callback: () => void) => void
+  onSuccess: (callback: () => void) => void
+  onError: (callback: (error: unknown) => void) => void
+  onClose: (callback: () => void) => void
+  showCaptcha: () => void
+  getValidate: () => GeetestResult
+  reset: () => void
+  destroy: () => void
+}
 
-/**
- * 动态加载 Geetest v4 的 JS 文件
- * @returns {Promise<boolean>}
- */
-const loadGeetestScript = (): Promise<boolean> => {
-  return new Promise((resolve, reject) => {
-    // 检查脚本是否已存在
-    if (document.querySelector('script[src="/scripts/gt4.js"]')) {
-      resolve(true)
-      return
-    }
+declare global {
+  interface Window {
+    initGeetest4?: (
+      config: { captchaId: string, product?: 'bind' },
+      callback: (captcha: GeetestCaptcha) => void
+    ) => void
+  }
+}
+
+const GEETEST_SCRIPT_URL = 'https://static.geetest.com/v4/gt4.js'
+
+export const geetestResult = ref<GeetestResult | null>(null)
+
+let geetestInstance: GeetestCaptcha | null = null
+let scriptPromise: Promise<void> | null = null
+let initializationPromise: Promise<GeetestCaptcha> | null = null
+let geetestGeneration = 0
+
+/** 动态加载 Geetest GT4 官方脚本，并共享加载中的 Promise。 */
+const loadGeetestScript = (): Promise<void> => {
+  if (window.initGeetest4) return Promise.resolve()
+  if (scriptPromise) return scriptPromise
+
+  const pendingScript = new Promise<void>((resolve, reject) => {
+    document.querySelector(`script[src="${GEETEST_SCRIPT_URL}"]`)?.remove()
 
     const script = document.createElement('script')
-    script.src = '/scripts/gt4.js'
-    script.onload = () => resolve(true)
-    script.onerror = (err) => {
-      console.error('加载 Geetest 脚本失败', err)
+    script.src = GEETEST_SCRIPT_URL
+    script.async = true
+    script.addEventListener('load', () => {
+      if (window.initGeetest4) {
+        resolve()
+      } else {
+        reject(new Error('Geetest initGeetest4 函数未找到'))
+      }
+    }, { once: true })
+    script.addEventListener('error', () => {
+      script.remove()
+      const error = new Error('Geetest 脚本加载失败')
+      console.error('加载 Geetest 脚本失败', error)
       alertService.error('加载 Geetest 人机验证失败，请检查网络连接或稍后重试。')
-      reject(err)
-    }
+      reject(error)
+    }, { once: true })
     document.head.appendChild(script)
   })
-}
 
-/**
- * 全局初始化 Geetest 验证码（在应用启动时调用）
- * @param captchaId - 您的验证码 ID
- * @returns {Promise<any>} 返回验证码实例
- */
-export const initGeetestGlobal = async (captchaId: string): Promise<any> => {
-  // 如果已经在初始化中，返回现有的 Promise
-  if (initializationPromise) {
-    return initializationPromise
-  }
-
-  // 如果已经初始化完成，直接返回实例
-  if (isGeetestInitialized && geetestInstance) {
-    return Promise.resolve(geetestInstance)
-  }
-
-  initializationPromise = new Promise(async (resolve, reject) => {
-    try {
-      await loadGeetestScript()
-
-      if (!(window as any).initGeetest4) {
-        console.error('Geetest `initGeetest4` 函数未找到')
-        reject(new Error('Geetest initGeetest4 函数未找到'))
-        return
-      }
-
-      ;(window as any).initGeetest4(
-        {
-          captchaId: captchaId,
-        },
-        (captcha: any) => {
-          geetestInstance = captcha
-          isGeetestInitialized = true
-          resolve(captcha)
-        }
-      )
-    } catch (error) {
-      console.error('全局初始化 Geetest 失败:', error)
-      reject(error)
-    }
+  scriptPromise = pendingScript
+  return pendingScript.catch((error: unknown) => {
+    if (scriptPromise === pendingScript) scriptPromise = null
+    throw error
   })
-
-  return initializationPromise
 }
 
-/**
- * 获取全局验证码实例
- * @returns {any} 验证码实例
- */
-export const getGeetestInstance = (): any => {
-  return geetestInstance
+/** 初始化全局 Geetest 实例；并发调用共享同一次初始化。 */
+export const initGeetestGlobal = async (captchaId: string): Promise<GeetestCaptcha> => {
+  if (geetestInstance) return geetestInstance
+  if (initializationPromise) return initializationPromise
+
+  const normalizedCaptchaId = captchaId.trim()
+  if (!normalizedCaptchaId) throw new Error('Geetest captchaId 不能为空')
+
+  const generation = geetestGeneration
+  const pendingInitialization = (async (): Promise<GeetestCaptcha> => {
+    await loadGeetestScript()
+    if (generation !== geetestGeneration) throw new Error('Geetest 初始化已取消')
+
+    const initGeetest4 = window.initGeetest4
+    if (!initGeetest4) throw new Error('Geetest initGeetest4 函数未找到')
+
+    return new Promise<GeetestCaptcha>((resolve, reject) => {
+      initGeetest4({ captchaId: normalizedCaptchaId, product: 'bind' }, (captcha) => {
+        if (generation !== geetestGeneration) {
+          captcha.destroy()
+          reject(new Error('Geetest 初始化已取消'))
+          return
+        }
+
+        let isReady = false
+        captcha.onReady(() => {
+          if (generation !== geetestGeneration) {
+            captcha.destroy()
+            reject(new Error('Geetest 初始化已取消'))
+            return
+          }
+          isReady = true
+          geetestInstance = captcha
+          resolve(captcha)
+        })
+        captcha.onError((error) => {
+          if (isReady || generation !== geetestGeneration) return
+          console.error('Geetest 初始化错误:', error)
+          captcha.destroy()
+          reject(new Error('Geetest 初始化失败'))
+        })
+      })
+    })
+  })()
+
+  initializationPromise = pendingInitialization
+  try {
+    return await pendingInitialization
+  } catch (error) {
+    if (initializationPromise === pendingInitialization) initializationPromise = null
+    throw error
+  }
 }
 
-/**
- * 检查验证码是否已初始化
- * @returns {boolean}
- */
-export const isGeetestReady = (): boolean => {
-  return isGeetestInitialized && geetestInstance !== null
+export const getGeetestInstance = (): GeetestCaptcha | null => geetestInstance
+
+export const isGeetestReady = (): boolean => geetestInstance !== null
+
+/** 登录或服务端校验失败后重置当前验证，保留现有事件监听。 */
+export const resetGeetestGlobal = () => {
+  geetestResult.value = null
+  try {
+    geetestInstance?.reset()
+  } catch (error) {
+    console.error('重置 Geetest 实例失败:', error)
+    destroyGeetestGlobal()
+  }
 }
 
-/**
- * 使用预初始化的验证码实例进行验证
- * @param options - 验证选项
- * @param options.containerId - 用于渲染验证码的 DOM 元素 ID
- * @param options.onSuccess - 验证成功的回调
- * @param options.onReady - 验证准备就绪的回调
- */
+/** 销毁当前实例，确保登录弹窗再次打开时不会叠加事件回调。 */
+export const destroyGeetestGlobal = () => {
+  geetestGeneration += 1
+  const captcha = geetestInstance
+  geetestInstance = null
+  initializationPromise = null
+  geetestResult.value = null
+
+  try {
+    captcha?.destroy()
+  } catch (error) {
+    console.error('销毁 Geetest 实例失败:', error)
+  }
+}
+
+/** 将预初始化的验证码直接挂载到调用方提供的容器。 */
 export const useGeetestCaptcha = (options: {
   containerId: string
-  onSuccess: (result: any) => void
+  onSuccess: (result: GeetestResult) => void
   onReady?: () => void
-}) => {
-  if (!isGeetestReady()) {
+  onError?: (error: unknown) => void
+}): boolean => {
+  const captcha = geetestInstance
+  if (!captcha) {
     console.error('Geetest 尚未初始化，请先调用 initGeetestGlobal')
-    return
+    return false
   }
 
-  const captcha = geetestInstance
-
-  // 将验证码实例挂载到指定容器
-  captcha.appendTo(`#${options.containerId}`)
-  
-  // 验证准备就绪
-  captcha.onReady(() => {
-    options.onReady?.()
-  })
-
-  // 监听验证成功事件
+  captcha.onReady(() => options.onReady?.())
   captcha.onSuccess(() => {
     const result = captcha.getValidate()
-    geetestResult.value = result // 保存验证结果
+    geetestResult.value = result
     options.onSuccess(result)
   })
-
-  // 监听验证失败事件
-  captcha.onError((err: any) => {
-    console.error('Geetest validation error:', err)
-  })
+  captcha.onError(error => options.onError?.(error))
+  captcha.appendTo(`#${options.containerId}`)
+  return true
 }

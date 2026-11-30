@@ -15,12 +15,12 @@ useSeoMeta({
 </script>
 
 <template>
-  <main class="min-h-screen bg-gray-50 pt-16 dark:bg-gray-950">
+  <main class="min-h-screen bg-gray-50 pt-16 dark:bg-transparent">
     <header class="mx-auto max-w-[1600px] px-4 pt-12 pb-2 sm:px-6">
       <p class="text-sm font-semibold tracking-[0.2em] text-primary uppercase">
         聚集地
       </p>
-      <h1 class="mt-2 text-3xl font-bold text-gray-900 dark:text-white sm:text-4xl">
+      <h1 class="mt-2 bg-gradient-to-r from-blue-400 to-pink-400 bg-clip-text text-3xl font-bold text-transparent sm:text-4xl">
         全国地区人数分布
       </h1>
       <p class="mt-3 max-w-3xl text-base text-gray-600 dark:text-gray-300">

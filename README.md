@@ -16,6 +16,12 @@ Nuxt 把结果写入首屏 HTML 和 payload，浏览器水合时复用结果。
 NUXT_API_BASE=https://api.mcgo.ninocs.com:24264
 ```
 
+登录弹窗直接使用 Geetest GT4，需要通过公开运行时配置提供验证码 ID：
+
+```dotenv
+NUXT_PUBLIC_GEETEST_CAPTCHA_ID=你的_Geetest_验证码_ID
+```
+
 不再使用 `NUXT_PUBLIC_API_BASE` 或 `NUXT_API_PROXY_TARGET`。
 开发和构建时 Nuxt 自动读取根目录 `.env`，直接运行生产包时不会自动读取。
 Ubuntu 部署完整 `.output` 后，在项目根目录运行：

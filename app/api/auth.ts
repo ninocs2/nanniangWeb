@@ -26,24 +26,38 @@ export interface AuthUser {
 export interface LoginRequest {
   account: string
   password: string
-  turnstileToken: string
+  lot_number: string
+  captcha_output: string
+  pass_token: string
+  gen_time: string
 }
 
 export interface RegisterRequest {
   account: string
-  userName: string
+  /** 旧客户端可继续提交，服务端始终使用 xnn + 邮箱生成用户名。 */
+  userName?: string
   password: string
   email: string
   avatarUrl?: string | null
-  turnstileToken: string
+  lot_number: string
+  captcha_output: string
+  pass_token: string
+  gen_time: string
 }
 
 export interface LoginResult {
   accessToken: string
+  refreshToken: string
   tokenType: 'Bearer'
   expiresIn: number
   expiresAt: string
+  refreshExpiresIn: number
+  refreshExpiresAt: string
   user: AuthUser
+}
+
+export interface RefreshRequest {
+  refreshToken: string
 }
 
 export type LoginResponse = ApiResponse<LoginResult>
@@ -73,12 +87,10 @@ export function register(request: typeof $fetch, body: RegisterRequest): Promise
   })
 }
 
-export function refreshAuth(request: typeof $fetch, accessToken: string): Promise<RefreshResponse> {
+export function refreshAuth(request: typeof $fetch, refreshToken: string): Promise<RefreshResponse> {
   return request<RefreshResponse>(AUTH_ENDPOINTS.refresh, {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${accessToken}`
-    },
+    body: { refreshToken } satisfies RefreshRequest,
     retry: 0,
     timeout: 15000
   })

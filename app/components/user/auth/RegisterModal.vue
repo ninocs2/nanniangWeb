@@ -1,0 +1,837 @@
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
+<template>
+  <div
+    class="modal"
+    :class="{ 'loading-active': isLoading }"
+    @click.self="handleClose"
+  >
+    <section
+      class="modal-content"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="register-title"
+      aria-describedby="register-description"
+    >
+      <div
+        class="loading-container"
+        :aria-hidden="!isLoading"
+      >
+        <div class="loading-spinner" />
+      </div>
+
+      <button
+        v-if="!isLoading"
+        type="button"
+        class="close-btn"
+        aria-label="关闭注册弹窗"
+        @click="handleClose"
+      >
+        <X :size="20" />
+      </button>
+
+      <header class="auth-header">
+        <div
+          class="auth-icon"
+          aria-hidden="true"
+        >
+          <UserPlus :size="24" />
+        </div>
+        <h2 id="register-title">
+          创建账号
+        </h2>
+        <p id="register-description">
+          注册后即可登录并完善个人资料
+        </p>
+      </header>
+
+      <form
+        class="register-form"
+        novalidate
+        @submit.prevent="handleRegisterSubmit"
+      >
+        <div class="form-group">
+          <div class="input-wrapper floating-label-wrapper">
+            <input
+              id="register-account"
+              ref="accountInput"
+              v-model="form.account"
+              type="text"
+              class="styled-input"
+              autocomplete="username"
+              maxlength="32"
+              :disabled="isLoading"
+              @focus="setFocused('account', true)"
+              @blur="setFocused('account', false)"
+            >
+            <label
+              for="register-account"
+              :class="{ float: form.account || isFocused.account }"
+            >账号</label>
+          </div>
+          <p class="field-hint">
+            4–32 位字母、数字或下划线
+          </p>
+        </div>
+
+        <div class="form-group">
+          <div class="input-wrapper floating-label-wrapper">
+            <input
+              id="register-email"
+              v-model="form.email"
+              type="email"
+              class="styled-input"
+              autocomplete="email"
+              maxlength="254"
+              :disabled="isLoading"
+              @focus="setFocused('email', true)"
+              @blur="setFocused('email', false)"
+            >
+            <label
+              for="register-email"
+              :class="{ float: form.email || isFocused.email }"
+            >邮箱</label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="input-wrapper floating-label-wrapper">
+            <input
+              id="register-password"
+              v-model="form.password"
+              :type="showPassword ? 'text' : 'password'"
+              class="styled-input password-input"
+              autocomplete="new-password"
+              :disabled="isLoading"
+              @focus="setFocused('password', true)"
+              @blur="setFocused('password', false)"
+            >
+            <label
+              for="register-password"
+              :class="{ float: form.password || isFocused.password }"
+            >密码</label>
+            <button
+              type="button"
+              class="password-toggle"
+              :aria-label="showPassword ? '隐藏密码' : '显示密码'"
+              :disabled="isLoading"
+              @click="showPassword = !showPassword"
+            >
+              <EyeOff
+                v-if="showPassword"
+                :size="19"
+              />
+              <Eye
+                v-else
+                :size="19"
+              />
+            </button>
+          </div>
+          <p class="field-hint">
+            至少 12 个字符，UTF-8 编码不超过 72 字节
+          </p>
+        </div>
+
+        <div class="form-group">
+          <div class="input-wrapper floating-label-wrapper">
+            <input
+              id="register-confirm-password"
+              v-model="form.confirmPassword"
+              :type="showConfirmPassword ? 'text' : 'password'"
+              class="styled-input password-input"
+              autocomplete="new-password"
+              :disabled="isLoading"
+              @focus="setFocused('confirmPassword', true)"
+              @blur="setFocused('confirmPassword', false)"
+            >
+            <label
+              for="register-confirm-password"
+              :class="{ float: form.confirmPassword || isFocused.confirmPassword }"
+            >确认密码</label>
+            <button
+              type="button"
+              class="password-toggle"
+              :aria-label="showConfirmPassword ? '隐藏确认密码' : '显示确认密码'"
+              :disabled="isLoading"
+              @click="showConfirmPassword = !showConfirmPassword"
+            >
+              <EyeOff
+                v-if="showConfirmPassword"
+                :size="19"
+              />
+              <Eye
+                v-else
+                :size="19"
+              />
+            </button>
+          </div>
+        </div>
+
+        <label class="agreement-row">
+          <input
+            v-model="agreementChecked"
+            type="checkbox"
+            :disabled="isLoading"
+          >
+          <span
+            class="custom-checkbox"
+            aria-hidden="true"
+          >
+            <Check
+              :size="13"
+              :stroke-width="3"
+            />
+          </span>
+          <span class="checkbox-text">
+            我已阅读并同意
+            <a
+              href="/protocal/agreement.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="agreement-link"
+            >用户协议</a>
+            和
+            <a
+              href="/protocal/privacyPolicy.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="agreement-link"
+            >隐私政策</a>
+          </span>
+        </label>
+
+        <button
+          type="submit"
+          class="submit-btn"
+          :disabled="isLoading || captchaLoading || captchaVisible || isFormIncomplete"
+        >
+          {{ isLoading ? '注册中…' : captchaLoading ? '正在加载验证…' : '注册' }}
+        </button>
+      </form>
+
+      <p class="bottom-options">
+        已经有账号？
+        <button
+          type="button"
+          class="login-link"
+          :disabled="isLoading"
+          @click="handleLogin"
+        >
+          返回登录
+        </button>
+      </p>
+    </section>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { Check, Eye, EyeOff, UserPlus, X } from 'lucide-vue-next'
+import {
+  isAuthSuccess,
+  register as registerRequest,
+  type AuthUser
+} from '@/api/auth'
+import type { GeetestResult } from '@/utils/captcha/geetest'
+import {
+  destroyGeetestGlobal,
+  initGeetestGlobal
+} from '@/utils/captcha/geetest'
+import { alertService } from '@/utils/alertService'
+
+const emit = defineEmits<{
+  close: []
+  login: []
+  registered: [user: AuthUser]
+}>()
+
+const form = reactive({
+  account: '',
+  email: '',
+  password: '',
+  confirmPassword: ''
+})
+const isFocused = reactive({
+  account: false,
+  email: false,
+  password: false,
+  confirmPassword: false
+})
+const accountInput = ref<HTMLInputElement | null>(null)
+const isLoading = ref(false)
+const showPassword = ref(false)
+const showConfirmPassword = ref(false)
+const agreementChecked = ref(false)
+const captchaLoading = ref(false)
+const captchaVisible = ref(false)
+const runtimeConfig = useRuntimeConfig()
+const { $api } = useNuxtApp()
+
+const isFormIncomplete = computed(() => (
+  !form.account.trim()
+  || !form.email.trim()
+  || !form.password
+  || !form.confirmPassword
+  || !agreementChecked.value
+))
+
+let previousOverflow = ''
+let previousPaddingRight = ''
+let previouslyFocusedElement: HTMLElement | null = null
+let captchaAttempt = 0
+let captchaEventsBound = false
+
+const setFocused = (field: keyof typeof isFocused, value: boolean) => {
+  isFocused[field] = value
+}
+
+const validateForm = () => {
+  const account = form.account.trim().toLowerCase()
+  if (!/^[a-z0-9_]{4,32}$/.test(account)) {
+    alertService.warning('登录账户须为 4 至 32 位字母、数字或下划线')
+    return null
+  }
+
+  const email = form.email.trim().toLowerCase()
+  if (!/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(email)) {
+    alertService.warning('请输入有效的邮箱地址')
+    return null
+  }
+
+  if (form.password.length < 12) {
+    alertService.warning('密码至少需要 12 个字符')
+    return null
+  }
+  if (new TextEncoder().encode(form.password).byteLength > 72) {
+    alertService.warning('密码的 UTF-8 编码不能超过 72 字节')
+    return null
+  }
+  if (form.password !== form.confirmPassword) {
+    alertService.warning('两次输入的密码不一致')
+    return null
+  }
+  if (!agreementChecked.value) {
+    alertService.warning('请阅读并同意用户协议和隐私政策')
+    return null
+  }
+
+  return { account, email }
+}
+
+const handleRegisterSubmit = () => {
+  if (isLoading.value || captchaLoading.value || captchaVisible.value) return
+  const normalized = validateForm()
+  if (!normalized) return
+  void openCaptcha(normalized)
+}
+
+const openCaptcha = async (values: { account: string, email: string }) => {
+  const attempt = ++captchaAttempt
+  captchaLoading.value = true
+
+  const captchaId = String(runtimeConfig.public.geetestCaptchaId || '').trim()
+  if (!captchaId) {
+    captchaLoading.value = false
+    alertService.error('人机验证尚未配置，请稍后再试')
+    return
+  }
+
+  try {
+    const captcha = await initGeetestGlobal(captchaId)
+    if (attempt !== captchaAttempt) return
+
+    if (!captchaEventsBound) {
+      captcha.onSuccess(() => {
+        if (attempt !== captchaAttempt) return
+        void handleCaptchaVerify(attempt, values, captcha.getValidate())
+      })
+      captcha.onError((error) => {
+        if (attempt !== captchaAttempt) return
+        console.error('Geetest validation error:', error)
+        captchaAttempt += 1
+        captchaEventsBound = false
+        captchaLoading.value = false
+        captchaVisible.value = false
+        destroyGeetestGlobal()
+        alertService.error('人机验证加载失败，请重新点击注册')
+      })
+      captcha.onClose(() => {
+        if (attempt !== captchaAttempt || isLoading.value) return
+        captchaVisible.value = false
+      })
+      captchaEventsBound = true
+    }
+
+    captchaVisible.value = true
+    captcha.showCaptcha()
+  } catch (error) {
+    if (attempt !== captchaAttempt) return
+    console.error('初始化注册 Geetest 失败:', error)
+    captchaVisible.value = false
+    alertService.error('人机验证加载失败，请检查网络后重试')
+  } finally {
+    if (attempt === captchaAttempt) captchaLoading.value = false
+  }
+}
+
+const handleCaptchaVerify = async (
+  attempt: number,
+  values: { account: string, email: string },
+  validation: GeetestResult
+) => {
+  if (attempt !== captchaAttempt || isLoading.value) return
+  isLoading.value = true
+
+  try {
+    const response = await registerRequest($api, {
+      account: values.account,
+      password: form.password,
+      email: values.email,
+      ...validation
+    })
+    if (!isAuthSuccess(response) || !response.data) {
+      throw new Error(response.message || response.msg || '注册失败')
+    }
+
+    captchaAttempt += 1
+    captchaEventsBound = false
+    captchaVisible.value = false
+    destroyGeetestGlobal()
+    isLoading.value = false
+    alertService.success('注册成功，请登录')
+    emit('registered', response.data)
+  } catch {
+    if (attempt !== captchaAttempt) return
+    // 全局 $api 已展示服务端错误；等待用户重新点击注册后再进行人机验证。
+    isLoading.value = false
+    captchaAttempt += 1
+    captchaEventsBound = false
+    captchaVisible.value = false
+    destroyGeetestGlobal()
+  }
+}
+
+const handleClose = () => {
+  if (!isLoading.value) emit('close')
+}
+
+const handleLogin = () => {
+  if (!isLoading.value) emit('login')
+}
+
+const handleKeyDown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape') handleClose()
+}
+
+onMounted(() => {
+  previouslyFocusedElement = document.activeElement as HTMLElement | null
+  previousOverflow = document.body.style.overflow
+  previousPaddingRight = document.body.style.paddingRight
+
+  const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth
+  if (scrollbarWidth > 0) {
+    const bodyPaddingRight = Number.parseFloat(window.getComputedStyle(document.body).paddingRight) || 0
+    document.body.style.paddingRight = `${bodyPaddingRight + scrollbarWidth}px`
+  }
+  document.body.style.overflow = 'hidden'
+  window.addEventListener('keydown', handleKeyDown)
+  nextTick(() => accountInput.value?.focus({ preventScroll: true }))
+
+  const captchaId = String(runtimeConfig.public.geetestCaptchaId || '').trim()
+  if (captchaId) {
+    void initGeetestGlobal(captchaId).catch((error: unknown) => {
+      console.error('注册弹窗预初始化 Geetest 失败:', error)
+    })
+  }
+})
+
+onUnmounted(() => {
+  captchaAttempt += 1
+  captchaEventsBound = false
+  destroyGeetestGlobal()
+  document.body.style.overflow = previousOverflow
+  document.body.style.paddingRight = previousPaddingRight
+  window.removeEventListener('keydown', handleKeyDown)
+  previouslyFocusedElement?.focus({ preventScroll: true })
+})
+</script>
+
+<style scoped>
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  overflow-y: auto;
+  background: rgb(2 6 23 / 68%);
+  backdrop-filter: none;
+  filter: none;
+}
+
+.modal-content {
+  --accent-color: var(--ui-primary, #60a5fa);
+  --auth-surface: var(--ui-bg-elevated, #fff);
+  --auth-input: var(--ui-bg, #fff);
+  --auth-text: var(--ui-text, #0f172a);
+  --auth-muted: var(--ui-text-muted, #64748b);
+  --auth-border: var(--ui-border, #dbe3ec);
+
+  position: relative;
+  width: min(100%, 440px);
+  max-height: calc(100dvh - 3rem);
+  padding: 2rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--auth-text);
+  background: var(--auth-surface);
+  border: 1px solid var(--auth-border);
+  border-radius: 20px;
+  box-shadow: 0 24px 70px rgb(2 6 23 / 28%);
+}
+
+.auth-header {
+  margin-bottom: 1.5rem;
+  text-align: center;
+}
+
+.auth-icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 1rem;
+  place-items: center;
+  color: var(--accent-color);
+  background: color-mix(in srgb, var(--accent-color) 11%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-color) 18%, transparent);
+  border-radius: 14px;
+}
+
+.auth-header h2 {
+  margin: 0;
+  color: var(--auth-text);
+  font-size: 1.65rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.auth-header p {
+  margin: 0.5rem 0 0;
+  color: var(--auth-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.close-btn,
+.password-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--auth-muted);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.close-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 36px;
+  height: 36px;
+}
+
+.close-btn:hover,
+.password-toggle:hover:not(:disabled) {
+  color: var(--auth-text);
+  background: var(--ui-bg-accented, #f1f5f9);
+}
+
+.register-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.form-group,
+.input-wrapper,
+.floating-label-wrapper {
+  position: relative;
+}
+
+.styled-input {
+  width: 100%;
+  height: 54px;
+  padding: 0 16px;
+  color: var(--auth-text);
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 52px;
+  background: var(--auth-input);
+  border: 1px solid var(--auth-border);
+  border-radius: 12px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.password-input {
+  padding-right: 48px;
+}
+
+.styled-input:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent-color) 48%, var(--auth-border));
+}
+
+.styled-input:focus {
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color) 15%, transparent);
+}
+
+.styled-input:disabled {
+  color: var(--auth-muted);
+  cursor: not-allowed;
+  background: var(--ui-bg-accented, #f8fafc);
+  opacity: 0.7;
+}
+
+.styled-input:-webkit-autofill,
+.styled-input:-webkit-autofill:hover,
+.styled-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--auth-text);
+  box-shadow: 0 0 0 1000px var(--auth-input) inset;
+}
+
+.floating-label-wrapper label {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  z-index: 1;
+  padding: 0 4px;
+  color: var(--auth-muted);
+  font-size: 0.95rem;
+  line-height: 1;
+  pointer-events: none;
+  background: transparent;
+  border-radius: 4px;
+  transform: translateY(-50%);
+  transform-origin: left center;
+  transition: top 0.18s ease, color 0.18s ease, font-size 0.18s ease, background-color 0.18s ease;
+}
+
+.floating-label-wrapper label.float {
+  top: 0;
+  color: var(--accent-color);
+  font-size: 0.72rem;
+  background: var(--auth-surface);
+}
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 9px;
+  width: 36px;
+  height: 36px;
+  transform: translateY(-50%);
+}
+
+.password-toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.field-hint {
+  margin: 0.35rem 0 0 4px;
+  color: var(--auth-muted);
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+
+.agreement-row {
+  display: flex;
+  position: relative;
+  align-items: flex-start;
+  gap: 0.55rem;
+  cursor: pointer;
+}
+
+.agreement-row > input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.custom-checkbox {
+  display: grid;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  place-items: center;
+  color: transparent;
+  background: var(--auth-input);
+  border: 1px solid var(--auth-border);
+  border-radius: 5px;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.agreement-row > input:checked + .custom-checkbox {
+  color: #fff;
+  background: var(--accent-color);
+  border-color: var(--accent-color);
+}
+
+.agreement-row > input:focus-visible + .custom-checkbox {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color) 18%, transparent);
+}
+
+.checkbox-text {
+  color: var(--auth-muted);
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+.agreement-link,
+.login-link {
+  color: var(--accent-color);
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.agreement-link:hover,
+.login-link:hover:not(:disabled) {
+  color: var(--ui-secondary, #f472b6);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.submit-btn {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.75rem 1.25rem;
+  color: #fff;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  background: linear-gradient(135deg, var(--ui-primary, #60a5fa), var(--ui-secondary, #ec4899));
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 6px 18px rgb(99 102 241 / 28%);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.submit-btn:hover:not(:disabled) {
+  box-shadow: 0 9px 24px rgb(236 72 153 / 32%);
+  transform: translateY(-1px);
+}
+
+.submit-btn:disabled {
+  cursor: not-allowed;
+  box-shadow: none;
+  opacity: 0.45;
+}
+
+.bottom-options {
+  margin: 1.25rem 0 0;
+  color: var(--auth-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.login-link {
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+}
+
+.login-link:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.close-btn:focus-visible,
+.password-toggle:focus-visible,
+.submit-btn:focus-visible,
+.agreement-link:focus-visible,
+.login-link:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 3px;
+}
+
+:global(.dark) .modal-content {
+  --auth-surface: var(--ui-bg-elevated, #1e293b);
+  --auth-input: var(--ui-bg, #0f172a);
+  --auth-text: var(--ui-text, #f8fafc);
+  --auth-muted: var(--ui-text-muted, #94a3b8);
+  --auth-border: var(--ui-border, #334155);
+}
+
+.loading-container {
+  display: flex;
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--auth-surface) 88%, transparent);
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.loading-active .loading-container {
+  pointer-events: auto;
+  opacity: 1;
+}
+
+.loading-spinner {
+  width: 44px;
+  height: 44px;
+  border: 4px solid rgb(148 163 184 / 28%);
+  border-top-color: var(--accent-color, #60a5fa);
+  border-radius: 50%;
+  animation: register-loading-spin 0.8s linear infinite;
+}
+
+@keyframes register-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 480px) {
+  .modal {
+    padding: 1rem;
+  }
+
+  .modal-content {
+    max-height: calc(100dvh - 2rem);
+    padding: 1.75rem 1.25rem;
+    border-radius: 16px;
+  }
+
+  .auth-header {
+    margin-bottom: 1.25rem;
+  }
+
+  .auth-header h2 {
+    font-size: 1.45rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-content *,
+  .modal-content *::before,
+  .modal-content *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>

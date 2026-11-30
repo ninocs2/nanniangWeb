@@ -1,5 +1,9 @@
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
-  <div class="login-container">
+  <div
+    v-if="!isLoggedIn"
+    class="login-container"
+  >
     <!-- 左侧图片区域 -->
     <div class="left-section">
       <div
@@ -10,22 +14,31 @@
         <span class="placeholder-glow" />
       </div>
       <transition name="fade">
-        <img 
+        <img
           v-if="currentImage"
-          :key="currentImage" 
-          :src="currentImage" 
-          alt="登录背景" 
+          :key="currentImage"
+          :src="currentImage"
+          alt="登录背景"
           class="login-bg"
           decoding="async"
           fetchpriority="high"
           @load="handleImageLoad"
         >
       </transition>
-      <div class="overlay" :class="{ show: imageLoaded || imageFailed }">
+      <div
+        class="overlay"
+        :class="{ show: imageLoaded || imageFailed }"
+      >
         <div class="typewriter-container">
           <div class="typewriter">
-            <span class="typewriter-text" :class="{ 'typing': isTyping }">{{ currentText }}</span>
-            <span class="cursor" :class="{ 'blink': isBlinking }">|</span>
+            <span
+              class="typewriter-text"
+              :class="{ typing: isTyping }"
+            >{{ currentText }}</span>
+            <span
+              class="cursor"
+              :class="{ blink: isBlinking }"
+            >|</span>
           </div>
         </div>
       </div>
@@ -34,76 +47,265 @@
     <!-- 右侧按钮区域 -->
     <div class="right-section">
       <div class="welcome-section">
-        <h2 class="welcome-title">欢迎来到 Femboy 避难所</h2>
-        <p class="welcome-subtitle">Welcome to the Femboy Sanctuary!</p>
+        <h2 class="welcome-title">
+          欢迎来到 Femboy 避难所
+        </h2>
+        <p class="welcome-subtitle">
+          Welcome to the Femboy Sanctuary!
+        </p>
       </div>
       <div class="buttons-container">
-        <button class="action-btn login-btn" @click="showLoginModal = true">
-          <img src="/svg/login.svg" class="btn-icon" alt="登录">
+        <button
+          class="action-btn login-btn"
+          @click="handleLoginClick"
+        >
+          <img
+            src="/svg/login.svg"
+            class="btn-icon"
+            alt="登录"
+          >
           <span>登录账号</span>
         </button>
 
         <div class="divider">
           <span class="divider-text">或</span>
         </div>
-        
+
         <!-- 第三方应用授权登录按钮 -->
         <div class="social-login">
-          <button class="social-btn qq-btn" @click="handleQqLogin">
-            <img src="/svg/qq.svg" class="social-icon" alt="QQ登录">
+          <button
+            class="social-btn qq-btn"
+            @click="handleQqLogin"
+          >
+            <img
+              src="/svg/qq.svg"
+              class="social-icon"
+              alt="QQ登录"
+            >
             <span>通过 QQ 继续</span>
           </button>
         </div>
-        <h2 class="section-title">没有账号？</h2>
-        <button 
-          class="action-btn register-btn" 
+        <h2 class="section-title">
+          没有账号？
+        </h2>
+        <button
+          class="action-btn register-btn"
           @click="handleRegisterClick"
         >
-          <img src="/svg/profile_fill.svg" class="btn-icon" alt="注册">
+          <img
+            src="/svg/profile_fill.svg"
+            class="btn-icon"
+            alt="注册"
+          >
           <span>立即注册</span>
         </button>
       </div>
       <div class="footer-text">
-        <p>登录即代表您同意我们的
-          <a href="/protocal/agreement.html" target="_blank" class="link">用户协议</a>
+        <p>
+          登录即代表您同意我们的
+          <a
+            href="/protocal/agreement.html"
+            target="_blank"
+            class="link"
+          >用户协议</a>
           和
-          <a href="/protocal/privacyPolicy.html" target="_blank" class="link">隐私政策</a>
+          <a
+            href="/protocal/privacyPolicy.html"
+            target="_blank"
+            class="link"
+          >隐私政策</a>
         </p>
       </div>
     </div>
 
-    <!-- 使用 transition 包装登录弹窗 -->
-    <transition name="modal-fade" appear>
-      <LoginModal 
-        v-if="showLoginModal" 
-        @close="showLoginModal = false"
-        @login-success="handleLoginSuccess"
-        :show="showLoginModal"
-      />
-    </transition>
+    <Transition
+      name="auth-blur"
+      appear
+    >
+      <div
+        v-if="showLoginModal"
+        class="auth-modal-layer"
+      >
+        <LoginModal
+          :show="showLoginModal"
+          :initial-account="loginInitialAccount"
+          @close="handleCloseAuth"
+          @register="handleOpenRegister"
+          @login-success="handleLoginSuccess"
+        />
+      </div>
+    </Transition>
+
+    <Transition
+      name="auth-blur"
+      appear
+    >
+      <div
+        v-if="showRegisterModal"
+        class="auth-modal-layer"
+      >
+        <RegisterModal
+          @close="handleCloseAuth"
+          @login="handleOpenLogin"
+          @registered="handleRegisterSuccess"
+        />
+      </div>
+    </Transition>
+  </div>
+
+  <div
+    v-else
+    class="access-denied-screen"
+    role="status"
+    aria-live="polite"
+  >
+    <p class="denied-title">
+      您已登录
+    </p>
+    <p class="denied-description">
+      无需重复访问登录页面，正在返回首页…
+    </p>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import LoginModal from '@/components/user/auth/LoginModal.vue'
+import RegisterModal from '@/components/user/auth/RegisterModal.vue'
+import type { AuthUser } from '@/api/auth'
 import { alertService } from '@/utils/alertService'
 
+definePageMeta({
+  middleware: 'already-authenticated'
+})
+
+type AuthModalMode = 'login' | 'register' | null
+
+const route = useRoute()
 const router = useRouter()
+const { isLoggedIn } = useAuthSession()
+
+const isQueryFlagEnabled = (value: unknown) => {
+  if (value === undefined) return false
+  if (value === null) return true
+  const current = Array.isArray(value) ? value[0] : value
+  return !['0', 'false', 'off'].includes(String(current).toLowerCase())
+}
+
+const getAuthModeFromQuery = (): AuthModalMode => {
+  if (isLoggedIn.value) return null
+  if (isQueryFlagEnabled(route.query.register)) return 'register'
+  if (isQueryFlagEnabled(route.query.login)) return 'login'
+  return null
+}
+
+const initialAuthMode = getAuthModeFromQuery()
 
 // 控制弹窗显示
-const showLoginModal = ref(false)
+const showLoginModal = ref(initialAuthMode === 'login')
+const showRegisterModal = ref(initialAuthMode === 'register')
+const loginInitialAccount = ref('')
+let accessDenied = false
 
-// 处理注册点击
+const syncAuthQuery = (mode: AuthModalMode) => {
+  const hasLoginQuery = isQueryFlagEnabled(route.query.login)
+  const hasRegisterQuery = isQueryFlagEnabled(route.query.register)
+  if (mode === 'login' && hasLoginQuery && !hasRegisterQuery) return
+  if (mode === 'register' && hasRegisterQuery && !hasLoginQuery) return
+  if (mode === null && !hasLoginQuery && !hasRegisterQuery) return
+
+  const query = { ...route.query }
+  delete query.login
+  delete query.register
+  if (mode) query[mode] = '1'
+
+  void router.replace({ query }).catch((error: unknown) => {
+    console.error('同步登录注册参数失败:', error)
+  })
+}
+
+const switchAuthModal = async (mode: AuthModalMode, updateQuery = true) => {
+  if (mode === 'login' && showLoginModal.value) {
+    if (updateQuery) syncAuthQuery(mode)
+    return
+  }
+  if (mode === 'register' && showRegisterModal.value) {
+    if (updateQuery) syncAuthQuery(mode)
+    return
+  }
+
+  showLoginModal.value = false
+  showRegisterModal.value = false
+  if (!mode) {
+    if (updateQuery) syncAuthQuery(mode)
+    return
+  }
+
+  await nextTick()
+  if (mode === 'login') {
+    loginInitialAccount.value = ''
+    showLoginModal.value = true
+  } else {
+    showRegisterModal.value = true
+  }
+  if (updateQuery) syncAuthQuery(mode)
+}
+
+const handleLoginClick = () => {
+  void switchAuthModal('login')
+}
+
 const handleRegisterClick = () => {
-  router.push('/user/Register')
+  void switchAuthModal('register')
+}
+
+const handleOpenRegister = () => {
+  void switchAuthModal('register')
+}
+
+const handleOpenLogin = () => {
+  void switchAuthModal('login')
+}
+
+const handleRegisterSuccess = (user: AuthUser) => {
+  loginInitialAccount.value = user.account
+  void switchAuthModal('login')
 }
 
 // 处理登录成功事件
 const handleLoginSuccess = () => {
-  showLoginModal.value = false
+  void switchAuthModal(null)
 }
+
+const handleCloseAuth = () => {
+  void switchAuthModal(null)
+}
+
+const denyAuthenticatedAccess = () => {
+  if (!import.meta.client || !isLoggedIn.value || accessDenied) return
+  accessDenied = true
+  showLoginModal.value = false
+  showRegisterModal.value = false
+  alertService.info('您已登录，无需重复访问登录页面')
+  void router.replace('/')
+}
+
+watch(
+  () => [route.query.login, route.query.register, isLoggedIn.value],
+  () => {
+    if (isLoggedIn.value) {
+      denyAuthenticatedAccess()
+      return
+    }
+
+    const mode = getAuthModeFromQuery()
+    if (mode === 'login' && showLoginModal.value) return
+    if (mode === 'register' && showRegisterModal.value) return
+    void switchAuthModal(mode, false)
+  },
+  { immediate: true }
+)
 
 // 打字机效果相关
 const texts = [
@@ -170,22 +372,22 @@ const typeText = async () => {
   while (true) {
     const text = texts[currentIndex.value] ?? ''
     isTyping.value = true
-    
+
     // 打字效果
     for (let i = 0; i <= text.length; i++) {
       currentText.value = text.substring(0, i)
       await new Promise(resolve => setTimeout(resolve, 100)) // 打字速度
     }
-    
+
     isTyping.value = false
     await new Promise(resolve => setTimeout(resolve, 2000)) // 等待时间
-    
+
     // 删除效果
     for (let i = text.length; i >= 0; i--) {
       currentText.value = text.substring(0, i)
       await new Promise(resolve => setTimeout(resolve, 50)) // 删除速度
     }
-    
+
     currentIndex.value = (currentIndex.value + 1) % texts.length
     await new Promise(resolve => setTimeout(resolve, 500)) // 切换文本前的等待时间
   }
@@ -193,6 +395,10 @@ const typeText = async () => {
 
 // 组件挂载时选择随机图片并启动打字机效果
 onMounted(() => {
+  if (isLoggedIn.value) {
+    denyAuthenticatedAccess()
+    return
+  }
   void loadRandomImage()
   void typeText()
 })
@@ -223,8 +429,8 @@ const handleQqLogin = () => {
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(circle at 20% 20%, rgba(0, 193, 106, 0.16), transparent 36%),
-    linear-gradient(145deg, #020617, #0f172a 60%, #111827);
+    radial-gradient(circle at 20% 20%, rgba(96, 165, 250, 0.18), transparent 36%),
+    linear-gradient(145deg, #070b18, #0d1426 60%, #111827);
 }
 
 .login-bg {
@@ -259,7 +465,7 @@ const handleQqLogin = () => {
 .placeholder-glow {
   width: 44%;
   aspect-ratio: 1;
-  background: radial-gradient(circle, rgba(0, 220, 130, 0.2), transparent 68%);
+  background: radial-gradient(circle, rgba(244, 114, 182, 0.22), transparent 68%);
   filter: blur(18px);
   animation: placeholder-pulse 1.8s ease-in-out infinite;
 }
@@ -337,12 +543,51 @@ const handleQqLogin = () => {
   justify-content: center;
   align-items: center;
   background:
-    radial-gradient(circle at 82% 12%, rgba(0, 220, 130, 0.12), transparent 34%),
+    radial-gradient(circle at 82% 12%, rgba(236, 72, 153, 0.14), transparent 34%),
     radial-gradient(circle at 12% 88%, rgba(59, 130, 246, 0.1), transparent 32%),
-    linear-gradient(145deg, #020617 0%, #0f172a 58%, #111827 100%);
+    linear-gradient(145deg, #070b18 0%, #0d1426 58%, #111827 100%);
   padding: 2rem;
   position: relative;
   overflow: hidden;
+}
+
+.auth-modal-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  pointer-events: none;
+  background: rgb(2 6 23 / 12%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.auth-modal-layer :deep(.modal) {
+  pointer-events: auto;
+}
+
+.auth-blur-enter-active,
+.auth-blur-leave-active {
+  transition:
+    opacity 0.28s ease,
+    background-color 0.28s ease,
+    backdrop-filter 0.28s ease,
+    -webkit-backdrop-filter 0.28s ease;
+}
+
+.auth-blur-enter-from,
+.auth-blur-leave-to {
+  opacity: 0;
+  background-color: transparent;
+  backdrop-filter: blur(0);
+  -webkit-backdrop-filter: blur(0);
+}
+
+.auth-blur-enter-to,
+.auth-blur-leave-from {
+  opacity: 1;
+  background-color: rgb(2 6 23 / 12%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 /* 欢迎区域样式 */
@@ -374,6 +619,30 @@ const handleQqLogin = () => {
   gap: 1.2rem;
 }
 
+.access-denied-screen {
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 2rem;
+  color: #f8fafc;
+  text-align: center;
+  background:
+    radial-gradient(circle at 50% 35%, rgb(96 165 250 / 16%), transparent 32rem),
+    #070b18;
+  place-content: center;
+}
+
+.denied-title {
+  margin: 0;
+  font-size: 1.8rem;
+  font-weight: 700;
+}
+
+.denied-description {
+  margin: 0.75rem 0 0;
+  color: rgb(226 232 240 / 66%);
+}
+
 /* 按钮基础样式 */
 .action-btn {
   width: 100%;
@@ -394,14 +663,14 @@ const handleQqLogin = () => {
 
 /* 登录按钮样式 */
 .login-btn {
-  background: linear-gradient(135deg, #00dc82 0%, #00a155 100%);
+  background: #3b82f6;
   color: white;
-  box-shadow: 0 4px 18px rgba(0, 193, 106, 0.28);
+  box-shadow: 0 4px 18px rgba(59, 130, 246, 0.28);
 }
 
 .login-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(0, 193, 106, 0.4);
+  box-shadow: 0 8px 24px rgba(59, 130, 246, 0.38);
 }
 
 .login-btn:active {
@@ -417,8 +686,8 @@ const handleQqLogin = () => {
 }
 
 .register-btn:hover {
-  background: rgba(0, 220, 130, 0.1);
-  border-color: #00dc82;
+  background: rgba(236, 72, 153, 0.12);
+  border-color: #f472b6;
   transform: translateY(-2px);
 }
 
@@ -499,13 +768,13 @@ const handleQqLogin = () => {
 }
 
 .link {
-  color: #00dc82;
+  color: #f472b6;
   text-decoration: none;
   transition: color 0.3s;
 }
 
 .link:hover {
-  color: #75edae;
+  color: #93c5fd;
   text-decoration: underline;
 }
 
@@ -640,44 +909,6 @@ const handleQqLogin = () => {
   color: #f8fafc;
   margin: 3rem 0 -0.5rem;
   padding-left: 4px;
-}
-
-/* 修改模态框动画 */
-.modal-fade-enter-active,
-.modal-fade-leave-active {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
-}
-
-.modal-fade-enter-from,
-.modal-fade-leave-to {
-  background-color: rgba(0, 0, 0, 0);
-  opacity: 0;
-}
-
-.modal-fade-enter-from .modal-content {
-  opacity: 0;
-  transform: scale(0.95) translateY(-20px);
-}
-
-.modal-fade-leave-to .modal-content {
-  opacity: 0;
-  transform: scale(1.05) translateY(20px);
-}
-
-/* 确保模态框内容动画效果 */
-.modal-fade-enter-active .modal-content,
-.modal-fade-leave-active .modal-content {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* 图片过渡效果 */

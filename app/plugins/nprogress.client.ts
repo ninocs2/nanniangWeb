@@ -4,8 +4,8 @@ import 'nprogress/nprogress.css'
 export default defineNuxtPlugin((nuxtApp) => {
   NProgress.configure({
     minimum: 0.1,
-    showSpinner: true,
-    trickleSpeed: 200
+    showSpinner: false,
+    trickleSpeed: 300
   })
 
   nuxtApp.hook('page:start', () => {

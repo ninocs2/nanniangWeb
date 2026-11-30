@@ -1,4 +1,8 @@
 import { alertService } from '~/utils/alertService'
+import {
+  isAccessTokenValid,
+  useAuthSessionState
+} from '~/composables/useAuthSession'
 
 type ApiRecord = Record<string, unknown>
 
@@ -31,31 +35,45 @@ function statusMessage(status: number): string {
   return '请求失败，请稍后重试'
 }
 
-export default defineNuxtPlugin(() => {
-  if (import.meta.client) {
-    alertService.init()
-  }
-
-  const api = $fetch.create({
-    onResponse({ response }) {
-      if (!import.meta.client || !response.ok) return
-
-      const payload = asRecord(response._data)
-      if (!payload || !('code' in payload)) return
-      if (['0', '200'].includes(String(payload.code))) return
-
-      alertService.error(readMessage(payload, '请求失败，请稍后重试'))
-    },
-    onResponseError({ response }) {
-      if (!import.meta.client) return
-      alertService.error(readMessage(response._data, statusMessage(response.status)))
+export default defineNuxtPlugin({
+  name: 'alert',
+  setup() {
+    if (import.meta.client) {
+      alertService.init()
     }
-  })
 
-  return {
-    provide: {
-      alert: alertService,
-      api
+    const authSession = useAuthSessionState()
+    const api = $fetch.create({
+      onRequest({ options }) {
+        const session = authSession.value
+        if (!isAccessTokenValid(session)) return
+
+        const headers = new Headers(options.headers)
+        if (!headers.has('Authorization')) {
+          headers.set('Authorization', `Bearer ${session.accessToken}`)
+        }
+        options.headers = headers
+      },
+      onResponse({ response }) {
+        if (!import.meta.client || !response.ok) return
+
+        const payload = asRecord(response._data)
+        if (!payload || !('code' in payload)) return
+        if (['0', '200'].includes(String(payload.code))) return
+
+        alertService.error(readMessage(payload, '请求失败，请稍后重试'))
+      },
+      onResponseError({ response }) {
+        if (!import.meta.client) return
+        alertService.error(readMessage(response._data, statusMessage(response.status)))
+      }
+    })
+
+    return {
+      provide: {
+        alert: alertService,
+        api
+      }
     }
   }
 })

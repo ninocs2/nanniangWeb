@@ -2,32 +2,54 @@
 @import "@nuxt/ui";
 
 @layer base {
+  :root {
+    color-scheme: dark;
+  }
+
   html {
     scroll-behavior: smooth;
+    background: #070b18;
+  }
+
+  body {
+    min-width: 320px;
+    min-height: 100vh;
+    margin: 0;
+    color: #f8fafc;
+    background-color: #070b18;
+    background-image:
+      radial-gradient(circle at 8% 0%, rgb(59 130 246 / 13%), transparent 32rem),
+      radial-gradient(circle at 92% 12%, rgb(236 72 153 / 11%), transparent 30rem);
+    background-attachment: fixed;
+  }
+
+  ::selection {
+    color: #fff;
+    background: rgb(236 72 153 / 55%);
   }
 }
 
 #nprogress .bar {
-  height: 3px;
-  background: #00c16a;
+  height: 4px;
+  background: linear-gradient(90deg, #5BCEFA, #F5A9B8);
 }
 
 #nprogress .peg {
-  box-shadow: 0 0 10px #00c16a, 0 0 5px #00c16a;
+  box-shadow: 0 0 10px #5BCEFA, 0 0 5px #F5A9B8;
 }
 
 @theme static {
   --font-sans: 'Public Sans', sans-serif;
+}
 
-  --color-green-50: #EFFDF5;
-  --color-green-100: #D9FBE8;
-  --color-green-200: #B3F5D1;
-  --color-green-300: #75EDAE;
-  --color-green-400: #00DC82;
-  --color-green-500: #00C16A;
-  --color-green-600: #00A155;
-  --color-green-700: #007F45;
-  --color-green-800: #016538;
-  --color-green-900: #0A5331;
-  --color-green-950: #052E16;
+/* 热力图 / 行政区切换时的图例过渡 */
+.mode-switch-in {
+  animation: mode-switch-in 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes mode-switch-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
 }

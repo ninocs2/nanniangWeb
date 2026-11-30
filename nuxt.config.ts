@@ -6,25 +6,26 @@ export default defineNuxtConfig({
     '@nuxtjs/turnstile'
   ],
 
-  ui: {
-    fonts: false // 禁用 @nuxt/fonts 模块
-  },
-
   devtools: {
     enabled: true
   },
 
-  devServer: {
-    port: 8964
+  css: ['~/assets/css/main.css'],
+
+  colorMode: {
+    preference: 'dark',
+    fallback: 'dark'
+  },
+
+  ui: {
+    fonts: false // 禁用 @nuxt/fonts 模块
   },
 
   runtimeConfig: {
-    apiBase: ''
-  },
-
-  // 地图区县数据体积较大，构建时预压缩公共资源并优先返回 gzip/brotli。
-  nitro: {
-    compressPublicAssets: true
+    apiBase: '',
+    public: {
+      geetestCaptchaId: ''
+    }
   },
 
   routeRules: {
@@ -34,8 +35,15 @@ export default defineNuxtConfig({
     }
   },
 
-  css: ['~/assets/css/main.css'],
+  devServer: {
+    port: 8964
+  },
   compatibilityDate: '2026-06-30',
+
+  // 地图区县数据体积较大，构建时预压缩公共资源并优先返回 gzip/brotli。
+  nitro: {
+    compressPublicAssets: true
+  },
 
   eslint: {
     config: {

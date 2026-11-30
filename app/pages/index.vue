@@ -224,7 +224,7 @@ const submitVote = async () => {
                     :key="systemConfig.turnstileSiteKey"
                     v-model="turnstileToken"
                     :site-key="systemConfig.turnstileSiteKey"
-                    :options="{ theme: 'light' }"
+                    :options="{ theme: 'dark' }"
                   />
                   <div v-else class="space-y-2 text-center">
                     <p role="status" class="text-sm text-gray-500">
@@ -251,7 +251,7 @@ const submitVote = async () => {
                   <UButton
                     class="flex-1 justify-center"
                     size="xl"
-                    :color="currentVoteType === 1 ? 'primary' : 'error'"
+                    :color="currentVoteType === 1 ? 'primary' : 'secondary'"
                     :label="currentVoteType === 1 ? '提交支持' : '提交反馈'"
                     :loading="loading"
                     @click="startConfirm"
@@ -273,7 +273,7 @@ const submitVote = async () => {
                 <UButton
                   block
                   size="xl"
-                  color="error"
+                  color="secondary"
                   variant="outline"
                   label="暂时没兴趣"
                   icon="i-lucide-thumbs-down"
@@ -297,8 +297,8 @@ const submitVote = async () => {
               </p>
               <!-- 显示统计详情 -->
               <div v-if="!statsFailure && statsStatus === 'success' && stats?.data?.agree != null && stats?.data?.disagree != null" class="flex justify-center gap-4 text-xs text-gray-400">
-                <span>赞同: {{ stats.data.agree }}</span>
-                <span>反对: {{ stats.data.disagree }}</span>
+                <span class="text-primary">赞同: {{ stats.data.agree }}</span>
+                <span class="text-secondary">反对: {{ stats.data.disagree }}</span>
               </div>
             </div>
           </template>
