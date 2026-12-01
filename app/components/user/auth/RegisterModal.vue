@@ -126,7 +126,7 @@
             </button>
           </div>
           <p class="field-hint">
-            至少 8 个字符，并包含大写字母、小写字母和数字
+            至少 8 个字符，仅限字母和数字，且两者均需出现
           </p>
         </div>
 
@@ -304,8 +304,8 @@ const validateForm = () => {
     alertService.warning('密码的 UTF-8 编码不能超过 72 字节')
     return null
   }
-  if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(form.password)) {
-    alertService.warning('密码必须同时包含大写字母、小写字母和数字')
+  if (!/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]+$/.test(form.password)) {
+    alertService.warning('密码只能包含字母和数字，且两者均需出现')
     return null
   }
   if (form.password !== form.confirmPassword) {

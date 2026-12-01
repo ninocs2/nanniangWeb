@@ -2,10 +2,14 @@ import type { ApiResponse } from './types'
 
 const AUTH_ENDPOINTS = {
   login: '/api/auth/login',
+  loginByCode: '/api/auth/login/code',
+  sendLoginCode: '/api/auth/login/code/send',
   register: '/api/auth/register',
   activate: '/api/auth/activate',
   refresh: '/api/auth/refresh',
-  me: '/api/auth/me'
+  me: '/api/auth/me',
+  githubExchange: '/api/auth/oauth/github/exchange',
+  googleExchange: '/api/auth/oauth/google/exchange'
 } as const
 
 export interface AuthUser {
@@ -27,6 +31,24 @@ export interface AuthUser {
 export interface LoginRequest {
   account: string
   password: string
+  lot_number: string
+  captcha_output: string
+  pass_token: string
+  gen_time: string
+}
+
+export interface LoginCodeLoginRequest {
+  email: string
+  code: string
+}
+
+export interface LoginCodeSendResult {
+  expiresIn: number
+  resendAfter: number
+}
+
+export interface LoginCodeSendRequest {
+  email: string
   lot_number: string
   captcha_output: string
   pass_token: string
@@ -66,7 +88,16 @@ export interface RefreshRequest {
   refreshToken: string
 }
 
+export interface GithubExchangeRequest {
+  code: string
+}
+
+export interface GoogleExchangeRequest {
+  code: string
+}
+
 export type LoginResponse = ApiResponse<LoginResult>
+export type LoginCodeSendResponse = ApiResponse<LoginCodeSendResult>
 export type RegisterResponse = ApiResponse<RegistrationResult>
 export type RefreshResponse = LoginResponse
 export type CurrentUserResponse = ApiResponse<AuthUser>
@@ -77,6 +108,31 @@ export function isAuthSuccess(response: Pick<ApiResponse<unknown>, 'code'>) {
 
 export function login(request: typeof $fetch, body: LoginRequest): Promise<LoginResponse> {
   return request<LoginResponse>(AUTH_ENDPOINTS.login, {
+    method: 'POST',
+    body,
+    retry: 0,
+    timeout: 15000
+  })
+}
+
+export function sendLoginCode(
+  request: typeof $fetch,
+  email: string,
+  captcha: Omit<LoginCodeSendRequest, 'email'>
+): Promise<LoginCodeSendResponse> {
+  return request<LoginCodeSendResponse>(AUTH_ENDPOINTS.sendLoginCode, {
+    method: 'POST',
+    body: { email, ...captcha } satisfies LoginCodeSendRequest,
+    retry: 0,
+    timeout: 15000
+  })
+}
+
+export function loginByCode(
+  request: typeof $fetch,
+  body: LoginCodeLoginRequest
+): Promise<LoginResponse> {
+  return request<LoginResponse>(AUTH_ENDPOINTS.loginByCode, {
     method: 'POST',
     body,
     retry: 0,
@@ -116,6 +172,30 @@ export function fetchCurrentUser(request: typeof $fetch, accessToken: string): P
     headers: {
       Authorization: `Bearer ${accessToken}`
     },
+    retry: 0,
+    timeout: 15000
+  })
+}
+
+export function exchangeGithubCode(
+  request: typeof $fetch,
+  code: string
+): Promise<LoginResponse> {
+  return request<LoginResponse>(AUTH_ENDPOINTS.githubExchange, {
+    method: 'POST',
+    body: { code } satisfies GithubExchangeRequest,
+    retry: 0,
+    timeout: 15000
+  })
+}
+
+export function exchangeGoogleCode(
+  request: typeof $fetch,
+  code: string
+): Promise<LoginResponse> {
+  return request<LoginResponse>(AUTH_ENDPOINTS.googleExchange, {
+    method: 'POST',
+    body: { code } satisfies GoogleExchangeRequest,
     retry: 0,
     timeout: 15000
   })

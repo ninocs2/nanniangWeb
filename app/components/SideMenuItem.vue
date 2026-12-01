@@ -1,0 +1,217 @@
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
+<script setup lang="ts">
+import { ChevronDown } from 'lucide-vue-next'
+import type { SideMenuItem } from '@/utils/side-menu'
+
+defineOptions({
+  name: 'SideMenuItem'
+})
+
+const props = withDefaults(defineProps<{
+  item: SideMenuItem
+  depth?: number
+}>(), {
+  depth: 0
+})
+
+const emit = defineEmits<{
+  navigate: []
+}>()
+
+const route = useRoute()
+const router = useRouter()
+const hasChildren = computed(() => Boolean(props.item.children?.length))
+const expanded = ref(props.depth === 0)
+
+const normalizedPath = (to?: string) => {
+  if (!to) return ''
+  return router.resolve(to).fullPath
+}
+
+const containsActiveRoute = (item: SideMenuItem): boolean => {
+  if (item.to && normalizedPath(item.to) === route.fullPath) return true
+  return item.children?.some(containsActiveRoute) ?? false
+}
+
+const isActive = computed(() => (
+  Boolean(props.item.to) && normalizedPath(props.item.to) === route.fullPath
+))
+const hasActiveChild = computed(() => containsActiveRoute(props.item))
+
+watch(
+  () => [route.fullPath, hasActiveChild.value] as const,
+  () => {
+    if (hasActiveChild.value) expanded.value = true
+  },
+  { immediate: true }
+)
+
+const toggle = () => {
+  if (hasChildren.value) expanded.value = !expanded.value
+}
+
+const handleNavigate = () => {
+  emit('navigate')
+}
+</script>
+
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
+<template>
+  <div class="side-menu-item">
+    <div
+      class="side-menu-row"
+      :class="{ 'side-menu-row--active': isActive, 'side-menu-row--group': hasChildren }"
+      :style="{ '--menu-depth': depth }"
+    >
+      <NuxtLink
+        v-if="item.to"
+        :to="item.to"
+        class="side-menu-link"
+        :aria-current="isActive ? 'page' : undefined"
+        @click="handleNavigate"
+      >
+        <UIcon
+          v-if="item.icon"
+          :name="item.icon"
+          class="side-menu-icon"
+        />
+        <span>{{ item.label }}</span>
+      </NuxtLink>
+      <button
+        v-else
+        type="button"
+        class="side-menu-link side-menu-link--button"
+        :aria-expanded="expanded"
+        @click="toggle"
+      >
+        <UIcon
+          v-if="item.icon"
+          :name="item.icon"
+          class="side-menu-icon"
+        />
+        <span>{{ item.label }}</span>
+      </button>
+
+      <button
+        v-if="hasChildren"
+        type="button"
+        class="side-menu-chevron"
+        :aria-label="`${expanded ? '收起' : '展开'}${item.label}`"
+        :aria-expanded="expanded"
+        @click="toggle"
+      >
+        <ChevronDown
+          :size="16"
+          :class="{ 'side-menu-chevron--expanded': expanded }"
+        />
+      </button>
+    </div>
+
+    <div
+      v-show="hasChildren && expanded"
+      class="side-menu-children"
+    >
+      <SideMenuItem
+        v-for="child in item.children"
+        :key="child.to || child.label"
+        :item="child"
+        :depth="depth + 1"
+        @navigate="handleNavigate"
+      />
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.side-menu-item {
+  width: 100%;
+}
+
+.side-menu-row {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  padding-left: calc(var(--menu-depth, 0) * 14px);
+  border-radius: 10px;
+  transition: background-color 0.18s ease;
+}
+
+.side-menu-row:hover {
+  background: rgb(255 255 255 / 6%);
+}
+
+.side-menu-row--active {
+  background: rgb(59 130 246 / 16%);
+}
+
+.side-menu-link {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.6rem 0.5rem;
+  overflow: hidden;
+  color: #cbd5e1;
+  font-size: 0.88rem;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.side-menu-link--button {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+}
+
+.side-menu-row--active .side-menu-link {
+  color: #93c5fd;
+  font-weight: 600;
+}
+
+.side-menu-icon {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  font-size: 1.25rem;
+}
+
+.side-menu-chevron {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  margin-right: 4px;
+  padding: 0;
+  color: #64748b;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+}
+
+.side-menu-chevron:hover {
+  color: #f8fafc;
+  background: rgb(255 255 255 / 8%);
+}
+
+.side-menu-chevron svg {
+  transition: transform 0.18s ease;
+}
+
+.side-menu-chevron--expanded {
+  transform: rotate(180deg);
+}
+
+.side-menu-children {
+  display: grid;
+  gap: 2px;
+  margin-top: 2px;
+}
+</style>

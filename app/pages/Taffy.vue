@@ -74,15 +74,53 @@
         <!-- 第三方应用授权登录按钮 -->
         <div class="social-login">
           <button
-            class="social-btn qq-btn"
-            @click="handleQqLogin"
+            type="button"
+            class="social-btn github-btn"
+            :disabled="githubLoading"
+            @click="handleGithubLogin"
           >
-            <img
-              src="/svg/qq.svg"
+            <svg
               class="social-icon"
-              alt="QQ登录"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
             >
-            <span>通过 QQ 继续</span>
+              <path
+                fill="currentColor"
+                d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.6-4-1.6-.5-1.4-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.4 11.4 0 0 1 6 0C17.3 4.8 18.3 5 18.3 5c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3Z"
+              />
+            </svg>
+            <span>{{ githubLoading ? '正在前往 GitHub…' : '通过 GitHub 继续' }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="social-btn google-btn"
+            :disabled="googleLoading"
+            @click="handleGoogleLogin"
+          >
+            <svg
+              class="social-icon"
+              viewBox="0 0 48 48"
+              aria-hidden="true"
+            >
+              <path
+                fill="#FFC107"
+                d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.5-.4-3.5Z"
+              />
+              <path
+                fill="#FF3D00"
+                d="m6.3 14.7 6.6 4.8C14.7 15 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7Z"
+              />
+              <path
+                fill="#4CAF50"
+                d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.4-11.3-8.1l-6.5 5C9.5 39.6 16.2 44 24 44Z"
+              />
+              <path
+                fill="#1976D2"
+                d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.5-.4-3.5Z"
+              />
+            </svg>
+            <span>{{ googleLoading ? '正在前往 Google…' : '通过 Google 继续' }}</span>
           </button>
         </div>
         <h2 class="section-title">
@@ -171,6 +209,7 @@
 <script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { exchangeGithubCode, exchangeGoogleCode, isAuthSuccess } from '@/api/auth'
 import LoginModal from '@/components/user/auth/LoginModal.vue'
 import RegisterModal from '@/components/user/auth/RegisterModal.vue'
 import { alertService } from '@/utils/alertService'
@@ -183,7 +222,8 @@ type AuthModalMode = 'login' | 'register' | null
 
 const route = useRoute()
 const router = useRouter()
-const { isLoggedIn } = useAuthSession()
+const { $api } = useNuxtApp()
+const { isLoggedIn, setSession } = useAuthSession()
 
 const isQueryFlagEnabled = (value: unknown) => {
   if (value === undefined) return false
@@ -205,6 +245,8 @@ const initialAuthMode = getAuthModeFromQuery()
 const showLoginModal = ref(initialAuthMode === 'login')
 const showRegisterModal = ref(initialAuthMode === 'register')
 const loginInitialAccount = ref('')
+const githubLoading = ref(false)
+const googleLoading = ref(false)
 let accessDenied = false
 
 const syncAuthQuery = (mode: AuthModalMode) => {
@@ -279,6 +321,96 @@ const handleLoginSuccess = () => {
 
 const handleCloseAuth = () => {
   void switchAuthModal(null)
+}
+
+const queryText = (value: unknown) => {
+  const current = Array.isArray(value) ? value[0] : value
+  return typeof current === 'string' ? current : ''
+}
+
+const clearGithubQuery = () => {
+  if (route.query.github_code === undefined && route.query.github_error === undefined) return
+  const query = { ...route.query }
+  delete query.github_code
+  delete query.github_error
+  void router.replace({ query }).catch((error: unknown) => {
+    console.error('清理 GitHub 登录参数失败:', error)
+  })
+}
+
+const handleGithubCallback = async () => {
+  const callbackError = queryText(route.query.github_error)
+  if (callbackError) {
+    alertService.error(callbackError)
+    clearGithubQuery()
+    return
+  }
+
+  const code = queryText(route.query.github_code)
+  if (!code) return
+
+  githubLoading.value = true
+  try {
+    const response = await exchangeGithubCode($api, code)
+    if (!isAuthSuccess(response) || !response.data) {
+      throw new Error(response.message || response.msg || 'GitHub 登录失败')
+    }
+
+    // 本次登录已完成，避免登录态监听再次提示“无需重复访问登录页面”。
+    accessDenied = true
+    setSession(response.data)
+    alertService.success('GitHub 登录成功')
+    await router.replace('/')
+  } catch (error) {
+    console.error('GitHub 登录失败:', error)
+    if (typeof error === 'object' && error !== null && 'response' in error) return
+    alertService.error(error instanceof Error ? error.message : 'GitHub 登录失败，请重试')
+  } finally {
+    githubLoading.value = false
+    clearGithubQuery()
+  }
+}
+
+const clearGoogleQuery = () => {
+  if (route.query.google_code === undefined && route.query.google_error === undefined) return
+  const query = { ...route.query }
+  delete query.google_code
+  delete query.google_error
+  void router.replace({ query }).catch((error: unknown) => {
+    console.error('清理 Google 登录参数失败:', error)
+  })
+}
+
+const handleGoogleCallback = async () => {
+  const callbackError = queryText(route.query.google_error)
+  if (callbackError) {
+    alertService.error(callbackError)
+    clearGoogleQuery()
+    return
+  }
+
+  const code = queryText(route.query.google_code)
+  if (!code) return
+
+  googleLoading.value = true
+  try {
+    const response = await exchangeGoogleCode($api, code)
+    if (!isAuthSuccess(response) || !response.data) {
+      throw new Error(response.message || response.msg || 'Google 登录失败')
+    }
+
+    accessDenied = true
+    setSession(response.data)
+    alertService.success('Google 登录成功')
+    await router.replace('/')
+  } catch (error) {
+    console.error('Google 登录失败:', error)
+    if (typeof error === 'object' && error !== null && 'response' in error) return
+    alertService.error(error instanceof Error ? error.message : 'Google 登录失败，请重试')
+  } finally {
+    googleLoading.value = false
+    clearGoogleQuery()
+  }
 }
 
 const denyAuthenticatedAccess = () => {
@@ -400,14 +532,24 @@ onMounted(() => {
   }
   void loadRandomImage()
   void typeText()
+  void handleGithubCallback()
+  void handleGoogleCallback()
 })
 
 onUnmounted(() => {
   disposed = true
 })
 
-const handleQqLogin = () => {
-  alertService.info('QQ 登录功能暂未开放，敬请期待')
+const handleGithubLogin = () => {
+  if (githubLoading.value) return
+  githubLoading.value = true
+  window.location.assign('/api/auth/oauth/github/authorize')
+}
+
+const handleGoogleLogin = () => {
+  if (googleLoading.value) return
+  googleLoading.value = true
+  window.location.assign('/api/auth/oauth/google/authorize')
 }
 </script>
 
@@ -416,7 +558,7 @@ const handleQqLogin = () => {
   display: flex;
   height: 100vh;
   height: 100dvh;
-  width: 100vw;
+  width: 100%;
   overflow: hidden;
   color: #f8fafc;
   background: #020617;
@@ -889,17 +1031,44 @@ const handleQqLogin = () => {
   object-fit: contain;
 }
 
-/* QQ登录按钮样式 */
-.qq-btn {
-  border-color: rgba(18, 183, 245, 0.26);
+.github-btn {
+  color: #fff;
+  background: rgb(36 41 47 / 72%);
+  border-color: rgb(255 255 255 / 28%);
 }
 
-.qq-btn:hover {
-  background: rgba(18, 183, 245, 0.12);
-  border-color: #12B7F5;
-  color: #12B7F5;
+.github-btn:hover {
+  background: #24292f;
+  border-color: #fff;
   transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(18, 183, 245, 0.15);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 28%);
+}
+
+.github-btn:disabled {
+  cursor: wait;
+  opacity: 0.65;
+  transform: none;
+}
+
+/* Google 登录按钮样式 */
+.google-btn {
+  color: #1f2937;
+  background: #fff;
+  border-color: rgb(255 255 255 / 78%);
+}
+
+.google-btn:hover {
+  color: #111827;
+  background: #f8fafc;
+  border-color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgb(255 255 255 / 16%);
+}
+
+.google-btn:disabled {
+  cursor: wait;
+  opacity: 0.68;
+  transform: none;
 }
 
 /* 添加新的标题样式 */

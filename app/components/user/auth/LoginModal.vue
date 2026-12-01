@@ -45,66 +45,156 @@
         </p>
       </header>
 
+      <div
+        class="auth-mode-tabs"
+        role="tablist"
+        aria-label="登录方式"
+      >
+        <button
+          type="button"
+          role="tab"
+          class="auth-mode-tab"
+          :class="{ active: loginMode === 'password' }"
+          :aria-selected="loginMode === 'password'"
+          :disabled="isLoading"
+          @click="switchLoginMode('password')"
+        >
+          密码登录
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="auth-mode-tab"
+          :class="{ active: loginMode === 'code' }"
+          :aria-selected="loginMode === 'code'"
+          :disabled="isLoading"
+          @click="switchLoginMode('code')"
+        >
+          验证码登录
+        </button>
+      </div>
+
       <form
         class="login-form"
         novalidate
         @submit.prevent="handleLoginSubmit"
       >
-        <div class="form-group">
-          <div class="input-wrapper floating-label-wrapper">
-            <input
-              id="login-username"
-              ref="usernameInput"
-              v-model="form.IdNbr"
-              type="text"
-              class="styled-input"
-              autocomplete="username"
-              :disabled="isLoading"
-              @focus="setFocused('username', true)"
-              @blur="setFocused('username', false)"
-            >
-            <label
-              for="login-username"
-              :class="{ float: form.IdNbr || isFocused.username }"
-            >账号</label>
+        <template v-if="loginMode === 'password'">
+          <div class="form-group">
+            <div class="input-wrapper floating-label-wrapper">
+              <input
+                id="login-username"
+                ref="usernameInput"
+                v-model="form.IdNbr"
+                type="text"
+                class="styled-input"
+                autocomplete="username"
+                :disabled="isLoading"
+                @focus="setFocused('username', true)"
+                @blur="setFocused('username', false)"
+              >
+              <label
+                for="login-username"
+                :class="{ float: form.IdNbr || isFocused.username }"
+              >账号</label>
+            </div>
           </div>
-        </div>
 
-        <div class="form-group">
-          <div class="input-wrapper floating-label-wrapper">
-            <input
-              id="login-password"
-              v-model="form.password"
-              :type="showPassword ? 'text' : 'password'"
-              class="styled-input"
-              autocomplete="current-password"
-              :disabled="isLoading"
-              @focus="setFocused('password', true)"
-              @blur="setFocused('password', false)"
-            >
-            <label
-              for="login-password"
-              :class="{ float: form.password || isFocused.password }"
-            >密码</label>
-            <button
-              type="button"
-              class="password-toggle"
-              :aria-label="showPassword ? '隐藏密码' : '显示密码'"
-              :title="showPassword ? '隐藏密码' : '显示密码'"
-              :disabled="isLoading"
-              @click="showPassword = !showPassword"
-            >
-              <EyeOff
-                v-if="showPassword"
-                :size="19"
-              />
-              <Eye
-                v-else
-                :size="19"
-              />
-            </button>
+          <div class="form-group">
+            <div class="input-wrapper floating-label-wrapper">
+              <input
+                id="login-password"
+                v-model="form.password"
+                :type="showPassword ? 'text' : 'password'"
+                class="styled-input"
+                autocomplete="current-password"
+                :disabled="isLoading"
+                @focus="setFocused('password', true)"
+                @blur="setFocused('password', false)"
+              >
+              <label
+                for="login-password"
+                :class="{ float: form.password || isFocused.password }"
+              >密码</label>
+              <button
+                type="button"
+                class="password-toggle"
+                :aria-label="showPassword ? '隐藏密码' : '显示密码'"
+                :title="showPassword ? '隐藏密码' : '显示密码'"
+                :disabled="isLoading"
+                @click="showPassword = !showPassword"
+              >
+                <EyeOff
+                  v-if="showPassword"
+                  :size="19"
+                />
+                <Eye
+                  v-else
+                  :size="19"
+                />
+              </button>
+            </div>
           </div>
-        </div>
+        </template>
+
+        <template v-else>
+          <div class="form-group">
+            <div class="input-wrapper floating-label-wrapper">
+              <input
+                id="login-email"
+                v-model="form.email"
+                type="email"
+                class="styled-input"
+                autocomplete="email"
+                inputmode="email"
+                :disabled="isLoading"
+                @focus="setFocused('email', true)"
+                @blur="setFocused('email', false)"
+              >
+              <label
+                for="login-email"
+                :class="{ float: form.email || isFocused.email }"
+              >邮箱</label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div class="input-wrapper floating-label-wrapper code-input-wrapper">
+              <input
+                id="login-code"
+                v-model="form.code"
+                type="text"
+                class="styled-input"
+                autocomplete="one-time-code"
+                inputmode="numeric"
+                maxlength="6"
+                :disabled="isLoading"
+                @focus="setFocused('code', true)"
+                @blur="setFocused('code', false)"
+              >
+              <label
+                for="login-code"
+                :class="{ float: form.code || isFocused.code }"
+              >验证码</label>
+              <button
+                type="button"
+                class="send-code-btn"
+                :disabled="sendCodeLoading || captchaLoading || captchaVisible || codeCountdown > 0 || isLoading"
+                @click="handleSendLoginCode"
+              >
+                {{
+                  sendCodeLoading
+                    ? '发送中…'
+                    : captchaLoading || captchaVisible
+                      ? '验证中…'
+                      : codeCountdown > 0
+                        ? `${codeCountdown}s`
+                        : '获取验证码'
+                }}
+              </button>
+            </div>
+          </div>
+        </template>
 
         <div class="form-options">
           <label class="remember-me">
@@ -140,6 +230,7 @@
             </span>
           </label>
           <NuxtLink
+            v-if="loginMode === 'password'"
             to="/user/ForgotPassword"
             class="forgot-password"
             :class="{ disabled: isLoading }"
@@ -151,9 +242,9 @@
         <button
           type="submit"
           class="submit-btn"
-          :disabled="isLoading || captchaLoading || captchaVisible || isFormIncomplete"
+          :disabled="submitDisabled"
         >
-          {{ isLoading ? '登录中…' : captchaLoading ? '正在加载验证…' : '登录' }}
+          {{ submitText }}
         </button>
       </form>
 
@@ -178,7 +269,13 @@
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { Check, Eye, EyeOff, LogIn, X } from 'lucide-vue-next'
 import { alertService } from '@/utils/alertService'
-import { isAuthSuccess, login as loginRequest, type LoginResult } from '@/api/auth'
+import {
+  isAuthSuccess,
+  login as loginRequest,
+  loginByCode as loginByCodeRequest,
+  sendLoginCode as sendLoginCodeRequest,
+  type LoginResult
+} from '@/api/auth'
 import type { GeetestResult } from '@/utils/captcha/geetest'
 import {
   destroyGeetestGlobal,
@@ -199,21 +296,46 @@ const emit = defineEmits<{
   'login-success': [result: LoginResult]
 }>()
 
+type LoginMode = 'password' | 'code'
+type CaptchaPurpose = 'password' | 'send-code'
+
 const form = reactive({
   IdNbr: props.initialAccount,
-  password: ''
+  password: '',
+  email: '',
+  code: ''
 })
 const isFocused = reactive({
   username: false,
-  password: false
+  password: false,
+  email: false,
+  code: false
 })
 const usernameInput = ref<HTMLInputElement | null>(null)
+const loginMode = ref<LoginMode>('password')
 const isLoading = ref(false)
 const showPassword = ref(false)
 const captchaLoading = ref(false)
 const captchaVisible = ref(false)
+const sendCodeLoading = ref(false)
+const codeCountdown = ref(0)
 const agreementChecked = ref(false)
-const isFormIncomplete = computed(() => !form.IdNbr.trim() || !form.password)
+const isFormIncomplete = computed(() => (
+  loginMode.value === 'password'
+    ? !form.IdNbr.trim() || !form.password
+    : !form.email.trim() || !/^\d{6}$/.test(form.code.trim())
+))
+const submitDisabled = computed(() => (
+  isLoading.value
+  || isFormIncomplete.value
+  || captchaLoading.value
+  || captchaVisible.value
+))
+const submitText = computed(() => {
+  if (isLoading.value) return '登录中…'
+  if (loginMode.value === 'password' && captchaLoading.value) return '正在加载验证…'
+  return loginMode.value === 'code' ? '验证码登录' : '登录'
+})
 const runtimeConfig = useRuntimeConfig()
 const { $api } = useNuxtApp()
 const { setSession } = useAuthSession()
@@ -223,6 +345,8 @@ let previousPaddingRight = ''
 let previouslyFocusedElement: HTMLElement | null = null
 let captchaAttempt = 0
 let captchaEventsBound = false
+let captchaPurpose: CaptchaPurpose | null = null
+let codeTimer: ReturnType<typeof setInterval> | undefined
 
 const setFocused = (field: keyof typeof isFocused, value: boolean) => {
   isFocused[field] = value
@@ -234,6 +358,28 @@ const handleClose = () => {
 
 const handleRegister = () => {
   if (!isLoading.value) emit('register')
+}
+
+const switchLoginMode = (mode: LoginMode) => {
+  if (isLoading.value || captchaLoading.value || captchaVisible.value) return
+  loginMode.value = mode
+}
+
+const isValidEmail = (value: string) => (
+  /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/.test(value)
+)
+
+const startCodeCountdown = (seconds: number) => {
+  if (codeTimer !== undefined) window.clearInterval(codeTimer)
+  codeCountdown.value = Math.max(0, seconds)
+  if (codeCountdown.value === 0) return
+  codeTimer = window.setInterval(() => {
+    codeCountdown.value = Math.max(0, codeCountdown.value - 1)
+    if (codeCountdown.value === 0 && codeTimer !== undefined) {
+      window.clearInterval(codeTimer)
+      codeTimer = undefined
+    }
+  }, 1000)
 }
 
 onMounted(() => {
@@ -262,6 +408,8 @@ onMounted(() => {
 onUnmounted(() => {
   captchaAttempt += 1
   captchaEventsBound = false
+  captchaPurpose = null
+  if (codeTimer !== undefined) window.clearInterval(codeTimer)
   destroyGeetestGlobal()
   document.body.style.overflow = previousOverflow
   document.body.style.paddingRight = previousPaddingRight
@@ -270,6 +418,14 @@ onUnmounted(() => {
 
 const handleLoginSubmit = () => {
   if (isLoading.value || captchaLoading.value || captchaVisible.value) return
+  if (!agreementChecked.value) {
+    alertService.warning('请阅读并同意用户协议和隐私政策')
+    return
+  }
+  if (loginMode.value === 'code') {
+    void handleCodeLogin()
+    return
+  }
   if (!form.IdNbr.trim()) {
     alertService.warning('请输入账号')
     return
@@ -278,20 +434,87 @@ const handleLoginSubmit = () => {
     alertService.warning('请输入密码')
     return
   }
+  void openCaptcha('password')
+}
+
+const handleSendLoginCode = () => {
+  const email = form.email.trim()
+  if (sendCodeLoading.value || codeCountdown.value > 0 || isLoading.value) return
+  if (!isValidEmail(email)) {
+    alertService.warning('请输入正确的邮箱地址')
+    return
+  }
   if (!agreementChecked.value) {
     alertService.warning('请阅读并同意用户协议和隐私政策')
     return
   }
-  void openCaptcha()
+  void openCaptcha('send-code')
 }
 
-const openCaptcha = async () => {
+const handleCodeSendVerify = async (attempt: number, validation: GeetestResult) => {
+  if (attempt !== captchaAttempt) return
+  sendCodeLoading.value = true
+  try {
+    const response = await sendLoginCodeRequest($api, form.email.trim(), validation)
+    if (!isAuthSuccess(response) || !response.data) {
+      throw new Error(response.message || response.msg || '验证码发送失败')
+    }
+    startCodeCountdown(Number(response.data.resendAfter) || 60)
+    alertService.success('验证码已发送，请检查邮箱')
+  } catch {
+    // 全局 $api 已展示服务端错误。
+  } finally {
+    sendCodeLoading.value = false
+    captchaLoading.value = false
+    captchaVisible.value = false
+    captchaPurpose = null
+    captchaEventsBound = false
+    destroyGeetestGlobal()
+  }
+}
+
+const handleCodeLogin = async () => {
+  const email = form.email.trim()
+  const code = form.code.trim()
+  if (!isValidEmail(email)) {
+    alertService.warning('请输入正确的邮箱地址')
+    return
+  }
+  if (!/^\d{6}$/.test(code)) {
+    alertService.warning('请输入 6 位数字验证码')
+    return
+  }
+  if (!agreementChecked.value) {
+    alertService.warning('请阅读并同意用户协议和隐私政策')
+    return
+  }
+  if (isLoading.value) return
+
+  isLoading.value = true
+  try {
+    const response = await loginByCodeRequest($api, { email, code })
+    if (!isAuthSuccess(response) || !response.data) {
+      throw new Error(response.message || response.msg || '验证码登录失败')
+    }
+
+    setSession(response.data)
+    isLoading.value = false
+    alertService.success('登录成功')
+    emit('login-success', response.data)
+  } catch {
+    isLoading.value = false
+  }
+}
+
+const openCaptcha = async (purpose: CaptchaPurpose) => {
   const attempt = ++captchaAttempt
+  captchaPurpose = purpose
   captchaLoading.value = true
 
   const captchaId = String(runtimeConfig.public.geetestCaptchaId || '').trim()
   if (!captchaId) {
     captchaLoading.value = false
+    captchaPurpose = null
     alertService.error('人机验证尚未配置，请稍后再试')
     return
   }
@@ -302,22 +525,28 @@ const openCaptcha = async () => {
 
     if (!captchaEventsBound) {
       captcha.onSuccess(() => {
-        if (attempt !== captchaAttempt) return
-        void handleCaptchaVerify(attempt, captcha.getValidate())
+        const currentAttempt = captchaAttempt
+        const validation = captcha.getValidate()
+        if (captchaPurpose === 'send-code') {
+          void handleCodeSendVerify(currentAttempt, validation)
+          return
+        }
+        void handleCaptchaVerify(currentAttempt, validation)
       })
       captcha.onError((error) => {
-        if (attempt !== captchaAttempt) return
         console.error('Geetest validation error:', error)
         captchaAttempt += 1
         captchaEventsBound = false
+        captchaPurpose = null
         captchaLoading.value = false
         captchaVisible.value = false
         destroyGeetestGlobal()
         alertService.error('人机验证加载失败，请重新点击登录')
       })
       captcha.onClose(() => {
-        if (attempt !== captchaAttempt || isLoading.value) return
+        if (isLoading.value || sendCodeLoading.value) return
         captchaVisible.value = false
+        captchaPurpose = null
       })
       captchaEventsBound = true
     }
@@ -328,6 +557,7 @@ const openCaptcha = async () => {
     if (attempt !== captchaAttempt) return
     console.error('初始化 Geetest 失败:', error)
     captchaVisible.value = false
+    captchaPurpose = null
     alertService.error('人机验证加载失败，请检查网络后重试')
   } finally {
     if (attempt === captchaAttempt) captchaLoading.value = false
@@ -352,6 +582,7 @@ const handleCaptchaVerify = async (attempt: number, validation: GeetestResult) =
     setSession(response.data)
     captchaAttempt += 1
     captchaEventsBound = false
+    captchaPurpose = null
     captchaVisible.value = false
     destroyGeetestGlobal()
     isLoading.value = false
@@ -363,6 +594,7 @@ const handleCaptchaVerify = async (attempt: number, validation: GeetestResult) =
     isLoading.value = false
     captchaAttempt += 1
     captchaEventsBound = false
+    captchaPurpose = null
     captchaVisible.value = false
     destroyGeetestGlobal()
   }
@@ -464,6 +696,45 @@ const handleCaptchaVerify = async (attempt: number, validation: GeetestResult) =
   background: var(--ui-bg-accented, #f1f5f9);
 }
 
+.auth-mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+  margin-bottom: 1.35rem;
+  padding: 0.3rem;
+  background: var(--ui-bg-accented, #f1f5f9);
+  border: 1px solid var(--auth-border);
+  border-radius: 12px;
+}
+
+.auth-mode-tab {
+  min-height: 38px;
+  padding: 0.45rem 0.75rem;
+  color: var(--auth-muted);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+  transition:
+    color 0.18s ease,
+    background-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.auth-mode-tab.active {
+  color: var(--auth-text);
+  background: var(--auth-surface);
+  box-shadow: 0 2px 8px rgb(15 23 42 / 10%);
+}
+
+.auth-mode-tab:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 .login-form {
   display: grid;
   gap: 1.25rem;
@@ -553,6 +824,43 @@ const handleCaptchaVerify = async (attempt: number, validation: GeetestResult) =
 .password-toggle:disabled {
   cursor: not-allowed;
   opacity: 0.45;
+}
+
+.code-input-wrapper .styled-input {
+  padding-right: 116px;
+}
+
+.send-code-btn {
+  position: absolute;
+  top: 50%;
+  right: 7px;
+  min-width: 94px;
+  height: 38px;
+  padding: 0 0.65rem;
+  color: var(--accent-color);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  background: color-mix(in srgb, var(--accent-color) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-color) 22%, transparent);
+  border-radius: 9px;
+  transform: translateY(-50%);
+  transition:
+    color 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.send-code-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent-color) 16%, transparent);
+  border-color: color-mix(in srgb, var(--accent-color) 35%, transparent);
+}
+
+.send-code-btn:disabled {
+  color: var(--auth-muted);
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 .form-options {
@@ -699,6 +1007,8 @@ const handleCaptchaVerify = async (attempt: number, validation: GeetestResult) =
 
 .close-btn:focus-visible,
 .password-toggle:focus-visible,
+.auth-mode-tab:focus-visible,
+.send-code-btn:focus-visible,
 .submit-btn:focus-visible,
 .agreement-link:focus-visible,
 .forgot-password:focus-visible,

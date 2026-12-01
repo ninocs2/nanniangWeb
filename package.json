@@ -11,7 +11,7 @@
   "bugs": {
     "url": "https://github.com/ninocs2/nanniangWeb/issues"
   },
-  "license": "MIT",
+  "license": "GPL-3.0-only",
   "files": [
     "app",
     "server",
@@ -20,7 +20,8 @@
     "nuxt.config.ts",
     "tsconfig.json",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "LICENSES"
   ],
   "publishConfig": {
     "registry": "https://npm.pkg.github.com",
@@ -47,7 +48,7 @@
     "lucide": "^1.66.0",
     "lucide-vue-next": "^1.0.0",
     "nprogress": "^0.2.0",
-    "nuxt": "^4.6.1",
+    "nuxt": "^4.7",
     "tailwindcss": "^4.3.3"
   },
   "devDependencies": {

@@ -23,6 +23,15 @@ export default defineEventHandler((event) => {
   }
 
   const url = getRequestURL(event)
+  const oauthAuthorizePath = /^\/api\/auth\/oauth\/[a-z0-9_-]+\/authorize$/i
+  if (oauthAuthorizePath.test(url.pathname)
+    || url.pathname === '/api/auth/github/authorize') {
+    // OAuth 入口必须让浏览器接收 302；通用 proxyRequest 的 redirect: follow
+    // 会在 Nitro 内部请求 GitHub，导致浏览器停在前端代理地址。
+    const backendPath = url.pathname.replace(/^\/api/, '')
+    return sendRedirect(event, `${base}${backendPath}`, 302)
+  }
+
   // 只去掉本地 /api 前缀，保留查询参数；目标主机只取自服务端配置。
   const path = url.pathname.replace(/^\/api(?=\/|$)/, '')
   return proxyRequest(event, `${base}${path}${url.search}`, {
