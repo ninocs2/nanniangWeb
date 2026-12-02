@@ -127,6 +127,7 @@
           没有账号？
         </h2>
         <button
+          v-if="registrationEnabled"
           class="action-btn register-btn"
           @click="handleRegisterClick"
         >
@@ -167,6 +168,7 @@
         <LoginModal
           :show="showLoginModal"
           :initial-account="loginInitialAccount"
+          :registration-enabled="registrationEnabled"
           @close="handleCloseAuth"
           @register="handleOpenRegister"
           @login-success="handleLoginSuccess"
@@ -179,7 +181,7 @@
       appear
     >
       <div
-        v-if="showRegisterModal"
+        v-if="showRegisterModal && registrationEnabled"
         class="auth-modal-layer"
       >
         <RegisterModal
@@ -213,6 +215,7 @@ import { exchangeGithubCode, exchangeGoogleCode, isAuthSuccess } from '@/api/aut
 import LoginModal from '@/components/user/auth/LoginModal.vue'
 import RegisterModal from '@/components/user/auth/RegisterModal.vue'
 import { alertService } from '@/utils/alertService'
+import { useSystemConfig } from '@/api/system'
 
 definePageMeta({
   middleware: 'already-authenticated'
@@ -224,6 +227,8 @@ const route = useRoute()
 const router = useRouter()
 const { $api } = useNuxtApp()
 const { isLoggedIn, setSession } = useAuthSession()
+const { data: systemConfig } = useSystemConfig()
+const registrationEnabled = computed(() => systemConfig.value?.registrationEnabled !== false)
 
 const isQueryFlagEnabled = (value: unknown) => {
   if (value === undefined) return false
@@ -234,7 +239,7 @@ const isQueryFlagEnabled = (value: unknown) => {
 
 const getAuthModeFromQuery = (): AuthModalMode => {
   if (isLoggedIn.value) return null
-  if (isQueryFlagEnabled(route.query.register)) return 'register'
+  if (registrationEnabled.value && isQueryFlagEnabled(route.query.register)) return 'register'
   if (isQueryFlagEnabled(route.query.login)) return 'login'
   return null
 }
@@ -298,10 +303,18 @@ const handleLoginClick = () => {
 }
 
 const handleRegisterClick = () => {
+  if (!registrationEnabled.value) {
+    alertService.info('新用户注册暂未开放')
+    return
+  }
   void switchAuthModal('register')
 }
 
 const handleOpenRegister = () => {
+  if (!registrationEnabled.value) {
+    alertService.info('新用户注册暂未开放')
+    return
+  }
   void switchAuthModal('register')
 }
 
@@ -437,6 +450,12 @@ watch(
   },
   { immediate: true }
 )
+
+watch(registrationEnabled, (enabled) => {
+  if (enabled) return
+  showRegisterModal.value = false
+  if (route.query.register !== undefined) syncAuthQuery(null)
+})
 
 // 打字机效果相关
 const texts = [

@@ -19,6 +19,7 @@ export interface AuthUser {
   email: string
   status: number
   avatarUrl: string | null
+  defaultUserBannerUrl: string | null
   role: string
   bio: string | null
   birthday: string | null

@@ -1,19 +1,22 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
-import { LogOut } from 'lucide-vue-next'
+import { LogOut, Settings } from 'lucide-vue-next'
 import { sideMenuItems } from '@/utils/side-menu'
+import { useSystemConfig } from '@/api/system'
 
 const emit = defineEmits<{
   logout: []
 }>()
 
 const { session, isLoggedIn } = useAuthSession()
+const { data: systemConfig } = useSystemConfig()
 const userInfo = computed(() => session.value?.user ?? null)
 const userDisplayName = computed(() => (
   isLoggedIn.value ? userInfo.value?.userName || '用户' : '未登录'
 ))
 const userAccount = computed(() => userInfo.value?.account ?? '')
-const userAvatar = computed(() => userInfo.value?.avatarUrl || '/yuban.png')
+const defaultAvatarUrl = computed(() => systemConfig.value?.defaultAvatarUrl || '/yuban.png')
+const userAvatar = computed(() => userInfo.value?.avatarUrl || defaultAvatarUrl.value)
 
 const requestLogout = () => {
   emit('logout')
@@ -68,16 +71,28 @@ const requestLogout = () => {
           </div>
         </div>
 
-        <button
+        <div
           v-if="isLoggedIn"
-          type="button"
-          class="side-menu-logout"
-          aria-label="退出登录"
-          title="退出登录"
-          @click="requestLogout"
+          class="side-menu-user-actions"
         >
-          <LogOut :size="17" />
-        </button>
+          <NuxtLink
+            to="/settings"
+            class="side-menu-settings"
+            aria-label="设置"
+            title="设置"
+          >
+            <Settings :size="17" />
+          </NuxtLink>
+          <button
+            type="button"
+            class="side-menu-logout"
+            aria-label="退出登录"
+            title="退出登录"
+            @click="requestLogout"
+          >
+            <LogOut :size="17" />
+          </button>
+        </div>
         <NuxtLink
           v-else
           to="/taffy"
@@ -211,6 +226,35 @@ const requestLogout = () => {
     color 0.18s ease,
     background-color 0.18s ease,
     border-color 0.18s ease;
+}
+
+.side-menu-user-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.side-menu-settings {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  color: #cbd5e1;
+  background: rgb(148 163 184 / 8%);
+  border: 1px solid rgb(148 163 184 / 18%);
+  border-radius: 9px;
+  transition:
+    color 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.side-menu-settings:hover {
+  color: #eff6ff;
+  background: rgb(59 130 246 / 16%);
+  border-color: rgb(96 165 250 / 36%);
 }
 
 .side-menu-logout:hover {

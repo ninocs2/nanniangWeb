@@ -249,6 +249,7 @@
       </form>
 
       <p
+        v-if="registrationEnabled"
         class="bottom-options"
       >
         还没有账号？
@@ -285,9 +286,11 @@ import {
 const props = withDefaults(defineProps<{
   show?: boolean
   initialAccount?: string
+  registrationEnabled?: boolean
 }>(), {
   show: false,
-  initialAccount: ''
+  initialAccount: '',
+  registrationEnabled: true
 })
 
 const emit = defineEmits<{

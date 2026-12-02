@@ -1,5 +1,5 @@
 import type { ApiResponse } from './types'
-import type { AuthUser } from './auth'
+import type { AuthUser, LoginCodeSendResult } from './auth'
 
 export interface RegionCount {
   adcode: string
@@ -8,6 +8,38 @@ export interface RegionCount {
 }
 
 export type UserSpaceResponse = ApiResponse<AuthUser>
+
+export interface UpdateProfileRequest {
+  userName: string
+  avatarUrl: string
+  defaultUserBannerUrl: string
+  bio: string
+  birthday: string | null
+  gender: string
+  sexualOrientation: string
+}
+
+export interface OAuthBinding {
+  provider: 'github' | 'google'
+  label: string
+  connected: boolean
+  email: string | null
+  updatedAt: string | null
+}
+
+export interface EmailChangeCodeRequest {
+  email: string
+  currentPassword: string
+}
+
+export interface EmailChangeRequest extends EmailChangeCodeRequest {
+  code: string
+}
+
+export interface PasswordChangeRequest {
+  currentPassword: string
+  newPassword: string
+}
 
 export function fetchCurrentUserSpace(
   request: typeof $fetch,
@@ -21,6 +53,116 @@ export function fetchCurrentUserSpace(
     signal,
     timeout: 10000,
     retry: 0
+  })
+}
+
+export function updateCurrentUserProfile(
+  request: typeof $fetch,
+  accessToken: string,
+  body: UpdateProfileRequest
+): Promise<UserSpaceResponse> {
+  return request<UserSpaceResponse>('/api/users/me/profile', {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${accessToken}`
+    },
+    body,
+    retry: 0,
+    timeout: 15000
+  })
+}
+
+export function fetchOAuthBindings(
+  request: typeof $fetch,
+  accessToken: string
+): Promise<ApiResponse<OAuthBinding[]>> {
+  return request<ApiResponse<OAuthBinding[]>>('/api/users/me/bindings', {
+    headers: {
+      Authorization: `Bearer ${accessToken}`
+    },
+    retry: 0,
+    timeout: 10000
+  })
+}
+
+export function beginOAuthBinding(
+  request: typeof $fetch,
+  accessToken: string,
+  provider: OAuthBinding['provider']
+): Promise<ApiResponse<{ authorizeUrl: string }>> {
+  return request<ApiResponse<{ authorizeUrl: string }>>(
+    `/api/users/me/bindings/${provider}/authorize`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`
+      },
+      retry: 0,
+      timeout: 10000
+    }
+  )
+}
+
+export function unbindOAuthAccount(
+  request: typeof $fetch,
+  accessToken: string,
+  provider: OAuthBinding['provider']
+): Promise<ApiResponse<null>> {
+  return request<ApiResponse<null>>(`/api/users/me/bindings/${provider}`, {
+    method: 'DELETE',
+    headers: {
+      Authorization: `Bearer ${accessToken}`
+    },
+    retry: 0,
+    timeout: 10000
+  })
+}
+
+export function sendEmailChangeCode(
+  request: typeof $fetch,
+  accessToken: string,
+  body: EmailChangeCodeRequest
+): Promise<ApiResponse<LoginCodeSendResult>> {
+  return request<ApiResponse<LoginCodeSendResult>>('/api/users/me/email/code', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`
+    },
+    body,
+    retry: 0,
+    timeout: 15000
+  })
+}
+
+export function changeCurrentUserEmail(
+  request: typeof $fetch,
+  accessToken: string,
+  body: EmailChangeRequest
+): Promise<UserSpaceResponse> {
+  return request<UserSpaceResponse>('/api/users/me/email', {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${accessToken}`
+    },
+    body,
+    retry: 0,
+    timeout: 15000
+  })
+}
+
+export function changeCurrentUserPassword(
+  request: typeof $fetch,
+  accessToken: string,
+  body: PasswordChangeRequest
+): Promise<ApiResponse<null>> {
+  return request<ApiResponse<null>>('/api/users/me/password', {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${accessToken}`
+    },
+    body,
+    retry: 0,
+    timeout: 15000
   })
 }
 

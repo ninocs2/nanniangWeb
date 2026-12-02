@@ -8,6 +8,8 @@ export interface SystemConfig {
   errorImages: Record<'500' | '404' | '502' | '403', string>
   amapKey: string
   amapSecurityCode: string
+  defaultAvatarUrl: string
+  registrationEnabled: boolean
 }
 
 const emptyConfig = (): SystemConfig => ({
@@ -17,20 +19,15 @@ const emptyConfig = (): SystemConfig => ({
   errorImageUrl: '',
   errorImages: { 500: '', 404: '', 502: '', 403: '' },
   amapKey: '',
-  amapSecurityCode: ''
+  amapSecurityCode: '',
+  defaultAvatarUrl: '',
+  registrationEnabled: true
 })
 
 export function useSystemConfig() {
-  const { $api } = useNuxtApp()
-  const pageError = useError()
-  const isErrorPage = Boolean(pageError.value)
-  const errorData = pageError.value?.data
-  const configAlreadyFailed = typeof errorData === 'object' && errorData !== null
-    && 'systemConfigFailed' in errorData && errorData.systemConfigFailed === true
-
-  // 配置失败进入错误页后不再重试同一请求，避免重复等待或递归报错。
-  const request = useAsyncData('system-config', async () => {
-    const response = await $api<ApiResponse<SystemConfig>>('/api/system/config', {
+  // 配置属于可选增强项；请求失败时使用安全默认值，避免整个页面升级为 502。
+  return useAsyncData('system-config', async () => {
+    const response = await $fetch<ApiResponse<SystemConfig>>('/api/system/config', {
       timeout: 5000,
       retry: 0
     })
@@ -53,25 +50,14 @@ export function useSystemConfig() {
       amapSecurityCode: typeof response.data.amapSecurityCode === 'string'
         ? response.data.amapSecurityCode.trim()
         : '',
+      defaultAvatarUrl: typeof response.data.defaultAvatarUrl === 'string'
+        ? response.data.defaultAvatarUrl.trim()
+        : '',
+      registrationEnabled: response.data.registrationEnabled !== false,
       errorImages: { ...fallback.errorImages, ...response.data.errorImages }
     }
   }, {
     default: emptyConfig,
-    immediate: !configAlreadyFailed
+    immediate: true
   })
-
-  if (!isErrorPage) {
-    watch(request.error, (error) => {
-      if (error && !pageError.value) {
-        showError({
-          statusCode: 502,
-          statusMessage: 'Bad Gateway',
-          message: '无法获取系统配置，请稍后重试。',
-          data: { systemConfigFailed: true }
-        })
-      }
-    }, { immediate: true })
-  }
-
-  return request
 }
