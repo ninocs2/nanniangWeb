@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { useSystemConfig } from '~/api/system'
 
-const title = '聚集地 · 男娘网'
+definePageMeta({
+  title: '社区-聚集地'
+})
+
 const description = '查看全国用户人数的省级、市级和县级分布。'
 
 const { data: config } = await useSystemConfig()
 
 useSeoMeta({
-  title,
   description,
-  ogTitle: title,
   ogDescription: description
 })
 </script>

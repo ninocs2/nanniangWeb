@@ -23,7 +23,7 @@ import ConfirmDialog from '@/components/window/ConfirmDialog.vue'
 import SettingsNav from '@/components/settings/SettingsNav.vue'
 
 definePageMeta({
-  title: '账户'
+  title: '账户-账户信息'
 })
 
 const route = useRoute()

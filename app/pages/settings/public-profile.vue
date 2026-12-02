@@ -12,7 +12,7 @@ import SettingsNav from '@/components/settings/SettingsNav.vue'
 import { useSystemConfig } from '@/api/system'
 
 definePageMeta({
-  title: '公开资料'
+  title: '账户-公开资料'
 })
 
 const router = useRouter()

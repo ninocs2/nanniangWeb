@@ -3,6 +3,10 @@
 import { CheckCircle2, LoaderCircle, XCircle } from 'lucide-vue-next'
 import { activateAccount, isAuthSuccess } from '@/api/auth'
 
+definePageMeta({
+  title: '账户-账号激活'
+})
+
 type ActivationState = 'loading' | 'success' | 'error'
 
 const route = useRoute()
@@ -57,7 +61,6 @@ const activate = async () => {
 }
 
 useSeoMeta({
-  title: '账号激活 - 男娘网',
   description: '男娘网账号邮箱激活'
 })
 

@@ -6,7 +6,7 @@ import { resetPassword } from '@/api/auth'
 import { alertService } from '@/utils/alertService'
 
 definePageMeta({
-  title: '重置密码'
+  title: '账户-重置密码'
 })
 
 const route = useRoute()

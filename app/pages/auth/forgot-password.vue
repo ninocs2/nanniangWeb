@@ -11,7 +11,7 @@ import {
 } from '@/utils/captcha/geetest'
 
 definePageMeta({
-  title: '忘记密码'
+  title: '账户-忘记密码'
 })
 
 const { $api } = useNuxtApp()

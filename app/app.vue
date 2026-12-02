@@ -5,8 +5,15 @@ import ConfirmDialog from '@/components/window/ConfirmDialog.vue'
 
 const title = '男娘❀femboy'
 const description = 'A production-ready starter template powered by Nuxt UI. Build beautiful, accessible, and performant applications in minutes, not hours.'
+const route = useRoute()
 const { clearSession } = useAuthSession()
 const showLogoutConfirm = ref(false)
+const currentPageTitle = computed(() => (
+  typeof route.meta.title === 'string' ? route.meta.title : ''
+))
+const documentTitle = computed(() => (
+  currentPageTitle.value ? `${currentPageTitle.value}-${title}` : title
+))
 
 const handleLogoutRequest = () => {
   showLogoutConfirm.value = true
@@ -18,9 +25,9 @@ const confirmLogout = () => {
 }
 
 useSeoMeta({
-  title,
+  title: documentTitle,
   description,
-  ogTitle: title,
+  ogTitle: documentTitle,
   ogDescription: description,
   ogImage: 'https://ui.nuxt.com/assets/templates/nuxt/starter-light.png',
   twitterCard: 'summary_large_image'
@@ -59,5 +66,13 @@ useSeoMeta({
   min-height: 100vh;
   min-height: 100dvh;
   padding-left: var(--side-menu-width);
+}
+
+@media (max-width: 900px) {
+  .app-content {
+    padding-top: calc(64px + env(safe-area-inset-top));
+    padding-bottom: calc(56px + env(safe-area-inset-bottom));
+    padding-left: 0;
+  }
 }
 </style>

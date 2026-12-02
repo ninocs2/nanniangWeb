@@ -5,7 +5,7 @@ import { Settings, UserRoundCog } from 'lucide-vue-next'
 import SettingsNav from '@/components/settings/SettingsNav.vue'
 
 definePageMeta({
-  title: '设置'
+  title: '账户-设置'
 })
 
 const router = useRouter()

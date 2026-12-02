@@ -2,6 +2,10 @@
 import { useSystemConfig } from '~/api/system'
 import { submitVoteRequest, useVoteStatistics } from '~/api/vote'
 
+definePageMeta({
+  title: '社区-首页'
+})
+
 const { $alert, $api } = useNuxtApp()
 
 // 两个请求并行执行，水合时复用 Nuxt payload。

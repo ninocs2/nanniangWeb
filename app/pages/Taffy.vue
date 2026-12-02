@@ -219,6 +219,7 @@ import { alertService } from '@/utils/alertService'
 import { useSystemConfig } from '@/api/system'
 
 definePageMeta({
+  title: '账户-登录',
   middleware: 'already-authenticated'
 })
 
