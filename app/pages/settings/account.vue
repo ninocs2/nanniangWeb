@@ -4,7 +4,6 @@ import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import {
   CalendarDays,
   KeyRound,
-  Link2,
   Mail,
   ShieldCheck,
   UserRoundCog
@@ -334,7 +333,13 @@ watch(isLoggedIn, (loggedIn) => {
               class="binding-row"
             >
               <div class="binding-main">
-                <Link2 :size="18" />
+                <UIcon
+                  :name="binding.provider === 'github'
+                    ? 'i-simple-icons-github'
+                    : 'i-simple-icons-google'"
+                  :size="20"
+                  class="binding-provider-icon"
+                />
                 <div>
                   <strong>{{ binding.label }}</strong>
                   <span>{{ binding.connected ? binding.email || '已绑定' : '未绑定' }}</span>
@@ -522,7 +527,7 @@ watch(isLoggedIn, (loggedIn) => {
 .settings-with-nav {
   width: min(100%, 1200px);
   margin: 0 auto;
-  padding-left: calc(210px + 1.4rem);
+  padding-left: calc(240px + 1.4rem);
 }
 
 .account-header {
@@ -648,6 +653,11 @@ watch(isLoggedIn, (loggedIn) => {
   display: grid;
   min-width: 0;
   gap: 0.2rem;
+}
+
+.binding-provider-icon {
+  flex: 0 0 auto;
+  color: #e2e8f0;
 }
 
 .binding-main strong {

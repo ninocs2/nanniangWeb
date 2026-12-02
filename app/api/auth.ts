@@ -4,6 +4,8 @@ const AUTH_ENDPOINTS = {
   login: '/api/auth/login',
   loginByCode: '/api/auth/login/code',
   sendLoginCode: '/api/auth/login/code/send',
+  forgotPassword: '/api/auth/password/forgot',
+  resetPassword: '/api/auth/password/reset',
   register: '/api/auth/register',
   activate: '/api/auth/activate',
   refresh: '/api/auth/refresh',
@@ -30,6 +32,7 @@ export interface AuthUser {
 }
 
 export interface LoginRequest {
+  /** 包含 @ 时按邮箱登录，否则按账户登录。 */
   account: string
   password: string
   lot_number: string
@@ -95,6 +98,19 @@ export interface GithubExchangeRequest {
 
 export interface GoogleExchangeRequest {
   code: string
+}
+
+export interface ForgotPasswordRequest {
+  email: string
+  lot_number: string
+  captcha_output: string
+  pass_token: string
+  gen_time: string
+}
+
+export interface ResetPasswordRequest {
+  token: string
+  password: string
 }
 
 export type LoginResponse = ApiResponse<LoginResult>
@@ -163,6 +179,31 @@ export function refreshAuth(request: typeof $fetch, refreshToken: string): Promi
   return request<RefreshResponse>(AUTH_ENDPOINTS.refresh, {
     method: 'POST',
     body: { refreshToken } satisfies RefreshRequest,
+    retry: 0,
+    timeout: 15000
+  })
+}
+
+export function requestPasswordReset(
+  request: typeof $fetch,
+  email: string,
+  captcha: Omit<ForgotPasswordRequest, 'email'>
+): Promise<ApiResponse<{ message: string }>> {
+  return request<ApiResponse<{ message: string }>>(AUTH_ENDPOINTS.forgotPassword, {
+    method: 'POST',
+    body: { email, ...captcha } satisfies ForgotPasswordRequest,
+    retry: 0,
+    timeout: 15000
+  })
+}
+
+export function resetPassword(
+  request: typeof $fetch,
+  body: ResetPasswordRequest
+): Promise<ApiResponse<null>> {
+  return request<ApiResponse<null>>(AUTH_ENDPOINTS.resetPassword, {
+    method: 'POST',
+    body,
     retry: 0,
     timeout: 15000
   })

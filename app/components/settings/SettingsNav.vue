@@ -14,7 +14,7 @@ import { KeyRound, UserRoundCog } from 'lucide-vue-next'
       class="settings-nav-link"
       active-class="active"
     >
-      <UserRoundCog :size="16" />
+      <UserRoundCog :size="18" />
       <span>公开资料</span>
     </NuxtLink>
     <NuxtLink
@@ -22,7 +22,7 @@ import { KeyRound, UserRoundCog } from 'lucide-vue-next'
       class="settings-nav-link"
       active-class="active"
     >
-      <KeyRound :size="16" />
+      <KeyRound :size="18" />
       <span>账户</span>
     </NuxtLink>
   </nav>
@@ -38,7 +38,7 @@ import { KeyRound, UserRoundCog } from 'lucide-vue-next'
   align-self: start;
   align-content: start;
   gap: 0.3rem;
-  width: 210px;
+  width: 240px;
   max-width: 100%;
   padding: 0.3rem;
   background: #0b1220;
@@ -48,13 +48,13 @@ import { KeyRound, UserRoundCog } from 'lucide-vue-next'
 
 .settings-nav-link {
   display: inline-flex;
-  min-height: 36px;
+  min-height: 44px;
   align-items: center;
   justify-content: flex-start;
   gap: 0.55rem;
-  padding: 0 0.85rem;
+  padding: 0 1rem;
   color: #94a3b8;
-  font-size: 0.82rem;
+  font-size: 0.9rem;
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;

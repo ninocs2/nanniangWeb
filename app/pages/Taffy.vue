@@ -123,21 +123,22 @@
             <span>{{ googleLoading ? '正在前往 Google…' : '通过 Google 继续' }}</span>
           </button>
         </div>
-        <h2 class="section-title">
-          没有账号？
-        </h2>
-        <button
-          v-if="registrationEnabled"
-          class="action-btn register-btn"
-          @click="handleRegisterClick"
-        >
-          <img
-            src="/svg/profile_fill.svg"
-            class="btn-icon"
-            alt="注册"
+        <template v-if="registrationEnabled">
+          <h2 class="section-title">
+            没有账号？
+          </h2>
+          <button
+            class="action-btn register-btn"
+            @click="handleRegisterClick"
           >
-          <span>立即注册</span>
-        </button>
+            <img
+              src="/svg/profile_fill.svg"
+              class="btn-icon"
+              alt="注册"
+            >
+            <span>立即注册</span>
+          </button>
+        </template>
       </div>
       <div class="footer-text">
         <p>
@@ -1023,7 +1024,7 @@ const handleGoogleLogin = () => {
 .social-login {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 16px;
   width: 100%;
 }
 

@@ -96,7 +96,7 @@
               <label
                 for="login-username"
                 :class="{ float: form.IdNbr || isFocused.username }"
-              >账号</label>
+              >账号或邮箱</label>
             </div>
           </div>
 
@@ -231,12 +231,13 @@
           </label>
           <NuxtLink
             v-if="loginMode === 'password'"
-            to="/user/ForgotPassword"
+            to="/auth/forgot-password"
             class="forgot-password"
             :class="{ disabled: isLoading }"
             :tabindex="isLoading ? -1 : undefined"
-            @click="handleClose"
-          >忘记密码？</NuxtLink>
+          >
+            忘记密码？
+          </NuxtLink>
         </div>
 
         <button
@@ -430,7 +431,7 @@ const handleLoginSubmit = () => {
     return
   }
   if (!form.IdNbr.trim()) {
-    alertService.warning('请输入账号')
+    alertService.warning('请输入账号或邮箱')
     return
   }
   if (!form.password) {
@@ -867,17 +868,16 @@ const handleCaptchaVerify = async (attempt: number, validation: GeetestResult) =
 }
 
 .form-options {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
   gap: 0.75rem;
 }
 
 .remember-me {
   display: flex;
   position: relative;
-  flex: 1 1 240px;
+  min-width: 0;
   align-items: flex-start;
   gap: 0.55rem;
   cursor: pointer;
@@ -960,8 +960,13 @@ const handleCaptchaVerify = async (attempt: number, validation: GeetestResult) =
 }
 
 .forgot-password {
-  flex: 0 0 auto;
-  padding-top: 1px;
+  align-self: center;
+  justify-self: end;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
   white-space: nowrap;
 }
 

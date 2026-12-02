@@ -357,7 +357,7 @@ const handleSubmit = async () => {
 .settings-with-nav {
   width: min(100%, 1200px);
   margin: 0 auto;
-  padding-left: calc(210px + 1.4rem);
+  padding-left: calc(240px + 1.4rem);
 }
 
 .settings-header {
