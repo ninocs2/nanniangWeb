@@ -32,6 +32,7 @@ const avatarAssetId = ref<number | null>(null)
 const bannerAssetId = ref<number | null>(null)
 const avatarInput = ref<HTMLInputElement | null>(null)
 const bannerInput = ref<HTMLInputElement | null>(null)
+const bioTextarea = ref<HTMLTextAreaElement | null>(null)
 let uploadedAssetsCommitted = false
 
 const form = reactive<UpdateProfileRequest>({
@@ -44,6 +45,8 @@ const form = reactive<UpdateProfileRequest>({
   avatarAssetId: null,
   bannerAssetId: null
 })
+
+useMobileAutoGrowTextarea(bioTextarea, () => form.bio)
 
 const defaultAvatar = computed(() => systemConfig.value?.defaultAvatarUrl || '/yuban.png')
 const avatarPreview = computed(() => form.avatarUrl.trim() || defaultAvatar.value)
@@ -437,6 +440,7 @@ const handleSubmit = async () => {
               <span class="field-label">个人简介</span>
               <textarea
                 id="settings-bio"
+                ref="bioTextarea"
                 v-model="form.bio"
                 class="text-input bio-input"
                 maxlength="500"
@@ -468,6 +472,8 @@ const handleSubmit = async () => {
 <style scoped>
 .settings-page {
   min-height: 100vh;
+  min-height: 100dvh;
+  touch-action: pan-y pinch-zoom;
   padding: 2rem;
   color: #e2e8f0;
   background: #070b18;
@@ -835,6 +841,11 @@ select.text-input {
 
   .save-btn {
     width: 100%;
+  }
+
+  .bio-input {
+    overflow: hidden;
+    resize: none;
   }
 }
 </style>

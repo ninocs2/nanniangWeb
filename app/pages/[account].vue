@@ -51,15 +51,15 @@ const dynamicsRequest = useAsyncData(
   `public-user-dynamics:${account}`,
   () => fetchPublicDynamics($api, account, 50),
   {
-    server: true,
-    lazy: false
+    server: false,
+    lazy: true
   }
 )
 const [
   { data, error },
-  { data: systemConfig },
-  { data: dynamicsResponse }
-] = await Promise.all([profileRequest, configRequest, dynamicsRequest])
+  { data: systemConfig }
+] = await Promise.all([profileRequest, configRequest])
+const dynamicsResponse = dynamicsRequest.data
 
 if (error.value) {
   const statusCode = error.value.statusCode === 404 ? 404 : 502
@@ -123,7 +123,7 @@ const likesRequest = useAsyncData(
   `public-user-likes:${account}:${session.value?.user.account ?? 'guest'}`,
   () => fetchPublicUserLikes($api, account, 50, accessToken.value || undefined),
   {
-    server: true,
+    server: false,
     lazy: false,
     immediate: false
   }
@@ -132,7 +132,7 @@ const favoritesRequest = useAsyncData(
   `public-user-favorites:${account}:${session.value?.user.account ?? 'guest'}`,
   () => fetchPublicUserFavorites($api, account, 50, accessToken.value || undefined),
   {
-    server: true,
+    server: false,
     lazy: false,
     immediate: false
   }
@@ -141,7 +141,7 @@ const repostsRequest = useAsyncData(
   `public-user-reposts:${account}`,
   () => fetchPublicUserReposts($api, account, 50),
   {
-    server: true,
+    server: false,
     lazy: false,
     immediate: false
   }
@@ -155,6 +155,21 @@ const favoriteDynamics = computed<DynamicItem[]>(() => (
 const repostedDynamics = computed<DynamicItem[]>(() => (
   Array.isArray(repostsRequest.data.value?.data) ? repostsRequest.data.value.data : []
 ))
+const requestLoading = (requestStatus: string, items: DynamicItem[]) => (
+  (requestStatus === 'idle' || requestStatus === 'pending') && !items.length
+)
+const sectionLoading = computed(() => {
+  if (activeSection.value === 'likes') {
+    return requestLoading(likesRequest.status.value, likedDynamics.value)
+  }
+  if (activeSection.value === 'favorites') {
+    return requestLoading(favoritesRequest.status.value, favoriteDynamics.value)
+  }
+  if (activeSection.value === 'reposts') {
+    return requestLoading(repostsRequest.status.value, repostedDynamics.value)
+  }
+  return requestLoading(dynamicsRequest.status.value, dynamics.value)
+})
 const ensureSectionData = async (section: UserSpaceSection) => {
   if (section === 'likes' && canViewLikes.value) {
     await likesRequest.refresh()
@@ -167,7 +182,7 @@ const ensureSectionData = async (section: UserSpaceSection) => {
 if (activeSection.value === 'likes'
   || activeSection.value === 'favorites'
   || activeSection.value === 'reposts') {
-  await ensureSectionData(activeSection.value)
+  void ensureSectionData(activeSection.value)
 }
 watch(activeSection, (section) => {
   void ensureSectionData(section)
@@ -236,6 +251,7 @@ useSeoMeta({
         :dynamics="dynamics"
         :default-avatar-url="defaultAvatarUrl"
         :joined-at="joinedAt"
+        :loading="sectionLoading"
       />
       <UserSpaceActivity
         v-else-if="activeSection === 'likes'"
@@ -247,6 +263,7 @@ useSeoMeta({
         :include-joined="false"
         :empty-title="emptySection.title"
         :empty-message="emptySection.message"
+        :loading="sectionLoading"
       />
       <UserSpaceActivity
         v-else-if="activeSection === 'favorites'"
@@ -258,6 +275,7 @@ useSeoMeta({
         :include-joined="false"
         :empty-title="emptySection.title"
         :empty-message="emptySection.message"
+        :loading="sectionLoading"
       />
       <UserSpaceActivity
         v-else
@@ -270,6 +288,7 @@ useSeoMeta({
         repost-context
         :empty-title="emptySection.title"
         :empty-message="emptySection.message"
+        :loading="sectionLoading"
       />
     </Transition>
   </main>

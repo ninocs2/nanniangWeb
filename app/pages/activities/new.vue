@@ -43,8 +43,10 @@ const leaveDialogOpen = ref(false)
 const pendingPath = ref<string | null>(null)
 const submitting = ref(false)
 const assetsCommitted = ref(false)
+const contentTextarea = ref<HTMLTextAreaElement | null>(null)
 const imageInput = ref<HTMLInputElement | null>(null)
 const videoInput = ref<HTMLInputElement | null>(null)
+let textareaMediaQuery: MediaQueryList | null = null
 
 interface PendingMedia {
   localId: string
@@ -91,6 +93,16 @@ const hasDraftContent = computed(() => (
   || Boolean(location.value)
   || pendingMedia.value.length > 0
 ))
+
+const resizeContentTextarea = () => {
+  if (!import.meta.client || !contentTextarea.value) return
+  if (!textareaMediaQuery?.matches) {
+    contentTextarea.value.style.removeProperty('height')
+    return
+  }
+  contentTextarea.value.style.height = 'auto'
+  contentTextarea.value.style.height = `${contentTextarea.value.scrollHeight}px`
+}
 
 const redirectToLogin = () => {
   void router.replace('/taffy?login=1')
@@ -363,6 +375,10 @@ watch([content, location, pendingMedia], () => {
   if (!suppressDirty) dirty.value = hasDraftContent.value
 }, { deep: true })
 
+watch(content, () => {
+  void nextTick(resizeContentTextarea)
+})
+
 const openLocationDialog = () => {
   draftLocation.value = location.value ? { ...location.value } : null
   locationDialogOpen.value = true
@@ -399,6 +415,9 @@ watch(locationDialogOpen, (open) => {
 })
 
 onMounted(() => {
+  textareaMediaQuery = window.matchMedia('(max-width: 720px)')
+  textareaMediaQuery.addEventListener('change', resizeContentTextarea)
+  void nextTick(resizeContentTextarea)
   if (!isLoggedIn.value) {
     redirectToLogin()
     return
@@ -453,6 +472,7 @@ onBeforeUnmount(() => {
     URL.revokeObjectURL(item.previewUrl)
   }
   if (import.meta.client) {
+    textareaMediaQuery?.removeEventListener('change', resizeContentTextarea)
     window.removeEventListener('beforeunload', handleBeforeUnload)
     document.body.style.overflow = previousBodyOverflow
     window.removeEventListener('keydown', handleLocationDialogKeydown)
@@ -522,6 +542,7 @@ onBeforeUnmount(() => {
           </header>
           <div class="editor-input-shell">
             <textarea
+              ref="contentTextarea"
               v-model="content"
               rows="7"
               maxlength="2000"
@@ -764,6 +785,8 @@ onBeforeUnmount(() => {
 <style scoped>
 .publish-page {
   min-height: 100vh;
+  min-height: 100dvh;
+  touch-action: pan-y pinch-zoom;
   padding: 2rem;
   color: #e2e8f0;
 }
@@ -1381,6 +1404,11 @@ onBeforeUnmount(() => {
 
   .publish-actions button {
     width: 100%;
+  }
+
+  .publish-editor textarea {
+    overflow: hidden;
+    resize: none;
   }
 
   .location-dialog-overlay {

@@ -23,14 +23,14 @@ definePageMeta({
 type ViewMode = 'grid' | 'list'
 
 const { $api } = useNuxtApp()
-const { data: systemConfig } = await useSystemConfig()
+const { data: systemConfig } = useSystemConfig()
 const viewModeCookie = useCookie<ViewMode>('dynamics-view', {
-  default: () => 'grid',
+  default: () => 'list',
   sameSite: 'lax',
   maxAge: 60 * 60 * 24 * 365
 })
 const viewMode = computed<ViewMode>({
-  get: () => viewModeCookie.value === 'list' ? 'list' : 'grid',
+  get: () => viewModeCookie.value === 'grid' ? 'grid' : 'list',
   set: (value) => {
     viewModeCookie.value = value
   }
@@ -40,15 +40,18 @@ const {
   status,
   error,
   refresh
-} = await useAsyncData('public-dynamics-feed', () => (
+} = useAsyncData('public-dynamics-feed', () => (
   fetchPublicDynamicsFeed($api, 60)
 ), {
-  server: true,
-  lazy: false
+  server: false,
+  lazy: true
 })
 
 const dynamics = computed<DynamicItem[]>(() => (
   Array.isArray(feedResponse.value?.data) ? feedResponse.value.data : []
+))
+const feedLoading = computed(() => (
+  (status.value === 'idle' || status.value === 'pending') && !dynamics.value.length
 ))
 const defaultAvatar = computed(() => systemConfig.value?.defaultAvatarUrl || '/emoji_u1f365.svg')
 const feedError = computed(() => {
@@ -59,7 +62,11 @@ const feedError = computed(() => {
   return ''
 })
 const dynamicIds = computed(() => dynamics.value.map(item => item.id))
-const { data: commentSummariesData } = await useAsyncData(
+const {
+  data: commentSummariesData,
+  status: commentSummariesStatus,
+  refresh: refreshCommentSummaries
+} = useAsyncData(
   'public-dynamic-comment-summaries',
   async () => {
     if (!dynamicIds.value.length) return []
@@ -67,14 +74,22 @@ const { data: commentSummariesData } = await useAsyncData(
     return Array.isArray(response.data) ? response.data : []
   },
   {
-    server: true,
-    lazy: false
+    server: false,
+    lazy: true
   }
 )
 const commentSummaryMap = computed(() => new Map<number, DynamicCommentSummary>(
   (commentSummariesData.value ?? []).map(summary => [summary.dynamicId, summary])
 ))
 const commentSummaryFor = (dynamicId: number) => commentSummaryMap.value.get(dynamicId)
+const commentSummariesPending = computed(() => (
+  (commentSummariesStatus.value === 'idle' || commentSummariesStatus.value === 'pending')
+  && !commentSummariesData.value
+))
+
+watch(dynamicIds, (ids) => {
+  if (ids.length) void refreshCommentSummaries()
+}, { immediate: true })
 
 const formatTime = (value: string) => {
   const normalized = /(?:Z|[+-]\d{2}:\d{2})$/i.test(value) ? value : `${value}Z`
@@ -153,12 +168,91 @@ useSeoMeta({
       </header>
 
       <div
-        v-if="status === 'pending' && !dynamics.length"
-        class="feed-loading"
-        role="status"
+        v-if="feedLoading"
       >
-        <span class="feed-spinner" />
-        <span class="feed-sr-only">正在加载用户动态…</span>
+        <section
+          v-if="viewMode === 'list'"
+          class="dynamic-list"
+          role="status"
+          aria-busy="true"
+          aria-label="正在加载用户动态"
+        >
+          <span class="feed-sr-only">正在加载用户动态…</span>
+          <article
+            v-for="index in 4"
+            :key="index"
+            class="dynamic-row dynamic-list-skeleton-row"
+            aria-hidden="true"
+          >
+            <span class="row-avatar">
+              <span class="nn-skeleton dynamic-list-skeleton-avatar" />
+            </span>
+            <div class="row-body">
+              <header>
+                <span class="row-author">
+                  <span class="nn-skeleton dynamic-list-skeleton-name" />
+                  <span class="nn-skeleton dynamic-list-skeleton-handle" />
+                </span>
+                <span class="nn-skeleton dynamic-list-skeleton-time" />
+              </header>
+              <div class="row-content dynamic-list-skeleton-copy">
+                <span class="nn-skeleton" />
+              </div>
+              <div class="row-media row-media--single">
+                <span class="nn-skeleton dynamic-list-skeleton-media" />
+              </div>
+            </div>
+            <aside class="row-comments">
+              <header>
+                <span class="nn-skeleton dynamic-list-skeleton-comment-label" />
+                <span class="nn-skeleton dynamic-list-skeleton-comment-count" />
+              </header>
+              <div class="row-comment-list">
+                <div class="row-comment">
+                  <span class="nn-skeleton row-comment-skeleton-avatar" />
+                  <div class="row-comment-skeleton-copy">
+                    <span class="nn-skeleton row-comment-skeleton-name" />
+                    <span class="nn-skeleton row-comment-skeleton-text" />
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </article>
+        </section>
+        <section
+          v-else
+          class="dynamic-grid"
+          role="status"
+          aria-busy="true"
+          aria-label="正在加载用户动态"
+        >
+          <span class="feed-sr-only">正在加载用户动态…</span>
+          <article
+            v-for="index in 6"
+            :key="index"
+            class="dynamic-card dynamic-grid-skeleton-card"
+            aria-hidden="true"
+          >
+            <header>
+              <div class="dynamic-author">
+                <span class="nn-skeleton dynamic-grid-skeleton-avatar" />
+                <span>
+                  <span class="nn-skeleton dynamic-grid-skeleton-name" />
+                  <span class="nn-skeleton dynamic-grid-skeleton-handle" />
+                </span>
+              </div>
+              <span class="nn-skeleton dynamic-grid-skeleton-time" />
+            </header>
+            <div class="dynamic-content dynamic-grid-skeleton-copy">
+              <span class="nn-skeleton" />
+              <span class="nn-skeleton" />
+              <span class="nn-skeleton" />
+            </div>
+            <div class="dynamic-card-media media-single">
+              <span class="nn-skeleton dynamic-grid-skeleton-media" />
+            </div>
+          </article>
+        </section>
       </div>
 
       <div
@@ -327,7 +421,23 @@ useSeoMeta({
                 <strong>{{ commentSummaryFor(item.id)?.commentCount ?? 0 }}</strong>
               </header>
               <div
-                v-if="commentSummaryFor(item.id)?.comments?.length"
+                v-if="commentSummariesPending"
+                class="row-comment-skeleton"
+                aria-hidden="true"
+              >
+                <div
+                  v-for="index in 2"
+                  :key="index"
+                >
+                  <span class="nn-skeleton row-comment-skeleton-avatar" />
+                  <span class="row-comment-skeleton-copy">
+                    <span class="nn-skeleton row-comment-skeleton-name" />
+                    <span class="nn-skeleton row-comment-skeleton-text" />
+                  </span>
+                </div>
+              </div>
+              <div
+                v-else-if="commentSummaryFor(item.id)?.comments?.length"
                 class="row-comment-list"
               >
                 <article
@@ -460,7 +570,6 @@ useSeoMeta({
   background: rgb(37 99 235 / 26%);
 }
 
-.feed-loading,
 .feed-empty {
   display: grid;
   min-height: 360px;
@@ -471,13 +580,8 @@ useSeoMeta({
   text-align: center;
 }
 
-.feed-spinner {
-  width: 28px;
-  height: 28px;
-  border: 2px solid rgb(148 163 184 / 18%);
-  border-top-color: #60a5fa;
-  border-radius: 50%;
-  animation: feed-spin 0.75s linear infinite;
+.feed-empty p {
+  margin: 0;
 }
 
 .feed-sr-only {
@@ -486,16 +590,6 @@ useSeoMeta({
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
-}
-
-@keyframes feed-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.feed-empty p {
-  margin: 0;
 }
 
 .feed-empty button,
@@ -540,6 +634,73 @@ useSeoMeta({
   background: linear-gradient(160deg, rgb(20 31 55 / 84%), rgb(10 18 38 / 78%));
   border-color: rgb(96 165 250 / 28%);
   transform: translateY(-2px);
+}
+
+.dynamic-grid-skeleton-card {
+  cursor: default;
+}
+
+.dynamic-grid-skeleton-card:hover {
+  background: linear-gradient(160deg, rgb(15 23 42 / 74%), rgb(8 14 30 / 68%));
+  border-color: rgb(148 163 184 / 14%);
+  transform: none;
+}
+
+.dynamic-grid-skeleton-avatar {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+
+.dynamic-grid-skeleton-name {
+  width: 6.8rem;
+  max-width: 100%;
+  height: 0.78rem;
+}
+
+.dynamic-grid-skeleton-handle {
+  width: 4.5rem;
+  height: 0.62rem;
+}
+
+.dynamic-grid-skeleton-time {
+  width: 5.2rem;
+  height: 0.62rem;
+  flex: 0 0 auto;
+}
+
+.dynamic-grid-skeleton-copy {
+  display: grid;
+  align-content: start;
+  gap: 0.55rem;
+}
+
+.dynamic-grid-skeleton-copy > span {
+  width: 100%;
+  height: 0.72rem;
+}
+
+.dynamic-grid-skeleton-copy > span:nth-child(2) {
+  width: 82%;
+}
+
+.dynamic-grid-skeleton-copy > span:nth-child(3) {
+  width: 58%;
+}
+
+.dynamic-card-media > .dynamic-grid-skeleton-media {
+  display: block;
+  position: relative;
+  inset: auto;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  aspect-ratio: 1;
+  padding: 0;
+  grid-column: 1 / -1;
+  background-color: rgb(148 163 184 / 8%);
+  border-radius: 10px;
 }
 
 .dynamic-card:focus-visible,
@@ -717,6 +878,74 @@ useSeoMeta({
   border-bottom: 0;
 }
 
+.dynamic-list-skeleton-row {
+  cursor: default;
+}
+
+.dynamic-list-skeleton-row:hover {
+  background: transparent;
+}
+
+.dynamic-list-skeleton-avatar {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.dynamic-list-skeleton-name {
+  width: 6.8rem;
+  height: 0.82rem;
+}
+
+.dynamic-list-skeleton-handle {
+  width: 4.5rem;
+  height: 0.66rem;
+}
+
+.dynamic-list-skeleton-time {
+  width: 5.6rem;
+  height: 0.66rem;
+}
+
+.dynamic-list-skeleton-copy {
+  display: grid;
+  align-content: start;
+  gap: 0.55rem;
+}
+
+.dynamic-list-skeleton-copy > span {
+  width: 100%;
+  height: 0.76rem;
+}
+
+.dynamic-list-skeleton-copy > span:last-child {
+  width: 68%;
+}
+
+.row-media > .dynamic-list-skeleton-media {
+  display: block;
+  position: relative;
+  inset: auto;
+  width: min(100%, 480px);
+  min-width: 0;
+  height: auto;
+  max-height: 400px;
+  aspect-ratio: 6 / 5;
+  padding: 0;
+  background-color: rgb(148 163 184 / 8%);
+  border-radius: 12px;
+}
+
+.dynamic-list-skeleton-comment-label {
+  width: 4.5rem;
+  height: 0.68rem;
+}
+
+.dynamic-list-skeleton-comment-count {
+  width: 1.2rem;
+  height: 0.68rem;
+}
+
 .row-avatar {
   display: block;
   width: 48px;
@@ -838,6 +1067,39 @@ useSeoMeta({
   display: grid;
   gap: 0.65rem;
   margin-top: 0.65rem;
+}
+
+.row-comment-skeleton {
+  display: grid;
+  gap: 0.7rem;
+  margin-top: 0.7rem;
+}
+
+.row-comment-skeleton > div {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.row-comment-skeleton-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+}
+
+.row-comment-skeleton-copy {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.row-comment-skeleton-name {
+  width: 45%;
+  height: 0.62rem;
+}
+
+.row-comment-skeleton-text {
+  width: 100%;
+  height: 0.58rem;
 }
 
 .row-comment {
@@ -1038,6 +1300,11 @@ useSeoMeta({
 
   .dynamic-author small {
     font-size: 0.64rem;
+  }
+
+  .dynamic-grid-skeleton-avatar {
+    width: 32px;
+    height: 32px;
   }
 }
 </style>

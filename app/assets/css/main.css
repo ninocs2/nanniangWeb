@@ -42,6 +42,38 @@
   --font-sans: 'Public Sans', sans-serif;
 }
 
+.nn-skeleton {
+  display: block;
+  overflow: hidden;
+  background:
+    linear-gradient(
+      100deg,
+      rgb(148 163 184 / 9%) 20%,
+      rgb(148 163 184 / 18%) 38%,
+      rgb(148 163 184 / 9%) 56%
+    );
+  background-size: 220% 100%;
+  border-radius: 0.45rem;
+  animation: nn-skeleton-shimmer 1.45s ease-in-out infinite;
+}
+
+@keyframes nn-skeleton-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nn-skeleton {
+    background: rgb(148 163 184 / 12%);
+    animation: none;
+  }
+}
+
 /* 热力图 / 行政区切换时的图例过渡 */
 .mode-switch-in {
   animation: mode-switch-in 0.24s cubic-bezier(0.22, 1, 0.36, 1);

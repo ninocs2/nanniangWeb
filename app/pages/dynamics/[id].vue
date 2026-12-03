@@ -51,10 +51,16 @@ const commentsRequest = useAsyncData(
   `dynamic-comments:${rawId}`,
   () => fetchDynamicComments($api, rawId),
   {
-    server: true,
-    lazy: false
+    server: false,
+    lazy: true
   }
 )
+const {
+  data: commentsData,
+  error: commentsError,
+  status: commentsStatus,
+  refresh: refreshComments
+} = commentsRequest
 const interactionsRequest = useAsyncData(
   `dynamic-interactions:${rawId}:${session.value?.user.id ?? 'guest'}`,
   () => fetchDynamicInteractions($api, rawId, accessToken.value || undefined),
@@ -65,9 +71,8 @@ const interactionsRequest = useAsyncData(
 )
 const [
   { data, error },
-  { data: commentsData, error: commentsError, refresh: refreshComments },
   { data: interactionsData }
-] = await Promise.all([detailRequest, commentsRequest, interactionsRequest])
+] = await Promise.all([detailRequest, interactionsRequest])
 if (error.value) {
   const statusCode = error.value.statusCode === 404 ? 404 : 502
   throw createError({
@@ -101,10 +106,16 @@ const repostTextarea = ref<HTMLTextAreaElement | null>(null)
 const comments = computed<DynamicComment[]>(() => (
   Array.isArray(commentsData.value?.data) ? commentsData.value.data : []
 ))
+const commentsPending = computed(() => (
+  (commentsStatus.value === 'idle' || commentsStatus.value === 'pending')
+  && !comments.value.length
+))
 const commentDraft = ref('')
 const replyTarget = ref<DynamicComment | null>(null)
 const submittingComment = ref(false)
 const commentTextarea = ref<HTMLTextAreaElement | null>(null)
+const resizeRepostTextarea = useMobileAutoGrowTextarea(repostTextarea, () => repostDraft.value)
+useMobileAutoGrowTextarea(commentTextarea, () => commentDraft.value)
 const playDetailVideo = async (event: Event) => {
   const video = event.currentTarget as HTMLVideoElement
   if (!video.paused) return
@@ -250,6 +261,7 @@ const openRepostDialog = async () => {
   repostDraft.value = interactionState.value.repostComment ?? ''
   repostDialogOpen.value = true
   await nextTick()
+  resizeRepostTextarea()
   repostTextarea.value?.focus()
 }
 
@@ -526,8 +538,13 @@ useSeoMeta({
           后参与评论和回复
         </p>
 
+        <DynamicCommentSkeleton
+          v-if="commentsPending"
+          class="comment-skeleton"
+        />
+
         <div
-          v-if="commentsError"
+          v-else-if="commentsError"
           class="comments-error"
           role="alert"
         >
@@ -541,7 +558,7 @@ useSeoMeta({
         </div>
 
         <div
-          v-if="comments.length"
+          v-else-if="comments.length"
           class="comment-list"
         >
           <DynamicCommentThread
@@ -553,7 +570,7 @@ useSeoMeta({
           />
         </div>
         <p
-          v-else-if="!commentsError"
+          v-else
           class="comments-empty"
         >
           还没有评论，来发表第一条吧。
@@ -663,6 +680,8 @@ useSeoMeta({
 <style scoped>
 .dynamic-detail-page {
   min-height: 100vh;
+  min-height: 100dvh;
+  touch-action: pan-y pinch-zoom;
   padding: 2rem;
   color: #e2e8f0;
 }
@@ -920,6 +939,7 @@ useSeoMeta({
   z-index: 2100;
   padding: 1rem;
   overflow-y: auto;
+  touch-action: pan-y pinch-zoom;
   background: rgb(2 6 23 / 82%);
   place-items: center;
 }
@@ -1226,6 +1246,10 @@ useSeoMeta({
   margin-top: 0.7rem;
 }
 
+.comment-skeleton {
+  margin-top: 0.7rem;
+}
+
 .comments-empty {
   margin: 0.9rem 0 0;
   color: #64748b;
@@ -1312,6 +1336,12 @@ useSeoMeta({
 
   .detail-interactions button {
     flex-basis: calc(50% - 0.25rem);
+  }
+
+  .repost-dialog-panel textarea,
+  .comment-composer textarea {
+    overflow: hidden;
+    resize: none;
   }
 
   .repost-dialog-footer {

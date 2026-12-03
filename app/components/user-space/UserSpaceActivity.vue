@@ -16,12 +16,14 @@ const props = withDefaults(defineProps<{
   emptyTitle?: string
   emptyMessage?: string
   repostContext?: boolean
+  loading?: boolean
 }>(), {
   includeJoined: true,
   sectionId: 'activity',
   emptyTitle: '暂时没有用户动态',
   emptyMessage: '这个用户还没有发布公开动态。',
-  repostContext: false
+  repostContext: false,
+  loading: false
 })
 
 const parseTime = (value: string) => {
@@ -91,7 +93,45 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
     :aria-label="`@${account} 的公开动态列表`"
   >
     <ol
-      v-if="activityEntries.length"
+      v-if="loading"
+      class="space-dynamic-list"
+      aria-busy="true"
+    >
+      <li
+        v-for="index in 4"
+        :key="index"
+        class="space-dynamic-row space-skeleton-row"
+      >
+        <div
+          class="space-dynamic-row-link space-skeleton-row-link"
+          aria-hidden="true"
+        >
+          <span class="space-dynamic-avatar">
+            <span class="nn-skeleton space-skeleton-avatar" />
+          </span>
+          <div class="space-dynamic-body">
+            <header>
+              <span class="nn-skeleton space-skeleton-name" />
+              <span class="nn-skeleton space-skeleton-time" />
+            </header>
+            <div class="space-dynamic-content space-skeleton-copy">
+              <span class="nn-skeleton" />
+              <span class="nn-skeleton" />
+            </div>
+            <div class="space-dynamic-media media-single">
+              <span class="nn-skeleton space-skeleton-media" />
+            </div>
+            <footer>
+              <span class="nn-skeleton space-skeleton-location" />
+              <span class="nn-skeleton space-skeleton-detail" />
+            </footer>
+          </div>
+        </div>
+      </li>
+    </ol>
+
+    <ol
+      v-else-if="activityEntries.length"
       class="space-dynamic-list"
     >
       <li
@@ -288,6 +328,69 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
 
 .space-dynamic-row:last-child {
   border-bottom: 0;
+}
+
+.space-skeleton-row-link {
+  cursor: default;
+}
+
+.space-skeleton-row-link:hover {
+  background: transparent;
+}
+
+.space-skeleton-avatar {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.space-skeleton-name {
+  width: 7.5rem;
+  height: 0.84rem;
+}
+
+.space-skeleton-time {
+  width: 7.5rem;
+  height: 0.68rem;
+}
+
+.space-skeleton-copy {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+}
+
+.space-skeleton-copy > span {
+  width: 100%;
+  height: 0.74rem;
+}
+
+.space-skeleton-copy > span:last-child {
+  width: 68%;
+}
+
+.space-dynamic-media > .space-skeleton-media {
+  display: block;
+  position: relative;
+  inset: auto;
+  width: min(100%, 480px);
+  min-width: 0;
+  height: auto;
+  max-height: 400px;
+  aspect-ratio: 6 / 5;
+  padding: 0;
+  background-color: rgb(148 163 184 / 8%);
+  border-radius: 12px;
+}
+
+.space-skeleton-location {
+  width: 7.2rem;
+  height: 0.68rem;
+}
+
+.space-skeleton-detail {
+  width: 6.2rem;
+  height: 0.68rem;
 }
 
 .space-dynamic-avatar {
