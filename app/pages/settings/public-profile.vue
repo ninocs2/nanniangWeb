@@ -1,11 +1,16 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { onBeforeRouteLeave } from 'vue-router'
 import { Camera, Mail, Save, UserRound, UserRoundCog } from 'lucide-vue-next'
 import {
   updateCurrentUserProfile,
-  type UpdateProfileRequest
+  uploadCurrentUserAvatar,
+  uploadCurrentUserBanner,
+  type UpdateProfileRequest,
+  type UploadedProfileImage
 } from '@/api/users'
+import { discardUploadedAssets } from '@/api/dynamics'
 import { isAuthSuccess } from '@/api/auth'
 import { alertService } from '@/utils/alertService'
 import SettingsNav from '@/components/settings/SettingsNav.vue'
@@ -21,6 +26,13 @@ const { session, isLoggedIn, accessToken, setSession } = useAuthSession()
 const { data: systemConfig } = useSystemConfig()
 const userInfo = computed(() => session.value?.user ?? null)
 const saving = ref(false)
+const avatarUploading = ref(false)
+const bannerUploading = ref(false)
+const avatarAssetId = ref<number | null>(null)
+const bannerAssetId = ref<number | null>(null)
+const avatarInput = ref<HTMLInputElement | null>(null)
+const bannerInput = ref<HTMLInputElement | null>(null)
+let uploadedAssetsCommitted = false
 
 const form = reactive<UpdateProfileRequest>({
   userName: '',
@@ -28,7 +40,9 @@ const form = reactive<UpdateProfileRequest>({
   defaultUserBannerUrl: '',
   bio: '',
   birthday: null,
-  sexualOrientation: ''
+  sexualOrientation: '',
+  avatarAssetId: null,
+  bannerAssetId: null
 })
 
 const defaultAvatar = computed(() => systemConfig.value?.defaultAvatarUrl || '/yuban.png')
@@ -52,6 +66,103 @@ const redirectToLogin = () => {
   void router.replace('/taffy?login=1')
 }
 
+const discardAsset = async (assetId: number | null) => {
+  if (!assetId || !accessToken.value) return
+  try {
+    await discardUploadedAssets($api, accessToken.value, [assetId])
+  } catch {
+    // 后端定时任务会回收未能立即删除的暂存图片。
+  }
+}
+
+const discardPendingAssets = async () => {
+  const assetIds = [avatarAssetId.value, bannerAssetId.value]
+    .filter((id): id is number => Boolean(id))
+  if (!assetIds.length || uploadedAssetsCommitted) return
+  try {
+    await discardUploadedAssets($api, accessToken.value, assetIds)
+  } catch {
+    // 离开页面不因清理失败而阻塞。
+  }
+  avatarAssetId.value = null
+  bannerAssetId.value = null
+  form.avatarAssetId = null
+  form.bannerAssetId = null
+}
+
+const applyUploadedAsset = (asset: UploadedProfileImage) => {
+  if (asset.assetPurpose === 'AVATAR') {
+    avatarAssetId.value = asset.assetId
+    form.avatarAssetId = asset.assetId
+    form.avatarUrl = asset.url
+  } else {
+    bannerAssetId.value = asset.assetId
+    form.bannerAssetId = asset.assetId
+    form.defaultUserBannerUrl = asset.url
+  }
+}
+
+const handleUploadedAsset = async (
+  file: File,
+  type: 'avatar' | 'banner'
+) => {
+  if (!accessToken.value) return
+  if (!/^image\/(png|jpeg|webp|gif)$/i.test(file.type)) {
+    alertService.warning('仅支持 PNG、JPEG、WebP、GIF 图片')
+    return
+  }
+  if (file.size > 20 * 1024 * 1024) {
+    alertService.warning('图片不能超过 20MB')
+    return
+  }
+  const uploading = type === 'avatar' ? avatarUploading : bannerUploading
+  const previousAssetId = type === 'avatar' ? avatarAssetId.value : bannerAssetId.value
+  uploadedAssetsCommitted = false
+  uploading.value = true
+  try {
+    const response = type === 'avatar'
+      ? await uploadCurrentUserAvatar($api, accessToken.value, file)
+      : await uploadCurrentUserBanner($api, accessToken.value, file)
+    if (!isAuthSuccess(response) || !response.data) {
+      throw new Error(response.message || response.msg || '图片上传失败')
+    }
+    if (previousAssetId) void discardAsset(previousAssetId)
+    applyUploadedAsset(response.data)
+  } catch {
+    alertService.error('图片上传失败，请稍后重试')
+  } finally {
+    uploading.value = false
+  }
+}
+
+const handleAvatarFile = async (event: Event) => {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (file) await handleUploadedAsset(file, 'avatar')
+}
+
+const handleBannerFile = async (event: Event) => {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (file) await handleUploadedAsset(file, 'banner')
+}
+
+const removeAvatarUpload = () => {
+  if (avatarAssetId.value) void discardAsset(avatarAssetId.value)
+  avatarAssetId.value = null
+  form.avatarAssetId = null
+  form.avatarUrl = userInfo.value?.avatarUrl ?? ''
+}
+
+const removeBannerUpload = () => {
+  if (bannerAssetId.value) void discardAsset(bannerAssetId.value)
+  bannerAssetId.value = null
+  form.bannerAssetId = null
+  form.defaultUserBannerUrl = userInfo.value?.defaultUserBannerUrl ?? ''
+}
+
 onMounted(() => {
   if (!isLoggedIn.value) redirectToLogin()
 })
@@ -59,6 +170,38 @@ onMounted(() => {
 watch(isLoggedIn, (loggedIn) => {
   if (!loggedIn) redirectToLogin()
 })
+
+const pendingAssetIds = () => (
+  [avatarAssetId.value, bannerAssetId.value]
+    .filter((id): id is number => Boolean(id))
+)
+
+const handleBeforeUnload = () => {
+  const assetIds = pendingAssetIds()
+  if (!assetIds.length || !accessToken.value || uploadedAssetsCommitted) return
+  void fetch('/api/uploads/assets/discard', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${accessToken.value}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ assetIds }),
+    keepalive: true
+  })
+}
+
+onBeforeRouteLeave(() => {
+  if (!uploadedAssetsCommitted) void discardPendingAssets()
+  return true
+})
+
+if (import.meta.client) {
+  onMounted(() => window.addEventListener('beforeunload', handleBeforeUnload))
+  onBeforeUnmount(() => {
+    window.removeEventListener('beforeunload', handleBeforeUnload)
+    if (!uploadedAssetsCommitted) void discardPendingAssets()
+  })
+}
 
 const handleSubmit = async () => {
   if (saving.value || !session.value) return
@@ -69,15 +212,6 @@ const handleSubmit = async () => {
   }
   if (userName.length > 64) {
     alertService.warning('昵称不能超过 64 个字符')
-    return
-  }
-  if (form.avatarUrl.trim() && !/^https:\/\//i.test(form.avatarUrl.trim())) {
-    alertService.warning('头像地址必须是 HTTPS URL')
-    return
-  }
-  if (form.defaultUserBannerUrl.trim()
-    && !/^https:\/\//i.test(form.defaultUserBannerUrl.trim())) {
-    alertService.warning('横幅地址必须是 HTTPS URL')
     return
   }
   if (form.bio.trim().length > 500) {
@@ -93,7 +227,9 @@ const handleSubmit = async () => {
       defaultUserBannerUrl: form.defaultUserBannerUrl.trim(),
       bio: form.bio.trim(),
       birthday: form.birthday || null,
-      sexualOrientation: form.sexualOrientation.trim()
+      sexualOrientation: form.sexualOrientation.trim(),
+      avatarAssetId: avatarAssetId.value,
+      bannerAssetId: bannerAssetId.value
     })
     if (!isAuthSuccess(response) || !response.data) {
       throw new Error(response.message || response.msg || '账户资料保存失败')
@@ -102,6 +238,12 @@ const handleSubmit = async () => {
       ...session.value,
       user: response.data
     })
+    uploadedAssetsCommitted = true
+    avatarAssetId.value = null
+    bannerAssetId.value = null
+    form.avatarAssetId = null
+    form.bannerAssetId = null
+    uploadedAssetsCommitted = false
     fillForm()
     alertService.success('账户资料已保存')
   } catch {
@@ -182,32 +324,63 @@ const handleSubmit = async () => {
             <section class="avatar-section">
               <div class="avatar-copy">
                 <h3><Camera :size="17" />头像</h3>
-                <p>填写公开可访问的 HTTPS 图片地址</p>
-                <label
-                  for="settings-avatar"
-                  class="field-label"
-                >头像地址</label>
-                <input
-                  id="settings-avatar"
-                  v-model="form.avatarUrl"
-                  type="url"
-                  class="text-input"
-                  placeholder="https://example.com/avatar.png"
-                  autocomplete="photo"
-                  :disabled="saving"
-                >
-                <label
-                  for="settings-banner"
-                  class="field-label"
-                >横幅地址</label>
-                <input
-                  id="settings-banner"
-                  v-model="form.defaultUserBannerUrl"
-                  type="url"
-                  class="text-input"
-                  placeholder="https://example.com/banner.jpg"
-                  :disabled="saving"
-                >
+                <p>从本地上传图片，保存资料后正式更新</p>
+                <div class="profile-upload-row">
+                  <input
+                    ref="avatarInput"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    hidden
+                    @change="handleAvatarFile"
+                  >
+                  <button
+                    type="button"
+                    class="profile-upload-btn"
+                    :disabled="avatarUploading || saving"
+                    @click="avatarInput?.click()"
+                  >
+                    {{ avatarUploading ? '上传中…' : '上传头像' }}
+                  </button>
+                  <button
+                    v-if="avatarAssetId"
+                    type="button"
+                    class="profile-upload-remove"
+                    :disabled="saving"
+                    @click="removeAvatarUpload"
+                  >
+                    移除预览
+                  </button>
+                </div>
+                <h3 class="banner-heading">
+                  <Camera :size="17" />
+                  横幅
+                </h3>
+                <div class="profile-upload-row">
+                  <input
+                    ref="bannerInput"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    hidden
+                    @change="handleBannerFile"
+                  >
+                  <button
+                    type="button"
+                    class="profile-upload-btn"
+                    :disabled="bannerUploading || saving"
+                    @click="bannerInput?.click()"
+                  >
+                    {{ bannerUploading ? '上传中…' : '上传横幅' }}
+                  </button>
+                  <button
+                    v-if="bannerAssetId"
+                    type="button"
+                    class="profile-upload-remove"
+                    :disabled="saving"
+                    @click="removeBannerUpload"
+                  >
+                    移除预览
+                  </button>
+                </div>
               </div>
             </section>
 
@@ -472,6 +645,46 @@ const handleSubmit = async () => {
   background: rgb(255 255 255 / 3%);
   border: 1px solid rgb(148 163 184 / 12%);
   border-radius: 14px;
+}
+
+.profile-upload-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.2rem 0 0.7rem;
+}
+
+.profile-upload-btn,
+.profile-upload-remove {
+  min-height: 36px;
+  padding: 0 0.8rem;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 9px;
+}
+
+.profile-upload-btn {
+  color: #eff6ff;
+  background: #2563eb;
+  border: 1px solid #3b82f6;
+}
+
+.profile-upload-remove {
+  color: #fca5a5;
+  background: rgb(239 68 68 / 10%);
+  border: 1px solid rgb(248 113 113 / 18%);
+}
+
+.profile-upload-btn:disabled,
+.profile-upload-remove:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.banner-heading {
+  margin-top: 1.1rem;
 }
 
 .avatar-copy h3 {

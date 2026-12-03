@@ -23,10 +23,8 @@ export interface CreateDynamicRequest {
 }
 
 export interface DynamicMediaRequest {
+  assetId: number
   mediaType: 'IMAGE' | 'VIDEO'
-  objectKey: string
-  mimeType: string
-  sizeBytes: number
 }
 
 export interface DynamicMedia {
@@ -56,11 +54,13 @@ export interface DynamicItem {
 }
 
 export interface UploadedDynamicMedia {
+  assetId: number
   objectKey: string
   url: string
   mediaType: 'IMAGE' | 'VIDEO'
   mimeType: string
   sizeBytes: number
+  expiresAt: string
 }
 
 export interface DynamicComment {
@@ -336,6 +336,22 @@ export function uploadDynamicVideo(
   onProgress?: UploadProgressHandler
 ): Promise<ApiResponse<UploadedDynamicMedia>> {
   return uploadDynamicMedia(request, accessToken, file, 'video', onProgress)
+}
+
+export function discardUploadedAssets(
+  request: typeof $fetch,
+  accessToken: string,
+  assetIds: number[]
+): Promise<ApiResponse<{ deleted: number }>> {
+  return request<ApiResponse<{ deleted: number }>>('/api/uploads/assets/discard', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`
+    },
+    body: { assetIds },
+    retry: 0,
+    timeout: 10000
+  })
 }
 
 export type UploadProgressHandler = (progress: number) => void

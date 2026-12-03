@@ -47,11 +47,23 @@ export interface UpdateProfileRequest {
   bio: string
   birthday: string | null
   sexualOrientation: string
+  avatarAssetId: number | null
+  bannerAssetId: number | null
 }
 
 export interface PrivacySettingsRequest {
   showLikes: boolean
   showFavorites: boolean
+}
+
+export interface UploadedProfileImage {
+  assetId: number
+  objectKey: string
+  url: string
+  assetPurpose: 'AVATAR' | 'BANNER'
+  mimeType: string
+  sizeBytes: number
+  expiresAt: string
 }
 
 export interface OAuthBinding {
@@ -133,6 +145,41 @@ export function updateCurrentUserProfile(
     body,
     retry: 0,
     timeout: 15000
+  })
+}
+
+export function uploadCurrentUserAvatar(
+  request: typeof $fetch,
+  accessToken: string,
+  file: File
+): Promise<ApiResponse<UploadedProfileImage>> {
+  return uploadProfileImage(request, accessToken, file, 'avatar')
+}
+
+export function uploadCurrentUserBanner(
+  request: typeof $fetch,
+  accessToken: string,
+  file: File
+): Promise<ApiResponse<UploadedProfileImage>> {
+  return uploadProfileImage(request, accessToken, file, 'banner')
+}
+
+function uploadProfileImage(
+  request: typeof $fetch,
+  accessToken: string,
+  file: File,
+  type: 'avatar' | 'banner'
+): Promise<ApiResponse<UploadedProfileImage>> {
+  const form = new FormData()
+  form.append('file', file)
+  return request<ApiResponse<UploadedProfileImage>>(`/api/uploads/user/${type}`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`
+    },
+    body: form,
+    retry: 0,
+    timeout: 30000
   })
 }
 

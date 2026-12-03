@@ -12,15 +12,9 @@ export interface SideMenuItem {
  */
 export const sideMenuItems: SideMenuItem[] = [
   {
-    label: '社区',
-    icon: 'i-lucide-house',
-    children: [
-      {
-        label: '首页',
-        icon: 'i-lucide-home',
-        to: '/'
-      }
-    ]
+    label: '动态',
+    icon: 'i-lucide-home',
+    to: '/'
   },
   {
     label: '聚集地-地区分布',

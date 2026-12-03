@@ -15,6 +15,7 @@ import ConfirmDialog from '@/components/window/ConfirmDialog.vue'
 import { useSystemConfig } from '@/api/system'
 import {
   createDynamic,
+  discardUploadedAssets,
   uploadDynamicImage,
   uploadDynamicVideo,
   type CreateDynamicRequest,
@@ -41,6 +42,7 @@ const savedDraft = ref<DynamicDraft | null>(null)
 const leaveDialogOpen = ref(false)
 const pendingPath = ref<string | null>(null)
 const submitting = ref(false)
+const assetsCommitted = ref(false)
 const imageInput = ref<HTMLInputElement | null>(null)
 const videoInput = ref<HTMLInputElement | null>(null)
 
@@ -94,6 +96,20 @@ const redirectToLogin = () => {
   void router.replace('/taffy?login=1')
 }
 
+const discardStagedAssets = async (assetIds: number[]) => {
+  if (!assetIds.length || !accessToken.value) return
+  try {
+    await discardUploadedAssets($api, accessToken.value, assetIds)
+  } catch {
+    // 删除失败不会阻断离开页面，后端会在 24 小时后自动清理。
+  }
+}
+
+const uploadedAssetIds = (media: UploadedDynamicMedia[] = pendingMedia.value
+  .flatMap(item => item.uploaded ? [item.uploaded] : [])) => (
+  media.map(item => item.assetId).filter(id => Number.isSafeInteger(id) && id > 0)
+)
+
 const publish = async () => {
   const text = content.value.trim()
   if (!text && !pendingMedia.value.length) {
@@ -127,10 +143,8 @@ const publish = async () => {
         item.status === 'READY' && Boolean(item.uploaded)
       ))
       .map(item => ({
-        mediaType: item.mediaType,
-        objectKey: item.uploaded.objectKey,
-        mimeType: item.uploaded.mimeType,
-        sizeBytes: item.uploaded.sizeBytes
+        assetId: item.uploaded.assetId,
+        mediaType: item.mediaType
       }))
   }
 
@@ -140,6 +154,7 @@ const publish = async () => {
     if (!['0', '200'].includes(String(response.code)) || !response.data) {
       throw new Error(response.message || response.msg || '动态发布失败')
     }
+    assetsCommitted.value = true
     clearSavedDraft()
     dirty.value = false
     alertService.success('动态已发布')
@@ -235,6 +250,9 @@ const uploadSelectedMedia = async (
 const removeMedia = (item: PendingMedia) => {
   URL.revokeObjectURL(item.previewUrl)
   pendingMedia.value = pendingMedia.value.filter(media => media.localId !== item.localId)
+  if (item.uploaded) {
+    void discardStagedAssets([item.uploaded.assetId])
+  }
 }
 
 const clearLocation = () => {
@@ -294,13 +312,17 @@ const restoreDraft = async () => {
 }
 
 const discardSavedDraft = () => {
+  const assetIds = savedDraft.value ? uploadedAssetIds(savedDraft.value.media) : []
   clearSavedDraft()
   dirty.value = false
+  void discardStagedAssets(assetIds)
 }
 
 const leaveWithoutSaving = () => {
+  const assetIds = uploadedAssetIds()
   clearSavedDraft()
   dirty.value = false
+  void discardStagedAssets(assetIds)
   continuePendingNavigation()
 }
 
@@ -385,17 +407,30 @@ onMounted(() => {
     const raw = localStorage.getItem(DRAFT_STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<DynamicDraft>
+      const now = Date.now()
+      const validMedia = Array.isArray(parsed.media)
+        ? parsed.media.filter((media): media is UploadedDynamicMedia => (
+            Number.isSafeInteger(media.assetId)
+            && media.assetId > 0
+            && typeof media.expiresAt === 'string'
+            && Date.parse(media.expiresAt) > now
+            && typeof media.url === 'string'
+            && (media.mediaType === 'IMAGE' || media.mediaType === 'VIDEO')
+          ))
+        : []
       if (typeof parsed.content === 'string'
         && Array.isArray(parsed.media)
-        && (parsed.location === null
-          || (typeof parsed.location === 'object' && parsed.location !== null))) {
+        && (parsed.location === null || (typeof parsed.location === 'object'))) {
         savedDraft.value = {
           content: parsed.content,
           location: parsed.location as DynamicLocation | null,
-          media: parsed.media as UploadedDynamicMedia[],
+          media: validMedia,
           savedAt: typeof parsed.savedAt === 'string'
             ? parsed.savedAt
             : new Date().toISOString()
+        }
+        if (validMedia.length !== parsed.media.length) {
+          alertService.warning('部分草稿媒体已过期，需要重新上传')
         }
       }
     }
@@ -411,6 +446,9 @@ watch(isLoggedIn, (loggedIn) => {
 })
 
 onBeforeUnmount(() => {
+  if (!assetsCommitted.value && allowNavigation && !leaveDialogOpen.value && dirty.value) {
+    void discardStagedAssets(uploadedAssetIds())
+  }
   for (const item of pendingMedia.value) {
     URL.revokeObjectURL(item.previewUrl)
   }
