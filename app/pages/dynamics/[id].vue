@@ -1,0 +1,1336 @@
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
+<script setup lang="ts">
+import {
+  ArrowLeft,
+  Bookmark,
+  MapPin,
+  MessageCircle,
+  Repeat2,
+  Send,
+  SquarePen,
+  ThumbsUp,
+  UserCheck,
+  UserPlus,
+  X
+} from 'lucide-vue-next'
+import {
+  createDynamicComment,
+  fetchDynamicComments,
+  fetchDynamicDetail,
+  fetchDynamicInteractions,
+  removeDynamicRepost,
+  setDynamicRepost,
+  toggleDynamicInteraction,
+  type DynamicComment,
+  type DynamicInteractionAction,
+  type DynamicInteractionState,
+  type DynamicItem
+} from '@/api/dynamics'
+import { useSystemConfig } from '@/api/system'
+import { publicProfilePath } from '@/api/users'
+import { alertService } from '@/utils/alertService'
+
+const route = useRoute()
+const { $api } = useNuxtApp()
+const { session, isLoggedIn, accessToken } = useAuthSession()
+const rawId = String(route.params.id ?? '')
+if (!/^[1-9]\d*$/.test(rawId)) {
+  throw createError({ statusCode: 404, statusMessage: '动态不存在' })
+}
+
+const { data: systemConfig } = await useSystemConfig()
+const detailRequest = useAsyncData(
+  `dynamic-detail:${rawId}`,
+  () => fetchDynamicDetail($api, rawId),
+  {
+    server: true,
+    lazy: false
+  }
+)
+const commentsRequest = useAsyncData(
+  `dynamic-comments:${rawId}`,
+  () => fetchDynamicComments($api, rawId),
+  {
+    server: true,
+    lazy: false
+  }
+)
+const interactionsRequest = useAsyncData(
+  `dynamic-interactions:${rawId}:${session.value?.user.id ?? 'guest'}`,
+  () => fetchDynamicInteractions($api, rawId, accessToken.value || undefined),
+  {
+    server: true,
+    lazy: false
+  }
+)
+const [
+  { data, error },
+  { data: commentsData, error: commentsError, refresh: refreshComments },
+  { data: interactionsData }
+] = await Promise.all([detailRequest, commentsRequest, interactionsRequest])
+if (error.value) {
+  const statusCode = error.value.statusCode === 404 ? 404 : 502
+  throw createError({
+    statusCode,
+    statusMessage: statusCode === 404 ? '动态不存在或已隐藏' : '动态加载失败'
+  })
+}
+if (!data.value || !['0', '200'].includes(String(data.value.code)) || !data.value.data) {
+  throw createError({ statusCode: 502, statusMessage: '动态数据无效' })
+}
+
+const dynamic = computed(() => data.value!.data as DynamicItem)
+const interactionState = ref<DynamicInteractionState>(
+  interactionsData.value?.data ?? {
+    followingAuthor: false,
+    followerCount: 0,
+    likeCount: 0,
+    liked: false,
+    favoriteCount: 0,
+    favorited: false,
+    repostCount: 0,
+    reposted: false,
+    repostComment: null
+  }
+)
+const interactionBusy = ref<DynamicInteractionAction | null>(null)
+const repostDialogOpen = ref(false)
+const repostDraft = ref('')
+const repostSubmitting = ref(false)
+const repostTextarea = ref<HTMLTextAreaElement | null>(null)
+const comments = computed<DynamicComment[]>(() => (
+  Array.isArray(commentsData.value?.data) ? commentsData.value.data : []
+))
+const commentDraft = ref('')
+const replyTarget = ref<DynamicComment | null>(null)
+const submittingComment = ref(false)
+const commentTextarea = ref<HTMLTextAreaElement | null>(null)
+const playDetailVideo = async (event: Event) => {
+  const video = event.currentTarget as HTMLVideoElement
+  if (!video.paused) return
+  try {
+    await video.play()
+  } catch {
+    // 浏览器通常只允许静音自动播放，保留控制条供用户恢复声音。
+    video.muted = true
+    try {
+      await video.play()
+    } catch {
+      // 用户仍可通过播放器控制条手动播放。
+    }
+  }
+}
+const commentCount = computed(() => {
+  const count = (list: DynamicComment[]): number => list.reduce(
+    (total, comment) => total + 1 + count(comment.replies ?? []),
+    0
+  )
+  return count(comments.value)
+})
+const defaultAvatar = computed(() => systemConfig.value?.defaultAvatarUrl || '/emoji_u1f365.svg')
+const isOwnDynamic = computed(() => (
+  session.value?.user.account === dynamic.value.userAccount
+))
+const formatInteractionCount = (value: number) => (
+  value >= 10000
+    ? new Intl.NumberFormat('zh-CN', {
+        notation: 'compact',
+        maximumFractionDigits: 1
+      }).format(value)
+    : new Intl.NumberFormat('zh-CN').format(value)
+)
+const locationText = computed(() => (
+  dynamic.value.address
+  || [dynamic.value.province, dynamic.value.city, dynamic.value.district]
+    .filter(Boolean)
+    .join(' ')
+))
+const hasCoordinates = computed(() => (
+  dynamic.value.latitude !== null && dynamic.value.longitude !== null
+))
+const amapUrl = computed(() => {
+  if (!hasCoordinates.value) return ''
+  return `https://uri.amap.com/marker?position=${dynamic.value.longitude},${dynamic.value.latitude}`
+    + `&name=${encodeURIComponent(locationText.value || '动态位置')}`
+    + '&src=nanniang&coordinate=gaode&callnative=1'
+})
+
+const formatTime = computed(() => {
+  const value = dynamic.value.createdAt
+  const normalized = /(?:Z|[+-]\d{2}:\d{2})$/i.test(value) ? value : `${value}Z`
+  const date = new Date(normalized)
+  if (!Number.isFinite(date.getTime())) return '时间未知'
+  return new Intl.DateTimeFormat('zh-CN', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Shanghai'
+  }).format(date)
+})
+
+const startReply = async (comment: DynamicComment) => {
+  if (!isLoggedIn.value) {
+    await navigateTo('/taffy?login=1')
+    return
+  }
+  replyTarget.value = comment
+  await nextTick()
+  commentTextarea.value?.focus()
+  commentTextarea.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+}
+
+const cancelReply = () => {
+  replyTarget.value = null
+}
+
+const submitComment = async () => {
+  const content = commentDraft.value.trim()
+  if (!content) {
+    alertService.warning('请填写评论内容')
+    return
+  }
+  if (!isLoggedIn.value || !accessToken.value) {
+    await navigateTo('/taffy?login=1')
+    return
+  }
+  submittingComment.value = true
+  try {
+    const response = await createDynamicComment(
+      $api,
+      accessToken.value,
+      rawId,
+      content,
+      replyTarget.value?.id ?? null
+    )
+    if (!['0', '200'].includes(String(response.code))) {
+      throw new Error(response.message || response.msg || '评论发布失败')
+    }
+    commentDraft.value = ''
+    replyTarget.value = null
+    await refreshComments()
+  } catch {
+    alertService.error('评论发布失败，请稍后重试')
+  } finally {
+    submittingComment.value = false
+  }
+}
+
+const toggleInteraction = async (action: DynamicInteractionAction) => {
+  if (!isLoggedIn.value || !accessToken.value) {
+    await navigateTo('/taffy?login=1')
+    return
+  }
+  if (interactionBusy.value) return
+  interactionBusy.value = action
+  try {
+    const response = await toggleDynamicInteraction(
+      $api,
+      accessToken.value,
+      rawId,
+      action
+    )
+    if (!['0', '200'].includes(String(response.code)) || !response.data) {
+      throw new Error(response.message || response.msg || '操作失败')
+    }
+    interactionState.value = response.data
+  } catch {
+    alertService.error('操作失败，请稍后重试')
+  } finally {
+    interactionBusy.value = null
+  }
+}
+
+const openRepostDialog = async () => {
+  if (!isLoggedIn.value || !accessToken.value) {
+    await navigateTo('/taffy?login=1')
+    return
+  }
+  repostDraft.value = interactionState.value.repostComment ?? ''
+  repostDialogOpen.value = true
+  await nextTick()
+  repostTextarea.value?.focus()
+}
+
+const closeRepostDialog = () => {
+  if (repostSubmitting.value) return
+  repostDialogOpen.value = false
+}
+
+const submitRepost = async () => {
+  if (!isLoggedIn.value || !accessToken.value || repostSubmitting.value) return
+  const content = repostDraft.value.trim()
+  if (content.length > 1000) {
+    alertService.warning('转发想法不能超过 1000 个字符')
+    return
+  }
+  repostSubmitting.value = true
+  try {
+    const response = await setDynamicRepost(
+      $api, accessToken.value, rawId, content
+    )
+    if (!['0', '200'].includes(String(response.code)) || !response.data) {
+      throw new Error(response.message || response.msg || '转发失败')
+    }
+    interactionState.value = response.data
+    repostDialogOpen.value = false
+    alertService.success(interactionState.value.reposted ? '已转发动态' : '转发失败')
+  } catch {
+    alertService.error('转发失败，请稍后重试')
+  } finally {
+    repostSubmitting.value = false
+  }
+}
+
+const removeRepost = async () => {
+  if (!isLoggedIn.value || !accessToken.value || repostSubmitting.value) return
+  repostSubmitting.value = true
+  try {
+    const response = await removeDynamicRepost($api, accessToken.value, rawId)
+    if (!['0', '200'].includes(String(response.code)) || !response.data) {
+      throw new Error(response.message || response.msg || '撤销转发失败')
+    }
+    interactionState.value = response.data
+    repostDraft.value = ''
+    repostDialogOpen.value = false
+    alertService.success('已撤销转发')
+  } catch {
+    alertService.error('撤销转发失败，请稍后重试')
+  } finally {
+    repostSubmitting.value = false
+  }
+}
+
+useSeoMeta({
+  title: () => `${dynamic.value.userName || dynamic.value.userAccount}的动态`,
+  description: () => dynamic.value.content.slice(0, 160),
+  ogTitle: () => `${dynamic.value.userName || dynamic.value.userAccount}的动态`,
+  ogDescription: () => dynamic.value.content.slice(0, 160)
+})
+</script>
+
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
+<template>
+  <main class="dynamic-detail-page">
+    <article class="dynamic-detail">
+      <nav class="detail-nav">
+        <NuxtLink
+          to="/"
+          class="detail-back"
+        >
+          <ArrowLeft :size="17" />
+          返回动态
+        </NuxtLink>
+      </nav>
+
+      <header class="detail-author">
+        <NuxtLink
+          :to="publicProfilePath(dynamic.userAccount)"
+          class="detail-author-link"
+        >
+          <img
+            :src="dynamic.userAvatarUrl || defaultAvatar"
+            :alt="`${dynamic.userName || dynamic.userAccount}的头像`"
+          >
+          <span>
+            <strong>{{ dynamic.userName || dynamic.userAccount }}</strong>
+            <small>@{{ dynamic.userAccount }}</small>
+          </span>
+        </NuxtLink>
+        <div class="detail-author-actions">
+          <time :datetime="dynamic.createdAt">
+            {{ formatTime }}
+          </time>
+          <button
+            v-if="!isOwnDynamic"
+            type="button"
+            class="detail-follow"
+            :class="{ active: interactionState.followingAuthor }"
+            :disabled="interactionBusy === 'follow'"
+            :aria-pressed="interactionState.followingAuthor"
+            @click="toggleInteraction('follow')"
+          >
+            <UserCheck
+              v-if="interactionState.followingAuthor"
+              :size="15"
+            />
+            <UserPlus
+              v-else
+              :size="15"
+            />
+            {{ interactionState.followingAuthor ? '已关注' : '关注' }}
+            <span>{{ formatInteractionCount(interactionState.followerCount) }}</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="detail-content">
+        {{ dynamic.content }}
+      </div>
+
+      <div
+        v-if="dynamic.media?.length"
+        class="detail-media"
+        :class="{ single: dynamic.media.length === 1 }"
+      >
+        <template
+          v-for="media in dynamic.media"
+          :key="media.id || media.url"
+        >
+          <video
+            v-if="media.mediaType === 'VIDEO'"
+            :src="media.url"
+            autoplay
+            controls
+            playsinline
+            preload="auto"
+            @canplay="playDetailVideo"
+          />
+          <a
+            v-else
+            :href="media.url"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <img
+              :src="media.url"
+              alt="动态图片"
+              loading="lazy"
+            >
+          </a>
+        </template>
+      </div>
+
+      <a
+        v-if="locationText && hasCoordinates"
+        :href="amapUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="detail-location"
+      >
+        <MapPin :size="17" />
+        <span>
+          <small>动态位置</small>
+          <strong>{{ locationText }}</strong>
+        </span>
+      </a>
+      <div
+        v-else-if="locationText"
+        class="detail-location detail-location--static"
+      >
+        <MapPin :size="17" />
+        <span>
+          <small>动态位置</small>
+          <strong>{{ locationText }}</strong>
+        </span>
+      </div>
+
+      <div
+        class="detail-interactions"
+        role="group"
+        aria-label="动态互动"
+      >
+        <button
+          type="button"
+          :class="{ active: interactionState.liked }"
+          :disabled="interactionBusy === 'like'"
+          :aria-pressed="interactionState.liked"
+          @click="toggleInteraction('like')"
+        >
+          <ThumbsUp :size="17" />
+          <span>点赞</span>
+          <strong>{{ formatInteractionCount(interactionState.likeCount) }}</strong>
+        </button>
+        <button
+          type="button"
+          :class="{ active: interactionState.favorited }"
+          :disabled="interactionBusy === 'favorite'"
+          :aria-pressed="interactionState.favorited"
+          @click="toggleInteraction('favorite')"
+        >
+          <Bookmark :size="17" />
+          <span>{{ interactionState.favorited ? '已收藏' : '收藏' }}</span>
+          <strong>{{ formatInteractionCount(interactionState.favoriteCount) }}</strong>
+        </button>
+        <button
+          type="button"
+          :class="{ active: interactionState.reposted }"
+          :disabled="repostSubmitting"
+          :aria-pressed="interactionState.reposted"
+          @click="openRepostDialog"
+        >
+          <Repeat2 :size="18" />
+          <span>{{ interactionState.reposted ? '已转发' : '转发' }}</span>
+          <strong>{{ formatInteractionCount(interactionState.repostCount) }}</strong>
+        </button>
+      </div>
+
+      <section
+        class="comments-section"
+        aria-labelledby="dynamic-comments-title"
+      >
+        <header class="comments-header">
+          <h2 id="dynamic-comments-title">
+            <MessageCircle :size="18" />
+            评论
+            <span>{{ commentCount }}</span>
+          </h2>
+        </header>
+
+        <form
+          v-if="isLoggedIn"
+          class="comment-composer"
+          @submit.prevent="submitComment"
+        >
+          <div
+            v-if="replyTarget"
+            class="reply-target"
+          >
+            <span>
+              回复 @{{ replyTarget.userName || replyTarget.userAccount }}
+            </span>
+            <button
+              type="button"
+              aria-label="取消回复"
+              @click="cancelReply"
+            >
+              <X :size="14" />
+            </button>
+          </div>
+          <textarea
+            ref="commentTextarea"
+            v-model="commentDraft"
+            rows="3"
+            maxlength="1000"
+            :placeholder="replyTarget ? '写下你的回复…' : '写下评论…'"
+            aria-label="评论内容"
+            :disabled="submittingComment"
+          />
+          <div class="comment-composer-actions">
+            <span>{{ commentDraft.length }}/1000</span>
+            <button
+              type="submit"
+              :disabled="submittingComment || !commentDraft.trim()"
+            >
+              <Send :size="14" />
+              {{ submittingComment ? '发送中…' : (replyTarget ? '回复' : '评论') }}
+            </button>
+          </div>
+        </form>
+        <p
+          v-else
+          class="comment-login-tip"
+        >
+          <NuxtLink to="/taffy?login=1">登录</NuxtLink>
+          后参与评论和回复
+        </p>
+
+        <div
+          v-if="commentsError"
+          class="comments-error"
+          role="alert"
+        >
+          <span>评论加载失败</span>
+          <button
+            type="button"
+            @click="refreshComments()"
+          >
+            重试
+          </button>
+        </div>
+
+        <div
+          v-if="comments.length"
+          class="comment-list"
+        >
+          <DynamicCommentThread
+            v-for="comment in comments"
+            :key="comment.id"
+            :comment="comment"
+            :default-avatar-url="defaultAvatar"
+            @reply="startReply"
+          />
+        </div>
+        <p
+          v-else-if="!commentsError"
+          class="comments-empty"
+        >
+          还没有评论，来发表第一条吧。
+        </p>
+      </section>
+
+      <footer class="detail-footer">
+        <span>动态 #{{ dynamic.id }}</span>
+        <NuxtLink to="/activities/new">
+          <SquarePen :size="15" />
+          发布我的动态
+        </NuxtLink>
+      </footer>
+    </article>
+
+    <Teleport to="body">
+      <Transition name="repost-dialog">
+        <div
+          v-if="repostDialogOpen"
+          class="repost-dialog-overlay"
+          @click.self="closeRepostDialog"
+        >
+          <section
+            class="repost-dialog-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="repost-dialog-title"
+          >
+            <header class="repost-dialog-header">
+              <div>
+                <h2 id="repost-dialog-title">
+                  转发动态
+                </h2>
+                <p>可以添加自己的想法，转发后会显示在你的用户空间。</p>
+              </div>
+              <button
+                type="button"
+                aria-label="关闭转发窗口"
+                :disabled="repostSubmitting"
+                @click="closeRepostDialog"
+              >
+                <X :size="18" />
+              </button>
+            </header>
+
+            <div class="repost-quote-preview">
+              <img
+                :src="dynamic.userAvatarUrl || defaultAvatar"
+                :alt="`${dynamic.userName || dynamic.userAccount}的头像`"
+              >
+              <div>
+                <span>
+                  <strong>{{ dynamic.userName || dynamic.userAccount }}</strong>
+                  <small>@{{ dynamic.userAccount }}</small>
+                </span>
+                <p>{{ dynamic.content || '这条动态只包含图片或视频。' }}</p>
+              </div>
+            </div>
+
+            <textarea
+              ref="repostTextarea"
+              v-model="repostDraft"
+              rows="5"
+              maxlength="1000"
+              placeholder="说说你的想法…"
+              aria-label="转发想法"
+              :disabled="repostSubmitting"
+            />
+
+            <footer class="repost-dialog-footer">
+              <button
+                v-if="interactionState.reposted"
+                type="button"
+                class="repost-remove"
+                :disabled="repostSubmitting"
+                @click="removeRepost"
+              >
+                撤销转发
+              </button>
+              <span>{{ repostDraft.length }}/1000</span>
+              <button
+                type="button"
+                :disabled="repostSubmitting"
+                @click="closeRepostDialog"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                class="repost-submit"
+                :disabled="repostSubmitting"
+                @click="submitRepost"
+              >
+                <Repeat2 :size="15" />
+                {{ repostSubmitting
+                  ? '处理中…'
+                  : interactionState.reposted ? '更新转发' : '转发' }}
+              </button>
+            </footer>
+          </section>
+        </div>
+      </Transition>
+    </Teleport>
+  </main>
+</template>
+
+<style scoped>
+.dynamic-detail-page {
+  min-height: 100vh;
+  padding: 2rem;
+  color: #e2e8f0;
+}
+
+.dynamic-detail {
+  width: min(100%, 900px);
+  margin: 0 auto;
+}
+
+.detail-nav {
+  margin-bottom: 1rem;
+}
+
+.detail-back {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.7rem;
+  color: #94a3b8;
+  font-size: 0.8rem;
+  text-decoration: none;
+  background: rgb(15 23 42 / 54%);
+  border: 1px solid rgb(148 163 184 / 12%);
+  border-radius: 9px;
+}
+
+.detail-back:hover {
+  color: #eff6ff;
+  background: rgb(37 99 235 / 12%);
+}
+
+.detail-author {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 0.2rem 1rem;
+  border-bottom: 1px solid rgb(148 163 184 / 14%);
+}
+
+.detail-author-link {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.7rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.detail-author-link img {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  object-fit: cover;
+  background: rgb(255 255 255 / 6%);
+  border-radius: 50%;
+}
+
+.detail-author-link span {
+  display: grid;
+  min-width: 0;
+  gap: 0.15rem;
+}
+
+.detail-author-link strong {
+  color: #f8fafc;
+  font-size: 1rem;
+}
+
+.detail-author-link small {
+  color: #64748b;
+  font-size: 0.74rem;
+}
+
+.detail-author-link:hover strong {
+  color: #93c5fd;
+}
+
+.detail-author time {
+  flex: 0 0 auto;
+  color: #64748b;
+  font-size: 0.72rem;
+}
+
+.detail-author-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.detail-follow {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 0.75rem;
+  color: #eff6ff;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 650;
+  cursor: pointer;
+  background: #2563eb;
+  border: 1px solid rgb(96 165 250 / 34%);
+  border-radius: 999px;
+}
+
+.detail-follow span {
+  color: rgb(239 246 255 / 72%);
+  font-size: 0.68rem;
+  font-weight: 550;
+}
+
+.detail-follow.active {
+  color: #bfdbfe;
+  background: rgb(37 99 235 / 12%);
+  border-color: rgb(96 165 250 / 26%);
+}
+
+.detail-follow:disabled,
+.detail-interactions button:disabled {
+  cursor: wait;
+  opacity: 0.58;
+}
+
+.detail-content {
+  min-height: 180px;
+  padding: 1.7rem 0.2rem;
+  color: #e2e8f0;
+  font-size: 1rem;
+  line-height: 1.9;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.detail-media {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin-bottom: 1rem;
+}
+
+.detail-media.single {
+  grid-template-columns: 1fr;
+}
+
+.detail-media img,
+.detail-media video {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  background: #0b1220;
+  border-radius: 10px;
+}
+
+.detail-media.single img,
+.detail-media.single video {
+  max-height: 70vh;
+  aspect-ratio: auto;
+  object-fit: contain;
+}
+
+.detail-location {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.85rem 1rem;
+  color: #bae6fd;
+  text-decoration: none;
+  background: rgb(37 99 235 / 10%);
+  border: 1px solid rgb(96 165 250 / 18%);
+  border-radius: 12px;
+}
+
+.detail-location:hover {
+  background: rgb(37 99 235 / 16%);
+}
+
+.detail-location span {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.detail-location small {
+  color: #64748b;
+  font-size: 0.68rem;
+}
+
+.detail-location strong {
+  color: #dbeafe;
+  font-size: 0.82rem;
+  font-weight: 550;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.detail-location--static {
+  color: #94a3b8;
+}
+
+.detail-interactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding: 0.55rem;
+  margin-top: 0.9rem;
+  background: rgb(15 23 42 / 38%);
+  border: 1px solid rgb(148 163 184 / 12%);
+  border-radius: 12px;
+}
+
+.detail-interactions button {
+  display: inline-flex;
+  min-height: 38px;
+  flex: 1 1 120px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0 0.75rem;
+  color: #94a3b8;
+  font: inherit;
+  font-size: 0.76rem;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  transition:
+    color 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.detail-interactions button:hover {
+  color: #e2e8f0;
+  background: rgb(148 163 184 / 8%);
+}
+
+.detail-interactions button.active {
+  color: #bfdbfe;
+  background: rgb(37 99 235 / 12%);
+  border-color: rgb(96 165 250 / 22%);
+}
+
+.detail-interactions strong {
+  color: #cbd5e1;
+  font-size: 0.7rem;
+  font-weight: 650;
+}
+
+.repost-dialog-overlay {
+  display: grid;
+  position: fixed;
+  inset: 0;
+  z-index: 2100;
+  padding: 1rem;
+  overflow-y: auto;
+  background: rgb(2 6 23 / 82%);
+  place-items: center;
+}
+
+.repost-dialog-panel {
+  width: min(100%, 600px);
+  padding: 1rem;
+  background: #0b1220;
+  border: 1px solid rgb(148 163 184 / 20%);
+  border-radius: 18px;
+  box-shadow: 0 28px 80px rgb(0 0 0 / 52%);
+}
+
+.repost-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid rgb(148 163 184 / 12%);
+}
+
+.repost-dialog-header h2 {
+  margin: 0;
+  color: #f8fafc;
+  font-size: 1.05rem;
+}
+
+.repost-dialog-header p {
+  margin: 0.3rem 0 0;
+  color: #64748b;
+  font-size: 0.76rem;
+}
+
+.repost-dialog-header > button {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: #94a3b8;
+  cursor: pointer;
+  background: rgb(255 255 255 / 5%);
+  border: 0;
+  border-radius: 8px;
+}
+
+.repost-quote-preview {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 0.65rem;
+  padding: 0.8rem;
+  margin-top: 0.8rem;
+  background: rgb(2 6 23 / 38%);
+  border: 1px solid rgb(148 163 184 / 12%);
+  border-radius: 12px;
+}
+
+.repost-quote-preview img {
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.repost-quote-preview > div {
+  min-width: 0;
+}
+
+.repost-quote-preview span {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.repost-quote-preview strong {
+  color: #f8fafc;
+  font-size: 0.82rem;
+}
+
+.repost-quote-preview small {
+  color: #64748b;
+  font-size: 0.7rem;
+}
+
+.repost-quote-preview p {
+  display: -webkit-box;
+  margin: 0.35rem 0 0;
+  overflow: hidden;
+  color: #94a3b8;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.repost-dialog-panel textarea {
+  width: 100%;
+  min-height: 120px;
+  padding: 0.8rem;
+  margin-top: 0.8rem;
+  color: #f8fafc;
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.65;
+  resize: vertical;
+  background: rgb(2 6 23 / 46%);
+  border: 1px solid rgb(148 163 184 / 16%);
+  border-radius: 11px;
+  outline: none;
+}
+
+.repost-dialog-panel textarea:focus {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 3px rgb(37 99 235 / 10%);
+}
+
+.repost-dialog-footer {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 0.75rem;
+}
+
+.repost-dialog-footer > span {
+  flex: 1 1 auto;
+  color: #64748b;
+  font-size: 0.7rem;
+  text-align: right;
+}
+
+.repost-dialog-footer button {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0 0.8rem;
+  color: #e2e8f0;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  background: rgb(255 255 255 / 7%);
+  border: 0;
+  border-radius: 9px;
+}
+
+.repost-dialog-footer .repost-remove {
+  color: #fca5a5;
+  background: rgb(239 68 68 / 10%);
+}
+
+.repost-dialog-footer .repost-submit {
+  color: #fff;
+  background: #2563eb;
+}
+
+.repost-dialog-footer button:disabled,
+.repost-dialog-header > button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.repost-dialog-enter-active,
+.repost-dialog-leave-active {
+  transition: opacity 0.18s ease;
+}
+
+.repost-dialog-enter-active .repost-dialog-panel,
+.repost-dialog-leave-active .repost-dialog-panel {
+  transition: transform 0.18s ease;
+}
+
+.repost-dialog-enter-from,
+.repost-dialog-leave-to {
+  opacity: 0;
+}
+
+.repost-dialog-enter-from .repost-dialog-panel,
+.repost-dialog-leave-to .repost-dialog-panel {
+  transform: translateY(8px) scale(0.98);
+}
+
+.comments-section {
+  margin-top: 1.5rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid rgb(148 163 184 / 14%);
+}
+
+.comments-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: #f8fafc;
+  font-size: 1rem;
+}
+
+.comments-header h2 span {
+  color: #64748b;
+  font-size: 0.74rem;
+}
+
+.comment-composer {
+  margin-top: 0.9rem;
+  padding: 0.75rem;
+  background: rgb(15 23 42 / 46%);
+  border: 1px solid rgb(148 163 184 / 14%);
+  border-radius: 12px;
+}
+
+.reply-target {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.2rem 0.25rem 0.5rem;
+  color: #93c5fd;
+  font-size: 0.72rem;
+}
+
+.reply-target button {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: #94a3b8;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+}
+
+.comment-composer textarea {
+  width: 100%;
+  min-height: 78px;
+  padding: 0.65rem 0.75rem;
+  color: #f8fafc;
+  font: inherit;
+  font-size: 0.84rem;
+  line-height: 1.6;
+  resize: vertical;
+  background: rgb(2 6 23 / 48%);
+  border: 1px solid rgb(148 163 184 / 15%);
+  border-radius: 9px;
+  outline: none;
+}
+
+.comment-composer textarea:focus {
+  border-color: #60a5fa;
+}
+
+.comment-composer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  margin-top: 0.55rem;
+  color: #64748b;
+  font-size: 0.68rem;
+}
+
+.comment-composer-actions button {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0 0.7rem;
+  color: #fff;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 650;
+  cursor: pointer;
+  background: #2563eb;
+  border: 0;
+  border-radius: 8px;
+}
+
+.comment-composer-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.comment-login-tip {
+  margin: 0.9rem 0 0;
+  padding: 0.75rem;
+  color: #64748b;
+  font-size: 0.78rem;
+  background: rgb(15 23 42 / 40%);
+  border-radius: 10px;
+}
+
+.comment-login-tip a {
+  color: #93c5fd;
+  text-decoration: none;
+}
+
+.comment-list {
+  margin-top: 0.7rem;
+}
+
+.comments-empty {
+  margin: 0.9rem 0 0;
+  color: #64748b;
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.comments-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.65rem 0.8rem;
+  margin-top: 0.75rem;
+  color: #fca5a5;
+  font-size: 0.76rem;
+  background: rgb(127 29 29 / 14%);
+  border-radius: 9px;
+}
+
+.comments-error button {
+  color: #fecaca;
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+}
+
+.detail-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 1.2rem;
+  margin-top: 1.2rem;
+  color: #64748b;
+  font-size: 0.72rem;
+  border-top: 1px solid rgb(148 163 184 / 14%);
+}
+
+.detail-footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #bfdbfe;
+  text-decoration: none;
+}
+
+.detail-footer a:hover {
+  color: #eff6ff;
+}
+
+@media (max-width: 720px) {
+  .dynamic-detail-page {
+    padding: 1rem;
+  }
+
+  .detail-author {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .detail-author-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .detail-content {
+    min-height: 150px;
+    padding: 1.3rem 0.1rem;
+    font-size: 0.94rem;
+  }
+
+  .detail-media {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .detail-media.single {
+    grid-template-columns: 1fr;
+  }
+
+  .detail-interactions button {
+    flex-basis: calc(50% - 0.25rem);
+  }
+
+  .repost-dialog-footer {
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+
+  .repost-dialog-footer > span {
+    width: 100%;
+    text-align: left;
+  }
+
+  .repost-dialog-footer button {
+    flex: 1 1 auto;
+  }
+
+  .detail-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+</style>

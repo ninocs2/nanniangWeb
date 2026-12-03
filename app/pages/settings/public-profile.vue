@@ -28,7 +28,6 @@ const form = reactive<UpdateProfileRequest>({
   defaultUserBannerUrl: '',
   bio: '',
   birthday: null,
-  gender: '',
   sexualOrientation: ''
 })
 
@@ -44,7 +43,6 @@ const fillForm = () => {
   form.defaultUserBannerUrl = user.defaultUserBannerUrl ?? ''
   form.bio = user.bio ?? ''
   form.birthday = user.birthday ?? null
-  form.gender = user.gender ?? ''
   form.sexualOrientation = user.sexualOrientation ?? ''
 }
 
@@ -95,7 +93,6 @@ const handleSubmit = async () => {
       defaultUserBannerUrl: form.defaultUserBannerUrl.trim(),
       bio: form.bio.trim(),
       birthday: form.birthday || null,
-      gender: form.gender.trim(),
       sexualOrientation: form.sexualOrientation.trim()
     })
     if (!isAuthSuccess(response) || !response.data) {
@@ -167,10 +164,6 @@ const handleSubmit = async () => {
                 <dd>{{ form.birthday || '未设置' }}</dd>
               </div>
               <div>
-                <dt>性别</dt>
-                <dd>{{ form.gender || '未设置' }}</dd>
-              </div>
-              <div>
                 <dt>性取向</dt>
                 <dd>{{ form.sexualOrientation || '未设置' }}</dd>
               </div>
@@ -234,56 +227,19 @@ const handleSubmit = async () => {
               >
             </label>
 
-            <div class="two-column-grid">
-              <label
-                for="settings-birthday"
-                class="form-field"
+            <label
+              for="settings-birthday"
+              class="form-field"
+            >
+              <span class="field-label">生日</span>
+              <input
+                id="settings-birthday"
+                v-model="form.birthday"
+                type="date"
+                class="text-input"
+                :disabled="saving"
               >
-                <span class="field-label">生日</span>
-                <input
-                  id="settings-birthday"
-                  v-model="form.birthday"
-                  type="date"
-                  class="text-input"
-                  :disabled="saving"
-                >
-              </label>
-
-              <label
-                for="settings-gender"
-                class="form-field"
-              >
-                <span class="field-label">性别</span>
-                <select
-                  id="settings-gender"
-                  v-model="form.gender"
-                  class="text-input"
-                  :disabled="saving"
-                >
-                  <option value="">
-                    请选择
-                  </option>
-                  <option value="男">
-                    男
-                  </option>
-                  <option value="女">
-                    女
-                  </option>
-                  <option value="跨性别">
-                    跨性别
-                  </option>
-                  <option value="男娘">
-                    男娘
-                  </option>
-                  <option value="非二元">
-                    非二元
-                  </option>
-                  <option value="不公开">
-                    不公开
-                  </option>
-                </select>
-              </label>
-            </div>
+            </label>
 
             <label
               for="settings-orientation"
@@ -355,9 +311,16 @@ const handleSubmit = async () => {
 }
 
 .settings-with-nav {
+  display: grid;
   width: min(100%, 1200px);
+  grid-template-columns: 240px minmax(0, 1fr);
+  align-items: start;
+  gap: 1.4rem;
   margin: 0 auto;
-  padding-left: calc(240px + 1.4rem);
+}
+
+.settings-card {
+  min-width: 0;
 }
 
 .settings-header {
@@ -389,12 +352,6 @@ const handleSubmit = async () => {
   margin: 0.3rem 0 0;
   color: #94a3b8;
   font-size: 0.9rem;
-}
-
-.two-column-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
 }
 
 .account-layout {
@@ -651,10 +608,9 @@ select.text-input {
   }
 
   .settings-with-nav {
-    padding-left: 0;
+    grid-template-columns: 1fr;
   }
 
-  .two-column-grid,
   .account-layout {
     grid-template-columns: 1fr;
   }

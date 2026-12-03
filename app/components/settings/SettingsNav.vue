@@ -1,6 +1,6 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
-import { KeyRound, UserRoundCog } from 'lucide-vue-next'
+import { KeyRound, LockKeyhole, UserRoundCog } from 'lucide-vue-next'
 </script>
 
 <template>
@@ -25,21 +25,28 @@ import { KeyRound, UserRoundCog } from 'lucide-vue-next'
       <KeyRound :size="18" />
       <span>账户</span>
     </NuxtLink>
+    <NuxtLink
+      to="/settings/privacy"
+      class="settings-nav-link"
+      active-class="active"
+    >
+      <LockKeyhole :size="18" />
+      <span>隐私设置</span>
+    </NuxtLink>
   </nav>
 </template>
 
 <style scoped>
 .settings-nav {
   display: grid;
-  position: fixed;
+  position: sticky;
   top: 2rem;
-  left: calc(var(--side-menu-width, 240px) + 2rem);
   z-index: 2;
+  width: 100%;
+  max-width: 240px;
   align-self: start;
   align-content: start;
   gap: 0.3rem;
-  width: 240px;
-  max-width: 100%;
   padding: 0.3rem;
   background: #0b1220;
   border: 1px solid rgb(148 163 184 / 14%);
@@ -77,6 +84,7 @@ import { KeyRound, UserRoundCog } from 'lucide-vue-next'
 @media (max-width: 720px) {
   .settings-nav {
     position: static;
+    max-width: none;
     width: 100%;
   }
 }

@@ -525,9 +525,12 @@ watch(isLoggedIn, (loggedIn) => {
 }
 
 .settings-with-nav {
+  display: grid;
   width: min(100%, 1200px);
+  grid-template-columns: 240px minmax(0, 1fr);
+  align-items: start;
+  gap: 1.4rem;
   margin: 0 auto;
-  padding-left: calc(240px + 1.4rem);
 }
 
 .account-header {
@@ -567,6 +570,10 @@ watch(isLoggedIn, (loggedIn) => {
   background: #0b1220;
   border: 1px solid rgb(148 163 184 / 14%);
   border-radius: 16px;
+}
+
+.account-card {
+  min-width: 0;
 }
 
 .section-heading h2 {
@@ -774,7 +781,7 @@ watch(isLoggedIn, (loggedIn) => {
   }
 
   .settings-with-nav {
-    padding-left: 0;
+    grid-template-columns: 1fr;
   }
 
   .account-details dl > div,

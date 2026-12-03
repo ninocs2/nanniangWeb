@@ -1,7 +1,7 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
 import { onMounted, watch } from 'vue'
-import { Settings, UserRoundCog } from 'lucide-vue-next'
+import { LockKeyhole, Settings, UserRoundCog } from 'lucide-vue-next'
 import SettingsNav from '@/components/settings/SettingsNav.vue'
 
 definePageMeta({
@@ -67,6 +67,19 @@ watch(isLoggedIn, (loggedIn) => {
               <p>管理第三方绑定、邮箱和登录密码。</p>
             </div>
           </NuxtLink>
+
+          <NuxtLink
+            to="/settings/privacy"
+            class="settings-entry"
+          >
+            <div class="entry-icon">
+              <LockKeyhole :size="22" />
+            </div>
+            <div>
+              <h2>隐私设置</h2>
+              <p>分别控制其他用户能否查看你的喜欢和收藏。</p>
+            </div>
+          </NuxtLink>
         </div>
       </section>
     </div>
@@ -82,9 +95,16 @@ watch(isLoggedIn, (loggedIn) => {
 }
 
 .settings-home-layout {
+  display: grid;
   width: min(100%, 1200px);
+  grid-template-columns: 240px minmax(0, 1fr);
+  align-items: start;
+  gap: 1.4rem;
   margin: 0 auto;
-  padding-left: calc(240px + 1.4rem);
+}
+
+.settings-home-content {
+  min-width: 0;
 }
 
 .settings-home-header {
@@ -174,7 +194,7 @@ watch(isLoggedIn, (loggedIn) => {
   }
 
   .settings-home-layout {
-    padding-left: 0;
+    grid-template-columns: 1fr;
   }
 
   .settings-entry-grid {

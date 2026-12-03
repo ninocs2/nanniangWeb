@@ -1,18 +1,22 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
-import { LogOut, Settings } from 'lucide-vue-next'
+import { Bell, LogOut, MoreHorizontal, Settings, SquarePen } from 'lucide-vue-next'
 import { sideMenuItems } from '@/utils/side-menu'
 import type { SideMenuItem } from '@/utils/side-menu'
 import { useSystemConfig } from '@/api/system'
+import { useNotificationUnread } from '@/composables/useNotificationUnread'
 
 const emit = defineEmits<{
   logout: []
 }>()
 
-const { session, isLoggedIn } = useAuthSession()
+const { session, isLoggedIn, accessToken } = useAuthSession()
 const { data: systemConfig } = useSystemConfig()
+const { unread, refresh: refreshNotificationUnread } = useNotificationUnread()
 const route = useRoute()
 const router = useRouter()
+const mobileMoreOpen = ref(false)
+const mobileMoreWrap = ref<HTMLElement | null>(null)
 const userInfo = computed(() => session.value?.user ?? null)
 const userDisplayName = computed(() => (
   isLoggedIn.value ? userInfo.value?.userName || '用户' : '未登录'
@@ -20,17 +24,27 @@ const userDisplayName = computed(() => (
 const userAccount = computed(() => userInfo.value?.account ?? '')
 const defaultAvatarUrl = computed(() => systemConfig.value?.defaultAvatarUrl || '/yuban.png')
 const userAvatar = computed(() => userInfo.value?.avatarUrl || defaultAvatarUrl.value)
-const mobileProfilePath = computed(() => (isLoggedIn.value ? '/settings' : '/taffy'))
+const menuItems = computed<SideMenuItem[]>(() => sideMenuItems.map(item => (
+  item.to === '/notifications'
+    ? { ...item, badge: unread.value.total }
+    : item
+)))
+const desktopMenuItems = computed(() => (
+  menuItems.value.filter(item => item.to !== '/activities/new')
+))
+const unreadBadge = computed(() => (
+  unread.value.total > 99 ? '99+' : String(unread.value.total)
+))
+const mobileProfilePath = computed(() => (
+  isLoggedIn.value && userAccount.value ? `/@${userAccount.value}` : '/taffy'
+))
 const mobileNavItems = computed<SideMenuItem[]>(() => {
-  const items = sideMenuItems.flatMap(item => (
+  const items = menuItems.value.filter(item => item.to !== '/notifications').flatMap(item => (
     item.to ? [item] : (item.children?.filter(child => Boolean(child.to)) ?? [])
   ))
-  return [
-    ...items,
-    isLoggedIn.value
-      ? { label: '设置', icon: 'i-lucide-settings', to: '/settings' }
-      : { label: '登录', icon: 'i-lucide-log-in', to: '/taffy' }
-  ]
+  return isLoggedIn.value
+    ? items
+    : [...items, { label: '登录', icon: 'i-lucide-log-in', to: '/taffy' }]
 })
 
 const isMobileNavActive = (item: SideMenuItem) => {
@@ -42,7 +56,46 @@ const isMobileNavActive = (item: SideMenuItem) => {
 }
 
 const requestLogout = () => {
+  mobileMoreOpen.value = false
   emit('logout')
+}
+const handleMobileMoreOutside = (event: PointerEvent) => {
+  if (!mobileMoreOpen.value) return
+  if (mobileMoreWrap.value?.contains(event.target as Node)) return
+  mobileMoreOpen.value = false
+}
+const handleMobileMoreKeydown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape') mobileMoreOpen.value = false
+}
+
+watch(() => route.fullPath, () => {
+  mobileMoreOpen.value = false
+})
+
+if (import.meta.client) {
+  let notificationTimer: ReturnType<typeof setInterval> | undefined
+  const refreshWhenVisible = () => {
+    if (document.visibilityState === 'visible') void refreshNotificationUnread()
+  }
+
+  onMounted(() => {
+    void refreshNotificationUnread()
+    notificationTimer = setInterval(refreshWhenVisible, 60_000)
+    document.addEventListener('visibilitychange', refreshWhenVisible)
+    window.addEventListener('focus', refreshWhenVisible)
+    document.addEventListener('pointerdown', handleMobileMoreOutside)
+    window.addEventListener('keydown', handleMobileMoreKeydown)
+  })
+  onBeforeUnmount(() => {
+    if (notificationTimer) clearInterval(notificationTimer)
+    document.removeEventListener('visibilitychange', refreshWhenVisible)
+    window.removeEventListener('focus', refreshWhenVisible)
+    document.removeEventListener('pointerdown', handleMobileMoreOutside)
+    window.removeEventListener('keydown', handleMobileMoreKeydown)
+  })
+  watch([isLoggedIn, accessToken], () => {
+    void refreshNotificationUnread()
+  })
 }
 </script>
 
@@ -68,18 +121,32 @@ const requestLogout = () => {
 
       <nav class="side-menu-content">
         <SideMenuItem
-          v-for="item in sideMenuItems"
+          v-for="item in desktopMenuItems"
           :key="item.to || item.label"
           :item="item"
         />
       </nav>
+
+      <NuxtLink
+        to="/activities/new"
+        class="side-menu-publish"
+        :class="{ active: route.path === '/activities/new' }"
+        aria-label="发动态"
+      >
+        <SquarePen :size="18" />
+        <span>发动态</span>
+      </NuxtLink>
 
       <div
         class="side-menu-user"
         :title="isLoggedIn ? `${userDisplayName} (@${userAccount})` : '未登录'"
         aria-label="当前用户"
       >
-        <div class="side-menu-user-profile">
+        <NuxtLink
+          :to="mobileProfilePath"
+          class="side-menu-user-profile"
+          :aria-label="isLoggedIn ? `查看${userDisplayName}的公开空间` : '登录账户'"
+        >
           <img
             :src="userAvatar"
             :alt="isLoggedIn ? `${userDisplayName}的头像` : '默认头像'"
@@ -92,7 +159,7 @@ const requestLogout = () => {
               class="side-menu-user-account"
             >@{{ userAccount }}</span>
           </div>
-        </div>
+        </NuxtLink>
 
         <div
           v-if="isLoggedIn"
@@ -145,16 +212,65 @@ const requestLogout = () => {
       </NuxtLink>
 
       <div class="mobile-header-actions">
-        <button
+        <NuxtLink
           v-if="isLoggedIn"
-          type="button"
-          class="mobile-logout"
-          aria-label="退出登录"
-          title="退出登录"
-          @click="requestLogout"
+          to="/notifications"
+          class="mobile-notification"
+          :aria-label="unread.total > 0 ? `公告，${unread.total} 条未读` : '公告'"
+          title="公告"
         >
-          <LogOut :size="19" />
-        </button>
+          <Bell :size="19" />
+          <span
+            v-if="unread.total > 0"
+            class="mobile-notification-badge"
+          >{{ unreadBadge }}</span>
+        </NuxtLink>
+        <div
+          v-if="isLoggedIn"
+          ref="mobileMoreWrap"
+          class="mobile-more-wrap"
+        >
+          <button
+            type="button"
+            class="mobile-more"
+            :class="{ active: mobileMoreOpen }"
+            aria-label="更多"
+            title="更多"
+            :aria-expanded="mobileMoreOpen"
+            aria-haspopup="menu"
+            @click="mobileMoreOpen = !mobileMoreOpen"
+          >
+            <MoreHorizontal :size="21" />
+          </button>
+
+          <Transition name="mobile-more">
+            <div
+              v-if="mobileMoreOpen"
+              class="mobile-more-menu"
+              role="menu"
+              aria-label="账户菜单"
+            >
+              <NuxtLink
+                to="/settings"
+                class="mobile-more-item"
+                role="menuitem"
+                @click="mobileMoreOpen = false"
+              >
+                <Settings :size="17" />
+                设置
+              </NuxtLink>
+              <button
+                type="button"
+                class="mobile-more-item mobile-more-logout"
+                role="menuitem"
+                @click="requestLogout"
+              >
+                <LogOut :size="17" />
+                登出
+              </button>
+            </div>
+          </Transition>
+        </div>
         <NuxtLink
           v-else
           to="/taffy"
@@ -182,6 +298,10 @@ const requestLogout = () => {
           :name="item.icon"
         />
         <span>{{ item.label }}</span>
+        <span
+          v-if="(item.badge ?? 0) > 0"
+          class="mobile-nav-badge"
+        >{{ item.badge }}</span>
       </NuxtLink>
     </nav>
   </div>
@@ -239,6 +359,34 @@ const requestLogout = () => {
   overflow-y: auto;
 }
 
+.side-menu-publish {
+  display: flex;
+  min-height: 44px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0 1rem;
+  margin: 0.25rem 0.8rem 0.75rem;
+  color: #0f172a;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-decoration: none;
+  background: #e2e8f0;
+  border: 1px solid rgb(203 213 225 / 72%);
+  border-radius: 11px;
+  box-shadow: 0 8px 22px rgb(0 0 0 / 16%);
+  transition:
+    filter 0.18s ease,
+    transform 0.18s ease;
+}
+
+.side-menu-publish:hover,
+.side-menu-publish.active {
+  background: #f1f5f9;
+  transform: translateY(-1px);
+}
+
 .side-menu-user {
   display: flex;
   flex: 0 0 auto;
@@ -255,6 +403,9 @@ const requestLogout = () => {
   min-width: 0;
   align-items: center;
   gap: 0.65rem;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 10px;
 }
 
 .side-menu-user-avatar {
@@ -449,18 +600,123 @@ const requestLogout = () => {
     align-items: center;
   }
 
-  .mobile-logout {
+  .mobile-notification {
+    display: inline-flex;
+    position: relative;
+    width: 38px;
+    height: 38px;
+    align-items: center;
+    justify-content: center;
+    margin-right: 0.35rem;
+    color: #bfdbfe;
+    text-decoration: none;
+    background: rgb(59 130 246 / 10%);
+    border: 1px solid rgb(96 165 250 / 22%);
+    border-radius: 10px;
+  }
+
+  .mobile-notification-badge {
+    display: grid;
+    position: absolute;
+    top: -5px;
+    right: -6px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 0.25rem;
+    color: #fff;
+    font-size: 0.62rem;
+    font-weight: 750;
+    line-height: 1;
+    place-items: center;
+    background: #2563eb;
+    border: 2px solid #070b18;
+    border-radius: 999px;
+  }
+
+  .mobile-more-wrap {
+    position: relative;
+  }
+
+  .mobile-more {
     display: inline-flex;
     width: 38px;
     height: 38px;
     align-items: center;
     justify-content: center;
     padding: 0;
-    color: #fca5a5;
+    color: #cbd5e1;
     cursor: pointer;
-    background: rgb(239 68 68 / 8%);
-    border: 1px solid rgb(248 113 113 / 22%);
+    background: rgb(148 163 184 / 8%);
+    border: 1px solid rgb(148 163 184 / 18%);
     border-radius: 10px;
+  }
+
+  .mobile-more:hover,
+  .mobile-more.active {
+    color: #eff6ff;
+    background: rgb(59 130 246 / 16%);
+    border-color: rgb(96 165 250 / 36%);
+  }
+
+  .mobile-more-menu {
+    display: grid;
+    position: absolute;
+    top: calc(100% + 0.55rem);
+    right: 0;
+    z-index: 70;
+    width: 156px;
+    gap: 0.2rem;
+    padding: 0.35rem;
+    background: #0b1220;
+    border: 1px solid rgb(148 163 184 / 18%);
+    border-radius: 11px;
+    box-shadow: 0 16px 40px rgb(0 0 0 / 42%);
+  }
+
+  .mobile-more-item {
+    display: flex;
+    width: 100%;
+    min-height: 40px;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0 0.7rem;
+    color: #cbd5e1;
+    font: inherit;
+    font-size: 0.8rem;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+  }
+
+  .mobile-more-item:hover {
+    color: #eff6ff;
+    background: rgb(59 130 246 / 14%);
+  }
+
+  .mobile-more-logout {
+    color: #fca5a5;
+  }
+
+  .mobile-more-logout:hover {
+    color: #fecaca;
+    background: rgb(239 68 68 / 12%);
+  }
+
+  .mobile-more-enter-active,
+  .mobile-more-leave-active {
+    transition:
+      opacity 0.16s ease,
+      transform 0.16s ease;
+    transform-origin: top right;
+  }
+
+  .mobile-more-enter-from,
+  .mobile-more-leave-to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
   }
 
   .mobile-login {
@@ -498,6 +754,7 @@ const requestLogout = () => {
 
   .mobile-nav-item {
     display: flex;
+    position: relative;
     min-width: 0;
     align-items: center;
     flex-direction: column;
@@ -528,6 +785,23 @@ const requestLogout = () => {
   .mobile-nav-item.active {
     color: #93c5fd;
     background: rgb(59 130 246 / 14%);
+  }
+
+  .mobile-nav-badge {
+    position: absolute;
+    top: 1px;
+    right: calc(50% - 24px);
+    min-width: 16px;
+    height: 16px;
+    padding: 0 0.2rem;
+    color: #fff;
+    font-size: 0.56rem;
+    font-weight: 750;
+    line-height: 16px;
+    text-align: center;
+    background: #2563eb;
+    border: 1px solid #070b18;
+    border-radius: 999px;
   }
 }
 </style>

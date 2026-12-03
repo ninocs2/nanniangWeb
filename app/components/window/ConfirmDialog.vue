@@ -9,20 +9,25 @@ const props = withDefaults(defineProps<{
   message?: string
   confirmText?: string
   cancelText?: string
+  alternativeText?: string
   danger?: boolean
+  alternativeDanger?: boolean
 }>(), {
   show: false,
   title: '请确认操作',
   message: '',
   confirmText: '确认',
   cancelText: '取消',
-  danger: false
+  alternativeText: '',
+  danger: false,
+  alternativeDanger: false
 })
 
 const emit = defineEmits<{
   'update:show': [value: boolean]
   'confirm': []
   'cancel': []
+  'alternative': []
 }>()
 
 const cancelButton = ref<HTMLButtonElement | null>(null)
@@ -39,6 +44,11 @@ const handleCancel = () => {
 
 const handleConfirm = () => {
   emit('confirm')
+  close()
+}
+
+const handleAlternative = () => {
+  emit('alternative')
   close()
 }
 
@@ -108,7 +118,10 @@ onBeforeUnmount(unlockPage)
             {{ message }}
           </p>
 
-          <div class="confirm-actions">
+          <div
+            class="confirm-actions"
+            :class="{ 'confirm-actions--with-alternative': alternativeText }"
+          >
             <button
               ref="cancelButton"
               type="button"
@@ -116,6 +129,15 @@ onBeforeUnmount(unlockPage)
               @click="handleCancel"
             >
               {{ cancelText }}
+            </button>
+            <button
+              v-if="alternativeText"
+              type="button"
+              class="confirm-button confirm-button--alternative"
+              :class="{ 'confirm-button--danger': alternativeDanger }"
+              @click="handleAlternative"
+            >
+              {{ alternativeText }}
             </button>
             <button
               type="button"
@@ -218,6 +240,21 @@ onBeforeUnmount(unlockPage)
   margin-top: 1.5rem;
 }
 
+.confirm-actions--with-alternative .confirm-button--primary {
+  grid-row: 1;
+  grid-column: 1 / -1;
+}
+
+.confirm-actions--with-alternative .confirm-button--cancel {
+  grid-row: 2;
+  grid-column: 1;
+}
+
+.confirm-actions--with-alternative .confirm-button--alternative {
+  grid-row: 2;
+  grid-column: 2;
+}
+
 .confirm-button {
   min-height: 42px;
   padding: 0.65rem 1rem;
@@ -246,6 +283,12 @@ onBeforeUnmount(unlockPage)
 .confirm-button--danger {
   background: #e11d48;
   border-color: #e11d48;
+}
+
+.confirm-button--alternative {
+  color: #fca5a5;
+  background: rgb(239 68 68 / 10%);
+  border-color: rgb(248 113 113 / 18%);
 }
 
 .confirm-button:focus-visible,

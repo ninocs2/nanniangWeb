@@ -2,6 +2,7 @@ export interface SideMenuItem {
   label: string
   icon?: string
   to?: string
+  badge?: number
   children?: SideMenuItem[]
 }
 
@@ -25,5 +26,15 @@ export const sideMenuItems: SideMenuItem[] = [
     label: '聚集地-地区分布',
     icon: 'i-lucide-map',
     to: '/map'
+  },
+  {
+    label: '发动态',
+    icon: 'i-lucide-square-pen',
+    to: '/activities/new'
+  },
+  {
+    label: '公告',
+    icon: 'i-lucide-bell',
+    to: '/notifications'
   }
 ]

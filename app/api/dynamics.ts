@@ -1,0 +1,438 @@
+import type { ApiResponse } from './types'
+
+export interface DynamicLocation {
+  latitude: number
+  longitude: number
+  address: string
+  province: string
+  city: string
+  district: string
+  adcode: string
+}
+
+export interface CreateDynamicRequest {
+  content: string
+  latitude: number | null
+  longitude: number | null
+  address: string | null
+  province: string | null
+  city: string | null
+  district: string | null
+  adcode: string | null
+  media: DynamicMediaRequest[]
+}
+
+export interface DynamicMediaRequest {
+  mediaType: 'IMAGE' | 'VIDEO'
+  objectKey: string
+  mimeType: string
+  sizeBytes: number
+}
+
+export interface DynamicMedia {
+  id: number
+  mediaType: 'IMAGE' | 'VIDEO'
+  url: string
+  mimeType: string | null
+  sizeBytes: number
+}
+
+export interface DynamicItem {
+  id: number
+  userAccount: string
+  userName: string
+  userAvatarUrl: string | null
+  content: string
+  repostComment: string | null
+  latitude: number | null
+  longitude: number | null
+  address: string | null
+  province: string | null
+  city: string | null
+  district: string | null
+  adcode: string | null
+  createdAt: string
+  media: DynamicMedia[]
+}
+
+export interface UploadedDynamicMedia {
+  objectKey: string
+  url: string
+  mediaType: 'IMAGE' | 'VIDEO'
+  mimeType: string
+  sizeBytes: number
+}
+
+export interface DynamicComment {
+  id: number
+  userAccount: string
+  userName: string
+  avatarUrl: string | null
+  content: string
+  parentId: number | null
+  replyToUserId: number | null
+  replyToUserName: string | null
+  createdAt: string
+  replies: DynamicComment[]
+}
+
+export interface DynamicCommentPreview {
+  id: number
+  userAccount: string
+  userName: string
+  userAvatarUrl: string | null
+  content: string
+  createdAt: string
+}
+
+export interface DynamicCommentSummary {
+  dynamicId: number
+  commentCount: number
+  comments: DynamicCommentPreview[]
+}
+
+export interface DynamicInteractionState {
+  followingAuthor: boolean
+  followerCount: number
+  likeCount: number
+  liked: boolean
+  favoriteCount: number
+  favorited: boolean
+  repostCount: number
+  reposted: boolean
+  repostComment: string | null
+}
+
+export type DynamicInteractionAction = 'follow' | 'like' | 'favorite'
+
+export function dynamicVideoThumbnailUrl(mediaId: string | number): string {
+  return `/api/dynamics/media/${encodeURIComponent(String(mediaId))}/thumbnail`
+}
+
+export function createDynamic(
+  request: typeof $fetch,
+  accessToken: string,
+  body: CreateDynamicRequest
+): Promise<ApiResponse<DynamicItem>> {
+  return request<ApiResponse<DynamicItem>>('/api/dynamics', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`
+    },
+    body,
+    retry: 0,
+    timeout: 15000
+  })
+}
+
+export function fetchPublicDynamics(
+  request: typeof $fetch,
+  account: string,
+  limit = 50,
+  signal?: AbortSignal
+): Promise<ApiResponse<DynamicItem[]>> {
+  return request<ApiResponse<DynamicItem[]>>(
+    `/api/dynamics/public/${encodeURIComponent(account)}`,
+    {
+      query: { limit },
+      signal,
+      retry: 0,
+      timeout: 10000
+    }
+  )
+}
+
+export function fetchPublicUserLikes(
+  request: typeof $fetch,
+  account: string,
+  limit = 50,
+  accessToken?: string,
+  signal?: AbortSignal
+): Promise<ApiResponse<DynamicItem[]>> {
+  return fetchPublicInteractionDynamics(
+    request, account, 'likes', limit, accessToken, signal
+  )
+}
+
+export function fetchPublicUserFavorites(
+  request: typeof $fetch,
+  account: string,
+  limit = 50,
+  accessToken?: string,
+  signal?: AbortSignal
+): Promise<ApiResponse<DynamicItem[]>> {
+  return fetchPublicInteractionDynamics(
+    request, account, 'favorites', limit, accessToken, signal
+  )
+}
+
+export function fetchPublicUserReposts(
+  request: typeof $fetch,
+  account: string,
+  limit = 50,
+  signal?: AbortSignal
+): Promise<ApiResponse<DynamicItem[]>> {
+  return request<ApiResponse<DynamicItem[]>>(
+    `/api/dynamics/public/${encodeURIComponent(account)}/reposts`,
+    {
+      query: { limit },
+      signal,
+      retry: 0,
+      timeout: 10000
+    }
+  )
+}
+
+function fetchPublicInteractionDynamics(
+  request: typeof $fetch,
+  account: string,
+  type: 'likes' | 'favorites',
+  limit: number,
+  accessToken?: string,
+  signal?: AbortSignal
+): Promise<ApiResponse<DynamicItem[]>> {
+  return request<ApiResponse<DynamicItem[]>>(
+    `/api/dynamics/public/${encodeURIComponent(account)}/${type}`,
+    {
+      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
+      query: { limit },
+      signal,
+      retry: 0,
+      timeout: 10000
+    }
+  )
+}
+
+export function fetchPublicDynamicsFeed(
+  request: typeof $fetch,
+  limit = 60,
+  signal?: AbortSignal
+): Promise<ApiResponse<DynamicItem[]>> {
+  return request<ApiResponse<DynamicItem[]>>('/api/dynamics/public', {
+    query: { limit },
+    signal,
+    retry: 0,
+    timeout: 10000
+  })
+}
+
+export function fetchDynamicCommentSummaries(
+  request: typeof $fetch,
+  dynamicIds: Array<string | number>,
+  signal?: AbortSignal
+): Promise<ApiResponse<DynamicCommentSummary[]>> {
+  return request<ApiResponse<DynamicCommentSummary[]>>('/api/dynamics/comments/summaries', {
+    query: {
+      ids: dynamicIds.join(',')
+    },
+    signal,
+    retry: 0,
+    timeout: 10000
+  })
+}
+
+export function fetchDynamicDetail(
+  request: typeof $fetch,
+  id: string | number,
+  signal?: AbortSignal
+): Promise<ApiResponse<DynamicItem>> {
+  return request<ApiResponse<DynamicItem>>(
+    `/api/dynamics/${encodeURIComponent(String(id))}`,
+    {
+      signal,
+      retry: 0,
+      timeout: 10000
+    }
+  )
+}
+
+export function fetchDynamicInteractions(
+  request: typeof $fetch,
+  dynamicId: string | number,
+  accessToken?: string,
+  signal?: AbortSignal
+): Promise<ApiResponse<DynamicInteractionState>> {
+  return request<ApiResponse<DynamicInteractionState>>(
+    `/api/dynamics/${encodeURIComponent(String(dynamicId))}/interactions`,
+    {
+      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
+      signal,
+      retry: 0,
+      timeout: 10000
+    }
+  )
+}
+
+export function toggleDynamicInteraction(
+  request: typeof $fetch,
+  accessToken: string,
+  dynamicId: string | number,
+  action: DynamicInteractionAction
+): Promise<ApiResponse<DynamicInteractionState>> {
+  return request<ApiResponse<DynamicInteractionState>>(
+    `/api/dynamics/${encodeURIComponent(String(dynamicId))}/interactions/${action}`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`
+      },
+      retry: 0,
+      timeout: 10000
+    }
+  )
+}
+
+export function setDynamicRepost(
+  request: typeof $fetch,
+  accessToken: string,
+  dynamicId: string | number,
+  content: string
+): Promise<ApiResponse<DynamicInteractionState>> {
+  return request<ApiResponse<DynamicInteractionState>>(
+    `/api/dynamics/${encodeURIComponent(String(dynamicId))}/interactions/repost`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`
+      },
+      body: { content },
+      retry: 0,
+      timeout: 10000
+    }
+  )
+}
+
+export function removeDynamicRepost(
+  request: typeof $fetch,
+  accessToken: string,
+  dynamicId: string | number
+): Promise<ApiResponse<DynamicInteractionState>> {
+  return request<ApiResponse<DynamicInteractionState>>(
+    `/api/dynamics/${encodeURIComponent(String(dynamicId))}/interactions/repost`,
+    {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${accessToken}`
+      },
+      retry: 0,
+      timeout: 10000
+    }
+  )
+}
+
+export function uploadDynamicImage(
+  request: typeof $fetch,
+  accessToken: string,
+  file: File,
+  onProgress?: UploadProgressHandler
+): Promise<ApiResponse<UploadedDynamicMedia>> {
+  return uploadDynamicMedia(request, accessToken, file, 'image', onProgress)
+}
+
+export function uploadDynamicVideo(
+  request: typeof $fetch,
+  accessToken: string,
+  file: File,
+  onProgress?: UploadProgressHandler
+): Promise<ApiResponse<UploadedDynamicMedia>> {
+  return uploadDynamicMedia(request, accessToken, file, 'video', onProgress)
+}
+
+export type UploadProgressHandler = (progress: number) => void
+
+function uploadDynamicMedia(
+  request: typeof $fetch,
+  accessToken: string,
+  file: File,
+  type: 'image' | 'video',
+  onProgress?: UploadProgressHandler
+): Promise<ApiResponse<UploadedDynamicMedia>> {
+  if (import.meta.client) {
+    return uploadDynamicMediaWithProgress(accessToken, file, type, onProgress)
+  }
+  const form = new FormData()
+  form.append('file', file)
+  return request<ApiResponse<UploadedDynamicMedia>>(`/api/uploads/dynamic/${type}`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`
+    },
+    body: form,
+    retry: 0,
+    timeout: 210000
+  })
+}
+
+function uploadDynamicMediaWithProgress(
+  accessToken: string,
+  file: File,
+  type: 'image' | 'video',
+  onProgress?: UploadProgressHandler
+): Promise<ApiResponse<UploadedDynamicMedia>> {
+  return new Promise((resolve, reject) => {
+    const form = new FormData()
+    form.append('file', file)
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', `/api/uploads/dynamic/${type}`)
+    xhr.timeout = 210000
+    xhr.setRequestHeader('Authorization', `Bearer ${accessToken}`)
+    xhr.upload.addEventListener('progress', (event) => {
+      if (!event.lengthComputable) return
+      onProgress?.(Math.min(90, Math.round((event.loaded / event.total) * 100)))
+    })
+    xhr.addEventListener('load', () => {
+      let payload: ApiResponse<UploadedDynamicMedia>
+      try {
+        payload = JSON.parse(xhr.responseText) as ApiResponse<UploadedDynamicMedia>
+      } catch {
+        reject(new Error('媒体上传响应格式不正确'))
+        return
+      }
+      if (xhr.status < 200 || xhr.status >= 300) {
+        reject(new Error(payload.message || payload.msg || `媒体上传失败 (${xhr.status})`))
+        return
+      }
+      onProgress?.(100)
+      resolve(payload)
+    })
+    xhr.addEventListener('error', () => reject(new Error('媒体上传网络异常')))
+    xhr.addEventListener('timeout', () => reject(new Error('媒体上传超时')))
+    xhr.send(form)
+  })
+}
+
+export function fetchDynamicComments(
+  request: typeof $fetch,
+  dynamicId: string | number,
+  signal?: AbortSignal
+): Promise<ApiResponse<DynamicComment[]>> {
+  return request<ApiResponse<DynamicComment[]>>(
+    `/api/dynamics/${encodeURIComponent(String(dynamicId))}/comments`,
+    {
+      signal,
+      retry: 0,
+      timeout: 10000
+    }
+  )
+}
+
+export function createDynamicComment(
+  request: typeof $fetch,
+  accessToken: string,
+  dynamicId: string | number,
+  content: string,
+  parentId: number | null = null
+): Promise<ApiResponse<{ id: string }>> {
+  return request<ApiResponse<{ id: string }>>(
+    `/api/dynamics/${encodeURIComponent(String(dynamicId))}/comments`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`
+      },
+      body: { content, parentId },
+      retry: 0,
+      timeout: 10000
+    }
+  )
+}

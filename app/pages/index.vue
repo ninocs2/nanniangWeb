@@ -1,362 +1,1043 @@
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
-import { useSystemConfig } from '~/api/system'
-import { submitVoteRequest, useVoteStatistics } from '~/api/vote'
+import {
+  LayoutGrid,
+  MapPin,
+  MessageCircle,
+  Rows3,
+  SquarePen
+} from 'lucide-vue-next'
+import {
+  dynamicVideoThumbnailUrl,
+  fetchDynamicCommentSummaries,
+  fetchPublicDynamicsFeed,
+  type DynamicCommentSummary,
+  type DynamicItem
+} from '@/api/dynamics'
+import { useSystemConfig } from '@/api/system'
 
 definePageMeta({
-  title: '社区-首页'
+  title: '社区-用户动态'
 })
 
-const { $alert, $api } = useNuxtApp()
+type ViewMode = 'grid' | 'list'
 
-// 两个请求并行执行，水合时复用 Nuxt payload。
-const [
-  { data: systemConfig, status: configStatus, refresh: refreshConfig },
-  { data: stats, status: statsStatus, error: statsError, refresh: refreshStats }
-] = await Promise.all([useSystemConfig(), useVoteStatistics()])
-const statsFailure = computed(() => {
-  if (statsError.value) return '统计加载失败，请稍后重试'
-  if (stats.value && !['0', '200'].includes(String(stats.value.code))) {
-    return stats.value.message || stats.value.msg || '统计加载失败'
+const { $api } = useNuxtApp()
+const { data: systemConfig } = await useSystemConfig()
+const viewModeCookie = useCookie<ViewMode>('dynamics-view', {
+  default: () => 'grid',
+  sameSite: 'lax',
+  maxAge: 60 * 60 * 24 * 365
+})
+const viewMode = computed<ViewMode>({
+  get: () => viewModeCookie.value === 'list' ? 'list' : 'grid',
+  set: (value) => {
+    viewModeCookie.value = value
   }
-  if (statsStatus.value === 'success' && !stats.value?.data) return '统计接口未返回数据'
+})
+const {
+  data: feedResponse,
+  status,
+  error,
+  refresh
+} = await useAsyncData('public-dynamics-feed', () => (
+  fetchPublicDynamicsFeed($api, 60)
+), {
+  server: true,
+  lazy: false
+})
+
+const dynamics = computed<DynamicItem[]>(() => (
+  Array.isArray(feedResponse.value?.data) ? feedResponse.value.data : []
+))
+const defaultAvatar = computed(() => systemConfig.value?.defaultAvatarUrl || '/emoji_u1f365.svg')
+const feedError = computed(() => {
+  if (error.value) return '动态加载失败，请稍后重试'
+  if (feedResponse.value && !['0', '200'].includes(String(feedResponse.value.code))) {
+    return feedResponse.value.message || feedResponse.value.msg || '动态加载失败'
+  }
   return ''
 })
-
-// 投票状态
-const loading = ref(false)
-const userVote = computed(() => statsFailure.value ? null : stats.value?.data?.userVote)
-const voted = computed(() => !!userVote.value)
-const showOpinionInput = ref(false)
-const isConfirming = ref(false)
-const currentVoteType = ref<number | null>(null)
-const opinion = ref('')
-const turnstileToken = ref('')
-
-const handleVoteClick = (voteType: number) => {
-  if (voted.value) {
-    $alert.warning('您已经投过票了')
-    return
+const dynamicIds = computed(() => dynamics.value.map(item => item.id))
+const { data: commentSummariesData } = await useAsyncData(
+  'public-dynamic-comment-summaries',
+  async () => {
+    if (!dynamicIds.value.length) return []
+    const response = await fetchDynamicCommentSummaries($api, dynamicIds.value)
+    return Array.isArray(response.data) ? response.data : []
+  },
+  {
+    server: true,
+    lazy: false
   }
-  currentVoteType.value = voteType
-  opinion.value = ''
-  turnstileToken.value = ''
-  showOpinionInput.value = true
+)
+const commentSummaryMap = computed(() => new Map<number, DynamicCommentSummary>(
+  (commentSummariesData.value ?? []).map(summary => [summary.dynamicId, summary])
+))
+const commentSummaryFor = (dynamicId: number) => commentSummaryMap.value.get(dynamicId)
+
+const formatTime = (value: string) => {
+  const normalized = /(?:Z|[+-]\d{2}:\d{2})$/i.test(value) ? value : `${value}Z`
+  const date = new Date(normalized)
+  if (!Number.isFinite(date.getTime())) return '时间未知'
+  return new Intl.DateTimeFormat('zh-CN', {
+    month: 'long',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Shanghai'
+  }).format(date)
 }
 
-const cancelVote = () => {
-  showOpinionInput.value = false
-  currentVoteType.value = null
-  turnstileToken.value = ''
+const locationText = (item: DynamicItem) => (
+  item.address
+  || [item.province, item.city, item.district].filter(Boolean).join(' ')
+)
+
+const setViewMode = (mode: ViewMode) => {
+  viewMode.value = mode
 }
 
-const startConfirm = () => {
-  if (!turnstileToken.value) {
-    $alert.warning('请先完成安全验证')
-    return
-  }
-  isConfirming.value = true
-}
-
-const cancelConfirm = () => {
-  isConfirming.value = false
-}
-
-const submitVote = async () => {
-  if (loading.value || currentVoteType.value === null) return
-  if (!turnstileToken.value) {
-    $alert.error('验证令牌已过期，请重试')
-    isConfirming.value = false
-    return
-  }
-
-  loading.value = true
-  try {
-    const res = await submitVoteRequest($api, currentVoteType.value, opinion.value, turnstileToken.value)
-    
-    if (['0', '200'].includes(String(res.code))) {
-      $alert.success('投票成功')
-      showOpinionInput.value = false
-      isConfirming.value = false
-      if (res.data) {
-        stats.value = res
-      }
-    } else {
-      isConfirming.value = false
-      // 失败后重置验证由 NuxtTurnstile 自动或手动处理
-      turnstileToken.value = ''
-    }
-  } catch {
-    // 全局 $api 已统一展示接口错误。
-    isConfirming.value = false
-  } finally {
-    loading.value = false
-  }
-}
+useSeoMeta({
+  description: '浏览男娘社区用户发布的公开动态，查看文字、位置和发布时间。'
+})
 </script>
 
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
-  <div class="relative min-h-screen">
-    <!-- First Screen (Background + Hero) -->
-    <div class="relative min-h-screen overflow-hidden">
-      <!-- Background Image -->
-      <div 
-        class="absolute inset-0 bg-cover bg-center bg-no-repeat bg-image-animate" 
-        style="background-image: url('https://s3.mcgo.api.ernai.net/pictures/web/contexts/bluearchive/125245434_p0.webp')"
+  <main class="dynamics-home">
+    <div class="dynamics-layout">
+      <header class="dynamics-header">
+        <div>
+          <p>COMMUNITY MOMENTS</p>
+          <h1>用户动态</h1>
+          <span>看看社区里的大家正在分享什么。</span>
+        </div>
+
+        <div class="dynamics-toolbar">
+          <div
+            class="view-switch"
+            role="group"
+            aria-label="动态展示方式"
+          >
+            <button
+              type="button"
+              :class="{ active: viewMode === 'grid' }"
+              :aria-pressed="viewMode === 'grid'"
+              title="网格展示"
+              @click="setViewMode('grid')"
+            >
+              <LayoutGrid :size="17" />
+              <span>网格</span>
+            </button>
+            <button
+              type="button"
+              :class="{ active: viewMode === 'list' }"
+              :aria-pressed="viewMode === 'list'"
+              title="列表展示"
+              @click="setViewMode('list')"
+            >
+              <Rows3 :size="17" />
+              <span>列表</span>
+            </button>
+          </div>
+
+          <NuxtLink
+            to="/activities/new"
+            class="publish-link"
+          >
+            <SquarePen :size="16" />
+            发动态
+          </NuxtLink>
+        </div>
+      </header>
+
+      <div
+        v-if="status === 'pending' && !dynamics.length"
+        class="feed-loading"
+        role="status"
       >
-        <!-- Black Mask -->
-        <div class="absolute inset-0 bg-black/25"></div>
+        <span class="feed-spinner" />
+        <span class="feed-sr-only">正在加载用户动态…</span>
       </div>
 
-      <HomeBanner :image-urls="systemConfig?.homeBannerUrls ?? []" />
-
-      <!-- Hero Content -->
-      <UPageHero
-        title="男娘网 Web项目"
-        align="center"
-        :links="[{
-          label: voted ? '查看投票详情' : '立即参与投票',
-          to: '#vote',
-          icon: voted ? 'i-lucide-check-circle' : 'i-lucide-arrow-down',
-          size: 'xl'
-        }]"
-        class="min-h-screen flex items-center relative z-10"
+      <div
+        v-else-if="feedError"
+        class="feed-empty"
+        role="alert"
       >
-        <template #description>
-          <div class="mt-6 px-6 py-4 bg-black/20 backdrop-blur-md rounded-2xl border border-white/10 max-w-3xl mx-auto">
-            <p class="text-xl md:text-2xl font-semibold text-white drop-shadow-md leading-relaxed">
-              拿这个域名来创立一个男娘网，覆盖有地图可以看男娘地区分布等，有投票人数多就开始做这个项目
+        <p>{{ feedError }}</p>
+        <button
+          type="button"
+          @click="refresh()"
+        >
+          重新加载
+        </button>
+      </div>
+
+      <div
+        v-else-if="!dynamics.length"
+        class="feed-empty"
+      >
+        <p>暂时还没有用户动态</p>
+        <NuxtLink to="/activities/new">
+          发布第一条动态
+        </NuxtLink>
+      </div>
+
+      <Transition
+        v-else
+        name="feed-switch"
+        mode="out-in"
+      >
+        <section
+          v-if="viewMode === 'grid'"
+          key="grid"
+          class="dynamic-grid"
+          aria-label="用户动态网格"
+        >
+          <NuxtLink
+            v-for="item in dynamics"
+            :key="item.id"
+            :to="`/dynamics/${item.id}`"
+            class="dynamic-card"
+          >
+            <header>
+              <div class="dynamic-author">
+                <img
+                  :src="item.userAvatarUrl || defaultAvatar"
+                  :alt="`${item.userName || item.userAccount}的头像`"
+                >
+                <span>
+                  <strong>{{ item.userName || item.userAccount }}</strong>
+                  <small>@{{ item.userAccount }}</small>
+                </span>
+              </div>
+              <time :datetime="item.createdAt">{{ formatTime(item.createdAt) }}</time>
+            </header>
+            <p class="dynamic-content dynamic-content-link">
+              {{ item.content }}
             </p>
-          </div>
-        </template>
-      </UPageHero>
-    </div>
-
-    <!-- Voting Section -->
-    <UPageSection
-      id="vote"
-      title="项目意向投票"
-      description="您的每一票都决定了这个项目是否启动"
-      align="center"
-      class="py-24 bg-gray-50 dark:bg-gray-900"
-    >
-      <div class="w-full max-w-md mx-auto space-y-6">
-        <UCard class="overflow-hidden w-full">
-          <template #header>
-            <div class="h-8 flex items-center justify-center overflow-hidden">
-              <Transition name="title-fade" mode="out-in">
-                <h3 :key="voted ? 'v' : (isConfirming ? 'c' : (showOpinionInput ? 'o' : 'q'))" class="text-xl font-bold text-center w-full">
-                  {{ voted ? '您的投票记录' : (isConfirming ? '操作确认' : (showOpinionInput ? '填写意见' : '你支持这个项目吗？')) }}
-                </h3>
-              </Transition>
+            <div
+              v-if="item.media?.length"
+              class="dynamic-card-media"
+              :class="{
+                'media-single': item.media.length === 1,
+                'media-double': item.media.length === 2
+              }"
+            >
+              <template
+                v-for="media in item.media.slice(0, 3)"
+                :key="media.id || media.url"
+              >
+                <img
+                  v-if="media.mediaType === 'VIDEO'"
+                  :src="dynamicVideoThumbnailUrl(media.id)"
+                  alt="动态视频缩略图"
+                  loading="lazy"
+                >
+                <img
+                  v-else
+                  :src="media.url"
+                  alt="动态图片"
+                  loading="lazy"
+                >
+              </template>
+              <span v-if="item.media.length > 3">+{{ item.media.length - 3 }}</span>
             </div>
-          </template>
-          
-          <div class="relative min-h-[220px] w-full flex items-center justify-center px-2">
-            <Transition name="content-fade" mode="out-in">
-              <!-- 已投票展示 -->
-              <div v-if="userVote" key="voted" class="space-y-6 w-full">
-                <div class="flex items-center justify-center gap-3 py-4">
-                  <UBadge 
-                    :color="userVote.voteType === 1 ? 'primary' : 'error'"
-                    variant="subtle" 
-                    size="lg"
-                    class="px-4 py-2 text-lg"
+            <footer v-if="locationText(item)">
+              <span>
+                <MapPin :size="14" />
+                {{ locationText(item) }}
+              </span>
+            </footer>
+          </NuxtLink>
+        </section>
+
+        <section
+          v-else
+          key="list"
+          class="dynamic-list"
+          aria-label="用户动态列表"
+        >
+          <NuxtLink
+            v-for="item in dynamics"
+            :key="item.id"
+            :to="`/dynamics/${item.id}`"
+            class="dynamic-row"
+          >
+            <span class="row-avatar">
+              <img
+                :src="item.userAvatarUrl || defaultAvatar"
+                :alt="`${item.userName || item.userAccount}的头像`"
+              >
+            </span>
+            <div class="row-body">
+              <header>
+                <span class="row-author">
+                  <strong>{{ item.userName || item.userAccount }}</strong>
+                  <span>@{{ item.userAccount }}</span>
+                </span>
+                <time :datetime="item.createdAt">{{ formatTime(item.createdAt) }}</time>
+              </header>
+              <p class="row-content">
+                {{ item.content }}
+              </p>
+              <div
+                v-if="item.media?.length"
+                class="row-media"
+                :class="{
+                  'row-media--single': item.media.length === 1,
+                  'row-media--pair': item.media.length === 2
+                }"
+              >
+                <template
+                  v-for="media in item.media.slice(0, 4)"
+                  :key="media.id || media.url"
+                >
+                  <img
+                    v-if="media.mediaType === 'VIDEO'"
+                    :src="dynamicVideoThumbnailUrl(media.id)"
+                    alt="动态视频缩略图"
+                    loading="lazy"
                   >
-                    <UIcon :name="userVote.voteType === 1 ? 'i-lucide-thumbs-up' : 'i-lucide-thumbs-down'" class="mr-2" />
-                    {{ userVote.voteType === 1 ? '我已赞同' : '我不赞同' }}
-                  </UBadge>
-                </div>
-                
-                <div v-if="userVote.opinion" class="p-4 bg-gray-100 dark:bg-gray-800 rounded-lg italic text-gray-600 dark:text-gray-300 relative">
-                  <UIcon name="i-lucide-quote" class="absolute -top-2 -left-2 text-gray-300 opacity-50 text-2xl" />
-                  “{{ userVote.opinion }}”
-                </div>
-                
-                <p class="text-xs text-center text-gray-400">
-                  投票时间：{{ userVote.createTime }}
-                </p>
+                  <img
+                    v-else
+                    :src="media.url"
+                    alt="动态图片"
+                    loading="lazy"
+                  >
+                </template>
+                <span v-if="item.media.length > 4">+{{ item.media.length - 4 }}</span>
               </div>
-
-              <!-- 二次确认状态 -->
-              <div v-else-if="isConfirming" key="confirming" class="space-y-6 w-full py-4 text-center animate-in zoom-in duration-300">
-                <div class="flex flex-col items-center gap-4">
-                  <div class="w-16 h-16 bg-warning/10 rounded-full flex items-center justify-center">
-                    <UIcon name="i-lucide-alert-triangle" class="text-4xl text-warning" />
-                  </div>
-                  <div class="space-y-2">
-                    <p class="text-lg font-bold text-gray-800 dark:text-white">您只能投票一次</p>
-                    <p class="text-sm text-gray-500 px-4">提交后将无法修改您的选择，确定要继续吗？</p>
-                  </div>
-                </div>
-                
-                <div class="flex gap-4 w-full pt-4">
-                  <UButton
-                    class="flex-1 justify-center"
-                    size="xl"
-                    color="neutral"
-                    variant="ghost"
-                    label="取消"
-                    @click="cancelConfirm"
-                  />
-                  <UButton
-                    class="flex-1 justify-center"
-                    size="xl"
-                    color="primary"
-                    label="确定提交"
-                    :loading="loading"
-                    @click="submitVote"
-                  />
-                </div>
-              </div>
-
-              <!-- 未投票：意见输入状态 -->
-              <div v-else-if="showOpinionInput" key="opinion" class="space-y-6 w-full py-2">
-                <UFormField :label="currentVoteType === 1 ? '您对项目的发展有什么建议吗？' : '能告诉我们您不赞同的原因吗？'" class="w-full">
-                  <UTextarea
-                    v-model="opinion"
-                    :placeholder="currentVoteType === 1 ? '请输入您的发展建议...' : '请输入您的反馈原因...'"
-                    autofocus
-                    :rows="4"
-                    class="w-full mt-2"
-                  />
-                </UFormField>
-
-                <!-- Cloudflare Turnstile Widget -->
-                <div class="flex justify-center py-2 min-h-[65px]">
-                  <NuxtTurnstile
-                    v-if="systemConfig.turnstileSiteKey"
-                    :key="systemConfig.turnstileSiteKey"
-                    v-model="turnstileToken"
-                    :site-key="systemConfig.turnstileSiteKey"
-                    :options="{ theme: 'dark' }"
-                  />
-                  <div v-else class="space-y-2 text-center">
-                    <p role="status" class="text-sm text-gray-500">
-                      {{ configStatus === 'pending' ? '正在加载安全验证配置…' : '安全验证配置暂不可用，请重试' }}
-                    </p>
-                    <UButton
-                      label="重新加载配置"
-                      variant="soft"
-                      :loading="configStatus === 'pending'"
-                      @click="refreshConfig()"
-                    />
-                  </div>
-                </div>
-                
-                <div class="flex gap-4 w-full pt-5">
-                  <UButton
-                    class="flex-1 justify-center"
-                    size="xl"
-                    color="neutral"
-                    variant="ghost"
-                    label="返回"
-                    @click="cancelVote"
-                  />
-                  <UButton
-                    class="flex-1 justify-center"
-                    size="xl"
-                    :color="currentVoteType === 1 ? 'primary' : 'secondary'"
-                    :label="currentVoteType === 1 ? '提交支持' : '提交反馈'"
-                    :loading="loading"
-                    @click="startConfirm"
-                  />
-                </div>
-              </div>
-
-              <!-- 未投票：初始按钮状态 -->
-              <div v-else key="buttons" class="space-y-4 w-full">
-                <UButton
-                  block
-                  size="xl"
-                  color="primary"
-                  variant="solid"
-                  label="强烈支持，搞快点！"
-                  icon="i-lucide-thumbs-up"
-                  @click="handleVoteClick(1)"
-                />
-                <UButton
-                  block
-                  size="xl"
-                  color="secondary"
-                  variant="outline"
-                  label="暂时没兴趣"
-                  icon="i-lucide-thumbs-down"
-                  @click="handleVoteClick(0)"
-                />
-              </div>
-            </Transition>
-          </div>
-          
-          <template #footer>
-            <div class="text-center space-y-2">
-              <p v-if="statsStatus === 'idle' || statsStatus === 'pending'" role="status" class="text-sm text-gray-500">
-                正在加载投票统计…
-              </p>
-              <div v-else-if="statsFailure" role="alert" class="space-y-2">
-                <p class="text-sm text-error">{{ statsFailure }}</p>
-                <UButton label="重新加载" variant="soft" @click="refreshStats()" />
-              </div>
-              <p v-else class="text-sm font-medium text-gray-500">
-                已有 <span class="text-primary font-bold text-lg">{{ stats?.data?.total ?? 0 }}</span> 人参与投票
-              </p>
-              <!-- 显示统计详情 -->
-              <div v-if="!statsFailure && statsStatus === 'success' && stats?.data?.agree != null && stats?.data?.disagree != null" class="flex justify-center gap-4 text-xs text-gray-400">
-                <span class="text-primary">赞同: {{ stats.data.agree }}</span>
-                <span class="text-secondary">反对: {{ stats.data.disagree }}</span>
-              </div>
+              <span
+                v-if="locationText(item)"
+                class="row-location"
+              >
+                <MapPin :size="13" />
+                {{ locationText(item) }}
+              </span>
             </div>
-          </template>
-        </UCard>
-      </div>
-    </UPageSection>
-
-    <!-- Footer Space -->
-    <div class="h-24"></div>
-  </div>
+            <aside class="row-comments">
+              <header>
+                <span>
+                  <MessageCircle :size="14" />
+                  评论
+                </span>
+                <strong>{{ commentSummaryFor(item.id)?.commentCount ?? 0 }}</strong>
+              </header>
+              <div
+                v-if="commentSummaryFor(item.id)?.comments?.length"
+                class="row-comment-list"
+              >
+                <article
+                  v-for="comment in commentSummaryFor(item.id)?.comments"
+                  :key="comment.id"
+                  class="row-comment"
+                >
+                  <img
+                    :src="comment.userAvatarUrl || defaultAvatar"
+                    :alt="`${comment.userName || comment.userAccount}的头像`"
+                    loading="lazy"
+                  >
+                  <div>
+                    <span>
+                      <strong>{{ comment.userName || comment.userAccount }}</strong>
+                      <small>@{{ comment.userAccount }}</small>
+                    </span>
+                    <p>{{ comment.content }}</p>
+                  </div>
+                </article>
+              </div>
+              <p
+                v-else
+                class="row-comments-empty"
+              >
+                暂无评论
+              </p>
+            </aside>
+          </NuxtLink>
+        </section>
+      </Transition>
+    </div>
+  </main>
 </template>
 
 <style scoped>
-@keyframes reveal-bg {
-  0% {
-    transform: scale(1.8);
-    filter: blur(30px);
+.dynamics-home {
+  min-height: 100vh;
+  padding: 2rem;
+  color: #e2e8f0;
+}
+
+.dynamics-layout {
+  width: min(100%, 1440px);
+  margin: 0 auto;
+}
+
+.dynamics-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding-bottom: 1.35rem;
+  border-bottom: 1px solid rgb(148 163 184 / 14%);
+}
+
+.dynamics-header p {
+  margin: 0 0 0.35rem;
+  color: #60a5fa;
+  font-size: 0.7rem;
+  font-weight: 750;
+  letter-spacing: 0.16em;
+}
+
+.dynamics-header h1 {
+  margin: 0;
+  color: #f8fafc;
+  font-size: clamp(1.8rem, 4vw, 2.7rem);
+}
+
+.dynamics-header div > span {
+  display: block;
+  margin-top: 0.4rem;
+  color: #94a3b8;
+  font-size: 0.84rem;
+}
+
+.dynamics-toolbar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.view-switch {
+  display: flex;
+  padding: 0.25rem;
+  background: rgb(15 23 42 / 62%);
+  border: 1px solid rgb(148 163 184 / 14%);
+  border-radius: 10px;
+}
+
+.view-switch button {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 0.65rem;
+  color: #64748b;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+}
+
+.view-switch button.active {
+  color: #eff6ff;
+  background: #2563eb;
+}
+
+.publish-link {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.9rem;
+  color: #eff6ff;
+  font-size: 0.8rem;
+  font-weight: 650;
+  text-decoration: none;
+  background: rgb(37 99 235 / 16%);
+  border: 1px solid rgb(96 165 250 / 26%);
+  border-radius: 9px;
+}
+
+.publish-link:hover {
+  background: rgb(37 99 235 / 26%);
+}
+
+.feed-loading,
+.feed-empty {
+  display: grid;
+  min-height: 360px;
+  align-content: center;
+  justify-items: center;
+  gap: 0.7rem;
+  color: #64748b;
+  text-align: center;
+}
+
+.feed-spinner {
+  width: 28px;
+  height: 28px;
+  border: 2px solid rgb(148 163 184 / 18%);
+  border-top-color: #60a5fa;
+  border-radius: 50%;
+  animation: feed-spin 0.75s linear infinite;
+}
+
+.feed-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@keyframes feed-spin {
+  to {
+    transform: rotate(360deg);
   }
-  100% {
-    transform: scale(1);
-    filter: blur(0);
+}
+
+.feed-empty p {
+  margin: 0;
+}
+
+.feed-empty button,
+.feed-empty a {
+  padding: 0.4rem 0.75rem;
+  color: #bfdbfe;
+  font: inherit;
+  font-size: 0.78rem;
+  text-decoration: none;
+  cursor: pointer;
+  background: rgb(37 99 235 / 14%);
+  border: 0;
+  border-radius: 8px;
+}
+
+.dynamic-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.2rem;
+}
+
+.dynamic-card {
+  display: flex;
+  min-width: 0;
+  min-height: 220px;
+  flex-direction: column;
+  padding: 1rem;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  background: linear-gradient(160deg, rgb(15 23 42 / 74%), rgb(8 14 30 / 68%));
+  border: 1px solid rgb(148 163 184 / 14%);
+  border-radius: 16px;
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.dynamic-card:hover {
+  background: linear-gradient(160deg, rgb(20 31 55 / 84%), rgb(10 18 38 / 78%));
+  border-color: rgb(96 165 250 / 28%);
+  transform: translateY(-2px);
+}
+
+.dynamic-card:focus-visible,
+.dynamic-row:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 3px;
+}
+
+.dynamic-card > header,
+.dynamic-row header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.dynamic-author {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.55rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.dynamic-author img {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  object-fit: cover;
+  background: rgb(255 255 255 / 6%);
+  border-radius: 50%;
+}
+
+.dynamic-author span {
+  display: grid;
+  min-width: 0;
+  gap: 0.12rem;
+}
+
+.dynamic-author strong,
+.dynamic-author small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dynamic-author strong {
+  color: #f8fafc;
+  font-size: 0.85rem;
+}
+
+.dynamic-author small {
+  color: #64748b;
+  font-size: 0.7rem;
+}
+
+.dynamic-card:hover .dynamic-author strong {
+  color: #93c5fd;
+}
+
+.dynamic-card time,
+.dynamic-row time {
+  flex: 0 0 auto;
+  color: #64748b;
+  font-size: 0.68rem;
+}
+
+.dynamic-content {
+  flex: 1 1 auto;
+  margin: 1rem 0;
+  color: #cbd5e1;
+  font-size: 0.9rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.dynamic-content-link {
+  color: #cbd5e1;
+  text-decoration: none;
+}
+
+.dynamic-content-link:hover {
+  color: #f8fafc;
+}
+
+.dynamic-card-media {
+  display: grid;
+  position: relative;
+  align-items: start;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.3rem;
+  margin-bottom: 0.8rem;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.dynamic-card-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 400px;
+  object-fit: contain;
+  background: #0b1220;
+}
+
+.dynamic-card-media.media-single {
+  grid-template-columns: 1fr;
+}
+
+.dynamic-card-media.media-double {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dynamic-card-media > span,
+.row-media > span {
+  display: grid;
+  position: absolute;
+  right: 0.35rem;
+  bottom: 0.35rem;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 0.3rem;
+  color: #fff;
+  font-size: 0.68rem;
+  background: rgb(2 6 23 / 72%);
+  border-radius: 999px;
+  place-items: center;
+}
+
+.dynamic-card footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  padding-top: 0.75rem;
+  color: #64748b;
+  font-size: 0.72rem;
+  border-top: 1px solid rgb(148 163 184 / 10%);
+}
+
+.dynamic-card footer span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.dynamic-list {
+  display: grid;
+  gap: 0;
+  margin-top: 1.25rem;
+}
+
+.dynamic-row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 300px;
+  align-items: start;
+  gap: 0.9rem;
+  padding: 1.25rem 0.5rem;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  border-bottom: 1px solid rgb(148 163 184 / 16%);
+  transition: background-color 0.18s ease;
+}
+
+.dynamic-row:hover {
+  background: rgb(37 99 235 / 6%);
+}
+
+.dynamic-row:last-child {
+  border-bottom: 0;
+}
+
+.row-avatar {
+  display: block;
+  width: 48px;
+  height: 48px;
+}
+
+.row-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.row-body {
+  min-width: 0;
+}
+
+.row-author {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.row-body header strong {
+  color: #f8fafc;
+  font-size: 0.96rem;
+}
+
+.row-author span {
+  color: #64748b;
+  font-size: 0.78rem;
+}
+
+.dynamic-row:hover .row-author strong {
+  color: #93c5fd;
+}
+
+.row-content {
+  display: block;
+  margin: 0.65rem 0 0;
+  color: #cbd5e1;
+  font-size: 0.98rem;
+  line-height: 1.72;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.row-content:hover {
+  color: #f8fafc;
+}
+
+.row-media {
+  display: grid;
+  position: relative;
+  align-items: start;
+  width: min(100%, 480px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+  overflow: hidden;
+}
+
+.row-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 400px;
+  object-fit: contain;
+  background: #0b1220;
+  border-radius: 12px;
+}
+
+.row-media--single {
+  grid-template-columns: 1fr;
+}
+
+.row-location {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.7rem;
+  color: #64748b;
+  font-size: 0.76rem;
+}
+
+.row-comments {
+  min-width: 0;
+  align-self: stretch;
+  padding-left: 1rem;
+  border-left: 1px solid rgb(148 163 184 / 14%);
+}
+
+.row-comments > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding-bottom: 0.55rem;
+  color: #94a3b8;
+  border-bottom: 1px solid rgb(148 163 184 / 10%);
+}
+
+.row-comments > header span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+
+.row-comments > header strong {
+  color: #bfdbfe;
+  font-size: 0.76rem;
+}
+
+.row-comment-list {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 0.65rem;
+}
+
+.row-comment {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 26px minmax(0, 1fr);
+  align-items: start;
+  gap: 0.5rem;
+}
+
+.row-comment > img {
+  width: 26px;
+  height: 26px;
+  object-fit: cover;
+  background: rgb(255 255 255 / 6%);
+  border-radius: 50%;
+}
+
+.row-comment > div {
+  min-width: 0;
+}
+
+.row-comment > div > span {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 0.25rem;
+}
+
+.row-comment strong {
+  overflow: hidden;
+  color: #e2e8f0;
+  font-size: 0.74rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-comment small {
+  overflow: hidden;
+  color: #64748b;
+  font-size: 0.64rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-comment p {
+  display: -webkit-box;
+  margin: 0.2rem 0 0;
+  overflow: hidden;
+  color: #94a3b8;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.row-comments-empty {
+  margin: 0.7rem 0 0;
+  color: #64748b;
+  font-size: 0.74rem;
+}
+
+.feed-switch-enter-active,
+.feed-switch-leave-active {
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.feed-switch-enter-from,
+.feed-switch-leave-to {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+@media (max-width: 1050px) {
+  .dynamic-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-.bg-image-animate {
-  animation: reveal-bg 2.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  will-change: transform, filter;
+@media (max-width: 900px) {
+  .dynamic-row {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+
+  .row-comments {
+    grid-column: 1 / -1;
+    padding: 0.8rem 0 0;
+    margin-top: 0.15rem;
+    border-top: 1px solid rgb(148 163 184 / 14%);
+    border-left: 0;
+  }
 }
 
-/* 标题切换动画 */
-.title-fade-enter-active,
-.title-fade-leave-active {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.title-fade-enter-from {
-  opacity: 0;
-  transform: translateY(10px);
-}
-.title-fade-leave-to {
-  opacity: 0;
-  transform: translateY(-10px);
+@media (max-width: 720px) {
+  .dynamics-home {
+    padding: 1rem;
+  }
+
+  .dynamics-header {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .dynamics-toolbar {
+    justify-content: space-between;
+  }
+
+  .dynamic-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.32rem;
+  }
+
+  .dynamic-card {
+    min-height: 0;
+    padding: 0.8rem;
+    border-radius: 12px;
+  }
+
+  .dynamic-card > header {
+    order: 4;
+    align-items: center;
+    flex-direction: row;
+    gap: 0.3rem;
+    padding-top: 0.65rem;
+    margin-top: 0.65rem;
+    border-top: 1px solid rgb(148 163 184 / 10%);
+  }
+
+  .dynamic-card-media {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dynamic-card-media.media-single {
+    grid-template-columns: 1fr;
+  }
+
+  .dynamic-card-media.media-double {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dynamic-content {
+    margin-top: 0.7rem;
+    font-size: 0.84rem;
+    line-height: 1.6;
+  }
+
+  .dynamic-card footer {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .dynamic-row {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 0.7rem;
+    padding: 1rem 0;
+  }
+
+  .row-avatar {
+    width: 44px;
+    height: 44px;
+  }
+
+  .view-switch button span {
+    display: none;
+  }
+
+  .view-switch button {
+    width: 38px;
+    justify-content: center;
+    padding: 0;
+  }
 }
 
-/* 内容切换动画 */
-.content-fade-enter-active,
-.content-fade-leave-active {
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.content-fade-enter-from {
-  opacity: 0;
-  transform: translateX(20px);
-}
-.content-fade-leave-to {
-  opacity: 0;
-  transform: translateX(-20px);
+@media (max-width: 390px) {
+  .dynamic-grid {
+    gap: 0.24rem;
+  }
+
+  .dynamic-card {
+    padding: 0.65rem;
+  }
+
+  .dynamic-author {
+    gap: 0.4rem;
+  }
+
+  .dynamic-author img {
+    width: 32px;
+    height: 32px;
+  }
+
+  .dynamic-author strong {
+    font-size: 0.78rem;
+  }
+
+  .dynamic-author small {
+    font-size: 0.64rem;
+  }
 }
 </style>

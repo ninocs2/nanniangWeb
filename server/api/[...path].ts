@@ -34,6 +34,7 @@ export default defineEventHandler((event) => {
 
   // 只去掉本地 /api 前缀，保留查询参数；目标主机只取自服务端配置。
   const path = url.pathname.replace(/^\/api(?=\/|$)/, '')
+  const proxyTimeout = /^\/api\/uploads\//.test(url.pathname) ? 210000 : 15000
   return proxyRequest(event, `${base}${path}${url.search}`, {
     // h3 1.x 没有 xfwd 选项，手动转发真实客户端信息给上游。
     headers: {
@@ -44,7 +45,7 @@ export default defineEventHandler((event) => {
     fetchOptions: {
       // h3 1.x 无法转发 opaque redirect（会变成空 200），因此跟随上游重定向。
       redirect: 'follow',
-      signal: AbortSignal.timeout(15000)
+      signal: AbortSignal.timeout(proxyTimeout)
     },
     onResponse: (proxyEvent) => {
       // 统计包含当前访客的投票记录，不能让共享缓存复用其他人的响应。

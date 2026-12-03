@@ -23,18 +23,21 @@ const router = useRouter()
 const hasChildren = computed(() => Boolean(props.item.children?.length))
 const expanded = ref(props.depth === 0)
 
-const normalizedPath = (to?: string) => {
-  if (!to) return ''
-  return router.resolve(to).fullPath
+const isRouteActive = (to?: string) => {
+  if (!to) return false
+  const targetPath = router.resolve(to).path
+  return targetPath === '/'
+    ? route.path === '/'
+    : route.path === targetPath || route.path.startsWith(`${targetPath}/`)
 }
 
 const containsActiveRoute = (item: SideMenuItem): boolean => {
-  if (item.to && normalizedPath(item.to) === route.fullPath) return true
+  if (item.to && isRouteActive(item.to)) return true
   return item.children?.some(containsActiveRoute) ?? false
 }
 
 const isActive = computed(() => (
-  Boolean(props.item.to) && normalizedPath(props.item.to) === route.fullPath
+  isRouteActive(props.item.to)
 ))
 const hasActiveChild = computed(() => containsActiveRoute(props.item))
 
@@ -53,6 +56,13 @@ const toggle = () => {
 const handleNavigate = () => {
   emit('navigate')
 }
+
+const badgeLabel = computed(() => (
+  (props.item.badge ?? 0) > 99 ? '99+' : String(props.item.badge ?? 0)
+))
+const badgeText = computed(() => (
+  (props.item.badge ?? 0) > 0 ? `，${props.item.badge} 条未读` : ''
+))
 </script>
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
@@ -75,7 +85,16 @@ const handleNavigate = () => {
           :name="item.icon"
           class="side-menu-icon"
         />
-        <span>{{ item.label }}</span>
+        <span class="side-menu-label">{{ item.label }}</span>
+        <span
+          v-if="(item.badge ?? 0) > 0"
+          class="side-menu-badge"
+          :aria-label="`${item.badge ?? 0} 条未读`"
+        >{{ badgeLabel }}</span>
+        <span
+          v-else
+          class="sr-only"
+        >{{ badgeText }}</span>
       </NuxtLink>
       <button
         v-else
@@ -89,7 +108,7 @@ const handleNavigate = () => {
           :name="item.icon"
           class="side-menu-icon"
         />
-        <span>{{ item.label }}</span>
+        <span class="side-menu-label">{{ item.label }}</span>
       </button>
 
       <button
@@ -178,6 +197,30 @@ const handleNavigate = () => {
   height: 22px;
   flex: 0 0 auto;
   font-size: 1.25rem;
+}
+
+.side-menu-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.side-menu-badge {
+  display: inline-grid;
+  min-width: 19px;
+  height: 19px;
+  flex: 0 0 auto;
+  padding: 0 0.28rem;
+  margin-left: auto;
+  color: #eff6ff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  place-items: center;
+  background: #2563eb;
+  border: 1px solid rgb(191 219 254 / 42%);
+  border-radius: 999px;
+  box-shadow: 0 3px 12px rgb(37 99 235 / 38%);
 }
 
 .side-menu-chevron {

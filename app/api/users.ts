@@ -9,14 +9,49 @@ export interface RegionCount {
 
 export type UserSpaceResponse = ApiResponse<AuthUser>
 
+export interface PublicUserProfile {
+  account: string
+  userName: string
+  avatarUrl: string | null
+  defaultUserBannerUrl: string | null
+  bio: string | null
+  birthday: string | null
+  sexualOrientation: string | null
+  createdAt: string | null
+  ipLocation: string
+  followingCount: number
+  followerCount: number
+  likesVisible?: boolean
+  favoritesVisible?: boolean
+}
+
+export interface PublicUserActivity {
+  id: string
+  type: 'JOINED' | 'PROFILE_UPDATED' | string
+  title: string
+  occurredAt: string
+  href?: string
+}
+
+export interface PublicUserSpace {
+  profile: PublicUserProfile
+  activities: PublicUserActivity[]
+}
+
+export type PublicUserSpaceResponse = ApiResponse<PublicUserSpace>
+
 export interface UpdateProfileRequest {
   userName: string
   avatarUrl: string
   defaultUserBannerUrl: string
   bio: string
   birthday: string | null
-  gender: string
   sexualOrientation: string
+}
+
+export interface PrivacySettingsRequest {
+  showLikes: boolean
+  showFavorites: boolean
 }
 
 export interface OAuthBinding {
@@ -56,6 +91,35 @@ export function fetchCurrentUserSpace(
   })
 }
 
+export function normalizePublicAccount(value: string): string | null {
+  const account = value.trim().replace(/^@/, '').toLowerCase()
+  return /^[a-z0-9_]{4,32}$/.test(account) ? account : null
+}
+
+export function publicProfilePath(account: string): string {
+  const normalized = normalizePublicAccount(account)
+  return normalized ? `/@${encodeURIComponent(normalized)}` : '/'
+}
+
+export function fetchPublicUserSpace(
+  request: typeof $fetch,
+  account: string,
+  signal?: AbortSignal
+): Promise<PublicUserSpaceResponse> {
+  const normalized = normalizePublicAccount(account)
+  if (!normalized) {
+    return Promise.reject(new Error('用户账户格式不正确'))
+  }
+  return request<PublicUserSpaceResponse>(
+    `/api/users/public/${encodeURIComponent(normalized)}/space`,
+    {
+      signal,
+      timeout: 10000,
+      retry: 0
+    }
+  )
+}
+
 export function updateCurrentUserProfile(
   request: typeof $fetch,
   accessToken: string,
@@ -69,6 +133,22 @@ export function updateCurrentUserProfile(
     body,
     retry: 0,
     timeout: 15000
+  })
+}
+
+export function updateCurrentUserPrivacy(
+  request: typeof $fetch,
+  accessToken: string,
+  body: PrivacySettingsRequest
+): Promise<UserSpaceResponse> {
+  return request<UserSpaceResponse>('/api/users/me/privacy', {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${accessToken}`
+    },
+    body,
+    retry: 0,
+    timeout: 10000
   })
 }
 

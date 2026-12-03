@@ -25,8 +25,9 @@ export interface AuthUser {
   role: string
   bio: string | null
   birthday: string | null
-  gender: string | null
   sexualOrientation: string | null
+  showLikes: boolean
+  showFavorites: boolean
   createdAt: string
   updatedAt: string
 }
