@@ -23,21 +23,20 @@ const router = useRouter()
 const hasChildren = computed(() => Boolean(props.item.children?.length))
 const expanded = ref(props.depth === 0)
 
-const isRouteActive = (to?: string) => {
-  if (!to) return false
-  const targetPath = router.resolve(to).path
-  return targetPath === '/'
-    ? route.path === '/'
-    : route.path === targetPath || route.path.startsWith(`${targetPath}/`)
+const isRouteActive = (item: Pick<SideMenuItem, 'to' | 'exact'>) => {
+  if (!item.to) return false
+  const targetPath = router.resolve(item.to).path
+  if (targetPath === '/' || item.exact) return route.path === targetPath
+  return route.path === targetPath || route.path.startsWith(`${targetPath}/`)
 }
 
 const containsActiveRoute = (item: SideMenuItem): boolean => {
-  if (item.to && isRouteActive(item.to)) return true
+  if (isRouteActive(item)) return true
   return item.children?.some(containsActiveRoute) ?? false
 }
 
 const isActive = computed(() => (
-  isRouteActive(props.item.to)
+  isRouteActive(props.item)
 ))
 const hasActiveChild = computed(() => containsActiveRoute(props.item))
 

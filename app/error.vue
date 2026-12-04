@@ -17,7 +17,7 @@ const statusCode = computed(() => configError.value ? 502 : (props.error.statusC
 if (import.meta.server) {
   const event = useRequestEvent()
   if (event && configError.value) {
-    setResponseStatus(event, 502, 'Bad Gateway')
+    setResponseStatus(event, 502, '额啊，服务器崩了!')
   }
 }
 const errorPages = computed<Record<number, { title: string, reason: string, image: string }>>(() => ({

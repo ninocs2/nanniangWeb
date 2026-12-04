@@ -24,7 +24,10 @@ withDefaults(defineProps<{
       <span class="nn-skeleton comment-skeleton-avatar" />
       <div class="comment-skeleton-body">
         <header>
-          <span class="nn-skeleton comment-skeleton-name" />
+          <span class="comment-skeleton-identity">
+            <span class="nn-skeleton comment-skeleton-name" />
+            <span class="nn-skeleton comment-skeleton-handle" />
+          </span>
           <span class="nn-skeleton comment-skeleton-time" />
         </header>
         <span class="nn-skeleton comment-skeleton-line" />
@@ -41,7 +44,7 @@ withDefaults(defineProps<{
   align-items: flex-start;
   gap: 0.65rem;
   padding: 0.8rem 0;
-  border-bottom: 1px solid rgb(148 163 184 / 10%);
+  border-bottom: 1px solid var(--nn-line);
 }
 
 .comment-skeleton-avatar {
@@ -58,14 +61,26 @@ withDefaults(defineProps<{
 
 .comment-skeleton-body > header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 0.8rem;
 }
 
+.comment-skeleton-identity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 .comment-skeleton-name {
-  width: 8rem;
+  width: 5.2rem;
   height: 0.75rem;
+}
+
+.comment-skeleton-handle {
+  width: 3.4rem;
+  height: 0.62rem;
 }
 
 .comment-skeleton-time {

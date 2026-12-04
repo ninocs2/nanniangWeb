@@ -4,6 +4,7 @@ import {
   CalendarDays,
   Link2,
   MapPin,
+  MessageCircle,
   UserCheck,
   UserPlus,
   UserX,
@@ -21,6 +22,8 @@ const props = defineProps<{
   blocked?: boolean
   blockLoading?: boolean
   canBlock?: boolean
+  canChat?: boolean
+  chatPath?: string
 }>()
 
 const emit = defineEmits<{
@@ -130,35 +133,48 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
             @{{ profile.account }}
           </p>
         </div>
-        <button
-          v-if="canFollow"
-          type="button"
-          class="space-follow-button"
-          :class="{ active: following }"
-          :disabled="followLoading"
-          @click="emit('follow')"
+        <div
+          v-if="canChat || canFollow || canBlock"
+          class="space-banner-actions"
         >
-          <UserCheck
-            v-if="following"
-            :size="16"
-          />
-          <UserPlus
-            v-else
-            :size="16"
-          />
-          {{ followLoading ? '处理中…' : (following ? '取关' : '关注') }}
-        </button>
-        <button
-          v-if="canBlock"
-          type="button"
-          class="space-block-button"
-          :class="{ active: blocked }"
-          :disabled="blockLoading"
-          @click="emit('block')"
-        >
-          <UserX :size="16" />
-          {{ blockLoading ? '处理中…' : (blocked ? '解除拉黑' : '拉黑') }}
-        </button>
+          <NuxtLink
+            v-if="canChat && chatPath"
+            :to="chatPath"
+            class="space-chat-button"
+          >
+            <MessageCircle :size="16" />
+            私聊
+          </NuxtLink>
+          <button
+            v-if="canFollow"
+            type="button"
+            class="space-follow-button"
+            :class="{ active: following }"
+            :disabled="followLoading"
+            @click="emit('follow')"
+          >
+            <UserCheck
+              v-if="following"
+              :size="16"
+            />
+            <UserPlus
+              v-else
+              :size="16"
+            />
+            {{ followLoading ? '处理中…' : (following ? '取关' : '关注') }}
+          </button>
+          <button
+            v-if="canBlock"
+            type="button"
+            class="space-block-button"
+            :class="{ active: blocked }"
+            :disabled="blockLoading"
+            @click="emit('block')"
+          >
+            <UserX :size="16" />
+            {{ blockLoading ? '处理中…' : (blocked ? '解除拉黑' : '拉黑') }}
+          </button>
+        </div>
       </div>
 
       <p class="space-bio">
@@ -300,6 +316,35 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
   min-width: 0;
 }
 
+.space-banner-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.45rem;
+  margin-left: auto;
+}
+
+.space-chat-button {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0 0.8rem;
+  color: var(--nn-sky);
+  font-size: 0.78rem;
+  font-weight: 650;
+  text-decoration: none;
+  background: rgb(91 206 250 / 10%);
+  border: 1px solid var(--nn-line-sky);
+  border-radius: 999px;
+}
+
+.space-chat-button:hover {
+  color: var(--nn-text);
+  background: rgb(91 206 250 / 16%);
+}
+
 .space-follow-button {
   display: inline-flex;
   min-height: 38px;
@@ -308,7 +353,6 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
   justify-content: center;
   gap: 0.35rem;
   padding: 0 0.85rem;
-  margin-left: auto;
   color: var(--nn-ink);
   font: inherit;
   font-size: 0.8rem;
@@ -455,7 +499,14 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
 
   .space-identity {
     align-items: center;
+    flex-wrap: wrap;
     gap: 0.8rem;
+  }
+
+  .space-banner-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    margin-left: 0;
   }
 
   .space-avatar {

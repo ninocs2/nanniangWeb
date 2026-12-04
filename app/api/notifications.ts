@@ -20,6 +20,8 @@ export interface NotificationItem {
   senderAvatarUrl: string | null
   occurredAt: string
   read: boolean
+  eventType: 'ANNOUNCEMENT' | 'FOLLOW' | 'COMMENT' | 'LIKE' | 'REPOST' | 'FAVORITE' | 'SYSTEM' | 'PRIVATE'
+  targetDynamicId: number | null
 }
 
 export interface ConversationPeer {
@@ -58,6 +60,15 @@ export interface SendPrivateMessageRequest {
 export interface PrivateConversation {
   peer: ConversationPeer
   messages: PrivateChatMessage[]
+}
+
+export interface PrivateConversationPreview {
+  account: string
+  userName: string
+  avatarUrl: string
+  content: string
+  occurredAt: string
+  unreadCount: number
 }
 
 export const emptyNotificationUnread = (): NotificationUnread => ({
@@ -194,6 +205,24 @@ export function fetchPrivateConversation(
 ): Promise<ApiResponse<PrivateConversation>> {
   return request<ApiResponse<PrivateConversation>>(
     `/api/notifications/private/${encodeURIComponent(account)}`,
+    {
+      headers: {
+        Authorization: `Bearer ${accessToken}`
+      },
+      signal,
+      retry: 0,
+      timeout: 10000
+    }
+  )
+}
+
+export function fetchPrivateConversationList(
+  request: typeof $fetch,
+  accessToken: string,
+  signal?: AbortSignal
+): Promise<ApiResponse<PrivateConversationPreview[]>> {
+  return request<ApiResponse<PrivateConversationPreview[]>>(
+    '/api/notifications/private/conversation-list',
     {
       headers: {
         Authorization: `Bearer ${accessToken}`

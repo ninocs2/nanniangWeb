@@ -120,7 +120,7 @@ const formatTime = (value: string) => {
   align-items: flex-start;
   gap: 0.65rem;
   padding: 0.8rem 0;
-  border-bottom: 1px solid rgb(148 163 184 / 10%);
+  border-bottom: 1px solid var(--nn-line);
 }
 
 .comment-avatar {

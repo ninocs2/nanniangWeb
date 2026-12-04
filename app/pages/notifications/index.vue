@@ -4,7 +4,11 @@ import {
   CheckCheck,
   Megaphone,
   MessageCircle,
+  Repeat2,
   ShieldAlert,
+  Star,
+  ThumbsUp,
+  UserPlus,
   X
 } from 'lucide-vue-next'
 import {
@@ -12,18 +16,17 @@ import {
   fetchNotifications,
   markAllNotificationsRead,
   markNotificationRead,
-  normalizeNotificationType,
-  type NotificationItem,
-  type NotificationType
+  type NotificationItem
 } from '@/api/notifications'
 import { useNotificationUnread } from '@/composables/useNotificationUnread'
 import { publicProfilePath } from '@/api/users'
 
 definePageMeta({
-  title: '公告与消息'
+  title: '消息'
 })
 
-type NotificationFilter = 'ALL' | NotificationType
+type NotificationFilter = 'ALL' | 'ANNOUNCEMENT' | 'FOLLOW' | 'COMMENT'
+  | 'LIKE' | 'REPOST' | 'FAVORITE' | 'SYSTEM'
 
 const router = useRouter()
 const route = useRoute()
@@ -39,25 +42,38 @@ const selectedNotification = ref<NotificationItem | null>(null)
 
 const filters: Array<{ id: NotificationFilter, label: string }> = [
   { id: 'ALL', label: '全部' },
+  { id: 'FOLLOW', label: '关注' },
+  { id: 'COMMENT', label: '评论' },
+  { id: 'LIKE', label: '点赞' },
+  { id: 'REPOST', label: '转发' },
+  { id: 'FAVORITE', label: '收藏' },
   { id: 'ANNOUNCEMENT', label: '公告' },
-  { id: 'SYSTEM', label: '系统消息' },
-  { id: 'PRIVATE', label: '私聊' }
+  { id: 'SYSTEM', label: '系统通知' }
 ]
 
 const normalizeFilter = (value: unknown): NotificationFilter => {
   const rawValue = Array.isArray(value) ? value[0] : value
   const valueText = String(rawValue ?? 'ALL').toUpperCase()
-  return valueText === 'ANNOUNCEMENT' || valueText === 'SYSTEM' || valueText === 'PRIVATE'
-    ? valueText
+  return [
+    'ANNOUNCEMENT', 'FOLLOW', 'COMMENT', 'LIKE',
+    'REPOST', 'FAVORITE', 'SYSTEM'
+  ].includes(valueText)
+    ? valueText as NotificationFilter
     : 'ALL'
 }
 
 const activeFilter = computed<NotificationFilter>(() => normalizeFilter(route.query.type))
 const loadedFilter = ref<NotificationFilter>(activeFilter.value)
-// 分类参数已经由后端处理；非空响应直接展示，避免二次过滤造成假空列表。
-const visibleItems = computed(() => items.value)
+const visibleItems = computed(() => (
+  activeFilter.value === 'ALL'
+    ? items.value
+    : items.value.filter(item => item.eventType === activeFilter.value)
+))
+const messageUnread = computed(() => (
+  Math.max(0, unread.value.total - unread.value.privateMessage)
+))
 const unreadLabel = computed(() => (
-  unread.value.total > 99 ? '99+' : String(unread.value.total)
+  messageUnread.value > 99 ? '99+' : String(messageUnread.value)
 ))
 let notificationLoadVersion = 0
 
@@ -75,12 +91,19 @@ const formatTime = (value: string) => {
   }).format(date)
 }
 
-const notificationIcon = (type: NotificationType) => {
-  const normalized = normalizeNotificationType(type)
-  if (normalized === 'ANNOUNCEMENT') return Megaphone
-  if (normalized === 'PRIVATE') return MessageCircle
+const notificationIcon = (item: NotificationItem) => {
+  if (item.eventType === 'ANNOUNCEMENT') return Megaphone
+  if (item.eventType === 'FOLLOW') return UserPlus
+  if (item.eventType === 'COMMENT') return MessageCircle
+  if (item.eventType === 'LIKE') return ThumbsUp
+  if (item.eventType === 'REPOST') return Repeat2
+  if (item.eventType === 'FAVORITE') return Star
   return ShieldAlert
 }
+
+const notificationLabel = (item: NotificationItem) => (
+  filters.find(filter => filter.id === item.eventType)?.label || '系统通知'
+)
 
 const senderAvatarUrl = (item: NotificationItem) => (
   !failedAvatarIds.value.has(item.id) && item.senderAvatarUrl
@@ -105,8 +128,8 @@ const openNotificationDetail = (item: NotificationItem) => {
 }
 
 const openNotificationContent = (item: NotificationItem) => {
-  if (item.type === 'PRIVATE' && item.senderAccount) {
-    void router.push(`/notifications/chat/${encodeURIComponent(item.senderAccount)}`)
+  if (item.targetDynamicId) {
+    void router.push(`/dynamics/${item.targetDynamicId}`)
     return
   }
   openNotificationDetail(item)
@@ -118,35 +141,18 @@ const closeNotificationDetail = () => {
 
 const loadNotifications = async (refreshSummary = false) => {
   if (!isLoggedIn.value || !accessToken.value) return
-  const requestFilter = activeFilter.value
   const requestVersion = ++notificationLoadVersion
   loading.value = true
   loadError.value = ''
   try {
-    const listResponse = await fetchNotifications(
-      $api,
-      accessToken.value,
-      50,
-      requestFilter === 'ALL' ? undefined : requestFilter
-    )
+    const listResponse = await fetchNotifications($api, accessToken.value, 50)
     if (requestVersion !== notificationLoadVersion) return
     if (!['0', '200'].includes(String(listResponse.code))
       || !Array.isArray(listResponse.data)) {
       throw new Error(listResponse.message || listResponse.msg || '消息加载失败')
     }
-    let notificationItems = listResponse.data
-    if (requestFilter !== 'ALL' && notificationItems.length === 0) {
-      const fallbackResponse = await fetchNotifications($api, accessToken.value)
-      if (['0', '200'].includes(String(fallbackResponse.code))
-        && Array.isArray(fallbackResponse.data)) {
-        notificationItems = fallbackResponse.data.filter(item => (
-          normalizeNotificationType(item.type) === requestFilter
-        ))
-      }
-    }
-    if (requestVersion !== notificationLoadVersion) return
-    items.value = notificationItems
-    loadedFilter.value = requestFilter
+    items.value = listResponse.data.filter(item => item.type !== 'PRIVATE')
+    loadedFilter.value = activeFilter.value
 
     if (refreshSummary) {
       await refreshUnread()
@@ -197,7 +203,8 @@ const handleDetailKeydown = (event: KeyboardEvent) => {
 }
 
 const markAllRead = async () => {
-  if (!accessToken.value || markingAll.value || unread.value.total === 0) return
+  const messageUnread = unread.value.total - unread.value.privateMessage
+  if (!accessToken.value || markingAll.value || messageUnread === 0) return
   markingAll.value = true
   try {
     const response = await markAllNotificationsRead($api, accessToken.value)
@@ -262,27 +269,22 @@ watch(activeFilter, () => {
     <div class="notification-layout">
       <header class="notification-header">
         <div class="notification-heading">
-          <span class="notification-heading-icon">
-            <Bell :size="23" />
-          </span>
-          <div>
-            <p>NOTIFICATIONS</p>
-            <h1>公告与消息</h1>
-            <span>集中查看公告、系统消息和收到的私聊。</span>
-          </div>
+          <p>MESSAGES</p>
+          <h1>消息中心</h1>
+          <span>关注、评论、点赞和公告会集中出现在这里。</span>
         </div>
 
         <div class="notification-actions">
           <span
             class="notification-unread"
-            :class="{ empty: unread.total === 0 }"
+            :class="{ empty: messageUnread === 0 }"
           >
-            {{ unread.total > 0 ? `${unreadLabel} 条未读` : '全部已读' }}
+            {{ messageUnread > 0 ? `${unreadLabel} 条未读` : '全部已读' }}
           </span>
           <button
             type="button"
             class="mark-all-button"
-            :disabled="markingAll || unread.total === 0"
+            :disabled="markingAll || messageUnread === 0"
             @click="markAllRead"
           >
             <CheckCheck :size="16" />
@@ -312,9 +314,6 @@ watch(activeFilter, () => {
           </small>
           <small v-else-if="filter.id === 'SYSTEM' && unread.system">
             {{ unread.system }}
-          </small>
-          <small v-else-if="filter.id === 'PRIVATE' && unread.privateMessage">
-            {{ unread.privateMessage }}
           </small>
         </button>
       </nav>
@@ -356,14 +355,15 @@ watch(activeFilter, () => {
           class="notification-list"
         >
           <li
-            v-for="item in visibleItems"
+            v-for="(item, index) in visibleItems"
             :key="`${item.type}-${item.id}`"
             class="notification-item"
             :class="{ unread: !item.read }"
+            :style="{ '--row-index': Math.min(index, 8) }"
           >
             <span class="notification-type-icon">
               <NuxtLink
-                v-if="item.type === 'PRIVATE'"
+                v-if="item.senderAccount"
                 :to="senderProfilePath(item)"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -373,12 +373,12 @@ watch(activeFilter, () => {
                 <img
                   :src="senderAvatarUrl(item)"
                   :alt="`${item.senderName || item.senderAccount || '用户'}的头像`"
-                  class="notification-sender-avatar"
+                  class="notification-sender-avatar nn-ring"
                   @error="handleAvatarError(item)"
                 >
               </NuxtLink>
               <component
-                :is="notificationIcon(item.type)"
+                :is="notificationIcon(item)"
                 v-else
                 :size="19"
               />
@@ -391,27 +391,12 @@ watch(activeFilter, () => {
                     class="notification-level"
                     :class="{
                       'notification-level--warning': item.level === 'WARNING',
-                      'notification-level--error': item.level === 'ERROR',
-                      'notification-level--private': item.level === 'PRIVATE'
+                      'notification-level--error': item.level === 'ERROR'
                     }"
                   >
-                    {{ item.type === 'ANNOUNCEMENT'
-                      ? '公告'
-                      : item.type === 'SYSTEM' ? '系统消息' : '私聊' }}
+                    {{ notificationLabel(item) }}
                   </span>
-                  <h2 v-if="item.type === 'PRIVATE'">
-                    <NuxtLink
-                      :to="senderProfilePath(item)"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="notification-sender-name"
-                      @click.stop
-                    >
-                      {{ item.senderName || item.senderAccount }}
-                    </NuxtLink>
-                    发来私聊
-                  </h2>
-                  <h2 v-else>
+                  <h2>
                     {{ item.title }}
                   </h2>
                 </div>
@@ -429,9 +414,11 @@ watch(activeFilter, () => {
                 {{ item.content }}
               </button>
 
-              <div class="notification-item-footer">
+              <div
+                v-if="!item.read"
+                class="notification-item-footer"
+              >
                 <button
-                  v-if="!item.read"
                   type="button"
                   @click="markRead(item)"
                 >
@@ -449,7 +436,7 @@ watch(activeFilter, () => {
         >
           <Bell :size="28" />
           <strong>暂时没有消息</strong>
-          <p>新的公告、系统消息和私聊会显示在这里。</p>
+          <p>新的互动、公告和系统通知会显示在这里。</p>
         </div>
       </Transition>
     </div>
@@ -480,13 +467,10 @@ watch(activeFilter, () => {
                 class="notification-level"
                 :class="{
                   'notification-level--warning': selectedNotification.level === 'WARNING',
-                  'notification-level--error': selectedNotification.level === 'ERROR',
-                  'notification-level--private': selectedNotification.level === 'PRIVATE'
+                  'notification-level--error': selectedNotification.level === 'ERROR'
                 }"
               >
-                {{ selectedNotification.type === 'ANNOUNCEMENT'
-                  ? '公告'
-                  : selectedNotification.type === 'SYSTEM' ? '系统消息' : '私聊' }}
+                {{ notificationLabel(selectedNotification) }}
               </span>
               <time :datetime="selectedNotification.occurredAt">
                 {{ formatTime(selectedNotification.occurredAt) }}
@@ -498,13 +482,14 @@ watch(activeFilter, () => {
             </h2>
 
             <NuxtLink
-              v-if="selectedNotification.type === 'PRIVATE'"
+              v-if="selectedNotification.senderAccount"
               :to="senderProfilePath(selectedNotification)"
               target="_blank"
               rel="noopener noreferrer"
               class="notification-detail-sender"
             >
               <img
+                class="nn-ring"
                 :src="senderAvatarUrl(selectedNotification)"
                 :alt="`${selectedNotification.senderName || selectedNotification.senderAccount || '用户'}的头像`"
                 @error="handleAvatarError(selectedNotification)"
@@ -546,7 +531,8 @@ watch(activeFilter, () => {
 <style scoped>
 .notification-page {
   min-height: 100vh;
-  padding: 2rem;
+  min-height: 100dvh;
+  padding: 1.5rem 1.25rem 2.5rem;
   color: var(--nn-text-soft);
 }
 
@@ -560,33 +546,18 @@ watch(activeFilter, () => {
   align-items: flex-end;
   justify-content: space-between;
   gap: 1.5rem;
-  padding-bottom: 1.4rem;
-  border-bottom: 1px solid rgb(148 163 184 / 14%);
+  padding-bottom: 1.15rem;
+  border-bottom: 1px solid var(--nn-line);
 }
 
 .notification-heading {
-  display: flex;
   min-width: 0;
-  align-items: center;
-  gap: 0.9rem;
-}
-
-.notification-heading-icon {
-  display: grid;
-  width: 50px;
-  height: 50px;
-  flex: 0 0 auto;
-  color: var(--nn-sky);
-  background: rgb(91 206 250 / 16%);
-  border: 1px solid rgb(91 206 250 / 24%);
-  border-radius: 14px;
-  place-items: center;
 }
 
 .notification-heading p {
-  margin: 0 0 0.2rem;
+  margin: 0 0 0.35rem;
   color: var(--nn-sky);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 750;
   letter-spacing: 0.14em;
 }
@@ -594,10 +565,12 @@ watch(activeFilter, () => {
 .notification-heading h1 {
   margin: 0;
   color: var(--nn-text);
-  font-size: 1.55rem;
+  font-size: clamp(1.75rem, 3vw, 2rem);
+  font-weight: 650;
+  line-height: 1.2;
 }
 
-.notification-heading div > span {
+.notification-heading > span {
   display: block;
   margin-top: 0.35rem;
   color: var(--nn-text-muted);
@@ -623,8 +596,8 @@ watch(activeFilter, () => {
 
 .notification-unread.empty {
   color: var(--nn-text-muted);
-  background: rgb(148 163 184 / 6%);
-  border-color: rgb(148 163 184 / 12%);
+  background: var(--nn-fill);
+  border-color: var(--nn-line);
 }
 
 .mark-all-button,
@@ -639,14 +612,22 @@ watch(activeFilter, () => {
 }
 
 .mark-all-button {
-  min-height: 38px;
-  padding: 0 0.8rem;
-  color: var(--nn-ink);
+  min-height: 40px;
+  padding: 0 0.9rem;
+  color: var(--nn-sky);
   font: inherit;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 650;
-  background: var(--nn-brand);
-  border-radius: 9px;
+  background: transparent;
+  border: 1px solid var(--nn-line-sky);
+  border-radius: 10px;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.mark-all-button:hover:not(:disabled) {
+  background: rgb(91 206 250 / 12%);
 }
 
 .mark-all-button:disabled {
@@ -657,20 +638,18 @@ watch(activeFilter, () => {
 .notification-filters {
   display: flex;
   position: sticky;
-  top: 0;
+  top: 0.75rem;
   z-index: 30;
-  width: 100%;
-  height: 62px;
-  min-height: 62px;
-  align-items: stretch;
-  gap: 0.35rem;
-  padding: 0;
-  margin: 1rem 0;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.9rem;
+  padding: 0.25rem;
   overflow-x: auto;
-  background: color-mix(in srgb, var(--nn-raised) 88%, transparent);
-  border: 1px solid rgb(148 163 184 / 14%);
+  background: var(--nn-surface);
+  border: 1px solid var(--nn-line);
   border-radius: 12px;
-  backdrop-filter: blur(18px);
   scrollbar-width: none;
 }
 
@@ -680,32 +659,35 @@ watch(activeFilter, () => {
 
 .notification-filter {
   display: inline-flex;
-  width: 120px;
-  min-height: 0;
-  height: 100%;
-  flex: 0 0 120px;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
-  padding: 0 1.25rem;
+  min-height: 34px;
+  padding: 0 0.75rem;
   color: var(--nn-text-muted);
   font: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.82rem;
+  font-weight: 650;
+  white-space: nowrap;
   cursor: pointer;
   background: transparent;
   border: 0;
-  border-radius: 0;
+  border-radius: 9px;
+  transition:
+    color 0.16s ease,
+    background-color 0.16s ease;
 }
 
 .notification-filter:hover,
 .notification-filter.active {
   color: var(--nn-text);
-  background: rgb(91 206 250 / 14%);
+  background: rgb(91 206 250 / 16%);
 }
 
-.notification-filter.active {
-  box-shadow: inset 0 -2px var(--nn-sky);
+.notification-filter:focus-visible {
+  outline: 2px solid var(--nn-sky);
+  outline-offset: 2px;
 }
 
 .notification-filter small {
@@ -754,7 +736,7 @@ watch(activeFilter, () => {
 .notification-spinner {
   width: 26px;
   height: 26px;
-  border: 2px solid rgb(148 163 184 / 20%);
+  border: 2px solid var(--nn-line);
   border-top-color: var(--nn-sky);
   border-radius: 50%;
   animation: notification-spin 0.75s linear infinite;
@@ -780,9 +762,12 @@ watch(activeFilter, () => {
 
 .notification-empty {
   gap: 0.45rem;
-  background: var(--nn-panel);
-  border: 1px dashed rgb(148 163 184 / 16%);
-  border-radius: 18px;
+  margin-top: 0.9rem;
+  padding: 2.5rem 1.25rem;
+  background: var(--nn-card);
+  border: 1px dashed var(--nn-line);
+  border-radius: 16px;
+  animation: notification-row-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .notification-empty strong {
@@ -796,47 +781,63 @@ watch(activeFilter, () => {
 
 .notification-list {
   display: grid;
-  gap: 0;
-  margin: 0;
+  gap: 0.75rem;
+  margin: 0.9rem 0 0;
   padding: 0;
   list-style: none;
 }
 
 .notification-item {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr);
-  gap: 0.65rem;
-  padding: 0.75rem 0.1rem;
-  background: transparent;
-  border: 0;
-  border-bottom: 1px solid rgb(148 163 184 / 18%);
-  border-radius: 0;
+  position: relative;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 0.85rem;
+  padding: 1rem 1.05rem;
+  overflow: hidden;
+  background: var(--nn-card);
+  border: 1px solid var(--nn-line);
+  border-radius: 16px;
+  animation: notification-row-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--row-index, 0) * 28ms);
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease;
 }
 
-.notification-item.unread {
-  box-shadow: inset 2px 0 0 var(--nn-brand-narrow);
+.notification-item:hover {
+  background: var(--nn-card-hover);
+  border-color: var(--nn-line-sky);
 }
 
-.notification-item:last-child {
-  border-bottom: 0;
+.notification-item.unread::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background: var(--nn-brand-narrow);
 }
 
 .notification-type-icon {
   display: grid;
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   color: var(--nn-sky);
-  background: transparent;
-  border: 0;
-  border-radius: 0;
+  background: rgb(91 206 250 / 12%);
+  border-radius: 14px;
   place-items: center;
+}
+
+.notification-item:has(.notification-sender-link) .notification-type-icon {
+  background: transparent;
+  border-radius: 50%;
 }
 
 .notification-sender-avatar {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  background: var(--nn-fill);
   border-radius: 50%;
 }
 
@@ -934,11 +935,10 @@ watch(activeFilter, () => {
 
 .notification-item-footer {
   display: flex;
-  min-height: 20px;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 1rem;
-  margin-top: 0.35rem;
+  margin-top: 0.55rem;
   color: var(--nn-text-muted);
   font-size: 0.72rem;
 }
@@ -954,19 +954,24 @@ watch(activeFilter, () => {
 
 .notification-switch-enter-active,
 .notification-switch-leave-active {
-  transition:
-    opacity 0.2s ease,
-    transform 0.2s ease;
+  transition: opacity 0.16s ease;
 }
 
-.notification-switch-enter-from {
-  opacity: 0;
-  transform: translateY(8px);
-}
-
+.notification-switch-enter-from,
 .notification-switch-leave-to {
   opacity: 0;
-  transform: translateY(-5px);
+}
+
+@keyframes notification-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .notification-detail-overlay {
@@ -977,7 +982,8 @@ watch(activeFilter, () => {
   padding: 1.25rem;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--nn-media);
+  background: var(--nn-overlay);
+  backdrop-filter: blur(6px);
   place-items: center;
 }
 
@@ -988,10 +994,10 @@ watch(activeFilter, () => {
   padding: 1.5rem;
   overflow-y: auto;
   color: var(--nn-text-soft);
-  background: var(--nn-well);
-  border: 1px solid rgb(148 163 184 / 20%);
+  background: var(--nn-surface);
+  border: 1px solid var(--nn-line);
   border-radius: 18px;
-  box-shadow: 0 28px 80px rgb(0 0 0 / 48%);
+  box-shadow: var(--nn-shadow);
 }
 
 .notification-detail-close {
@@ -1049,7 +1055,6 @@ watch(activeFilter, () => {
   width: 42px;
   height: 42px;
   object-fit: cover;
-  background: var(--nn-fill);
   border-radius: 50%;
 }
 
@@ -1080,8 +1085,8 @@ watch(activeFilter, () => {
   line-height: 1.75;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  border-top: 1px solid rgb(148 163 184 / 14%);
-  border-bottom: 1px solid rgb(148 163 184 / 14%);
+  border-top: 1px solid var(--nn-line);
+  border-bottom: 1px solid var(--nn-line);
 }
 
 .notification-detail-actions {
@@ -1101,8 +1106,11 @@ watch(activeFilter, () => {
   font-weight: 650;
   cursor: pointer;
   background: var(--nn-fill);
-  border: 1px solid rgb(148 163 184 / 14%);
+  border: 1px solid var(--nn-line);
   border-radius: 9px;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease;
 }
 
 .notification-detail-actions .notification-detail-read {
@@ -1118,7 +1126,7 @@ watch(activeFilter, () => {
 
 .notification-detail-enter-active .notification-detail-dialog,
 .notification-detail-leave-active .notification-detail-dialog {
-  transition: transform 0.18s ease;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .notification-detail-enter-from,
@@ -1128,7 +1136,7 @@ watch(activeFilter, () => {
 
 .notification-detail-enter-from .notification-detail-dialog,
 .notification-detail-leave-to .notification-detail-dialog {
-  transform: translateY(8px) scale(0.98);
+  transform: translateY(4px);
 }
 
 @media (max-width: 900px) {
@@ -1148,38 +1156,17 @@ watch(activeFilter, () => {
     gap: 1rem;
   }
 
-  .notification-heading {
-    align-items: flex-start;
-  }
-
-  .notification-heading-icon {
-    width: 44px;
-    height: 44px;
-  }
-
-  .notification-heading h1 {
-    font-size: 1.35rem;
-  }
-
   .notification-actions {
     justify-content: space-between;
   }
 
   .notification-filters {
-    height: 54px;
-    min-height: 54px;
-    margin-top: 0.8rem;
+    top: calc(64px + env(safe-area-inset-top));
   }
 
   .notification-item {
-    grid-template-columns: 30px minmax(0, 1fr);
-    gap: 0.55rem;
-    padding: 0.65rem 0;
-  }
-
-  .notification-type-icon {
-    width: 30px;
-    height: 30px;
+    gap: 0.7rem;
+    padding: 0.9rem;
   }
 
   .notification-item-heading {
@@ -1202,6 +1189,26 @@ watch(activeFilter, () => {
 
   .notification-detail-dialog h2 {
     font-size: 1.15rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notification-item,
+  .notification-empty,
+  .notification-spinner {
+    animation: none;
+  }
+
+  .notification-switch-enter-active,
+  .notification-switch-leave-active,
+  .notification-detail-enter-active,
+  .notification-detail-leave-active,
+  .notification-detail-enter-active .notification-detail-dialog,
+  .notification-detail-leave-active .notification-detail-dialog,
+  .notification-item,
+  .notification-filter,
+  .mark-all-button {
+    transition: none;
   }
 }
 </style>

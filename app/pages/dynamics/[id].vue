@@ -472,18 +472,24 @@ useSeoMeta({
           class="detail-author-link"
         >
           <img
+            class="nn-ring"
             :src="dynamic.userAvatarUrl || defaultAvatar"
             :alt="`${dynamic.userName || dynamic.userAccount}的头像`"
           >
           <span>
             <strong>{{ dynamic.userName || dynamic.userAccount }}</strong>
+            <em
+              v-if="dynamic.pinned"
+              class="pin-mark"
+            >
+              <Pin :size="11" />
+              置顶
+            </em>
             <small>@{{ dynamic.userAccount }}</small>
+            <time :datetime="dynamic.createdAt">{{ formatTime }}</time>
           </span>
         </NuxtLink>
         <div class="detail-author-actions">
-          <time :datetime="dynamic.createdAt">
-            {{ formatTime }}
-          </time>
           <div
             v-if="isOwnDynamic"
             ref="moreMenuWrap"
@@ -559,7 +565,10 @@ useSeoMeta({
       <div
         v-if="dynamic.media?.length"
         class="detail-media"
-        :class="{ single: dynamic.media.length === 1 }"
+        :class="{
+          single: dynamic.media.length === 1,
+          pair: dynamic.media.length === 2
+        }"
       >
         <template
           v-for="media in dynamic.media"
@@ -623,6 +632,7 @@ useSeoMeta({
       >
         <button
           type="button"
+          class="tone-like"
           :class="{ active: interactionState.liked }"
           :disabled="interactionBusy === 'like'"
           :aria-pressed="interactionState.liked"
@@ -634,6 +644,7 @@ useSeoMeta({
         </button>
         <button
           type="button"
+          class="tone-save"
           :class="{ active: interactionState.favorited }"
           :disabled="interactionBusy === 'favorite'"
           :aria-pressed="interactionState.favorited"
@@ -645,6 +656,7 @@ useSeoMeta({
         </button>
         <button
           type="button"
+          class="tone-share"
           :class="{ active: interactionState.reposted }"
           :disabled="repostSubmitting"
           :aria-pressed="interactionState.reposted"
@@ -891,13 +903,27 @@ useSeoMeta({
   min-height: 100vh;
   min-height: 100dvh;
   touch-action: pan-y pinch-zoom;
-  padding: 2rem;
+  padding: 1.5rem 1.25rem 2.5rem;
   color: var(--nn-text-soft);
 }
 
 .dynamic-detail {
-  width: min(100%, 900px);
+  width: min(100%, 800px);
   margin: 0 auto;
+}
+
+.pin-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.05rem 0.4rem;
+  color: var(--nn-sky);
+  font-size: 0.75rem;
+  font-style: normal;
+  font-weight: 650;
+  line-height: 1.4;
+  background: rgb(91 206 250 / 12%);
+  border-radius: 999px;
 }
 
 .detail-nav {
@@ -913,9 +939,9 @@ useSeoMeta({
   color: var(--nn-text-muted);
   font-size: 0.8rem;
   text-decoration: none;
-  background: var(--nn-panel);
-  border: 1px solid rgb(148 163 184 / 12%);
-  border-radius: 9px;
+  background: var(--nn-fill);
+  border: 1px solid var(--nn-line);
+  border-radius: 10px;
 }
 
 .detail-back:hover {
@@ -925,11 +951,12 @@ useSeoMeta({
 
 .detail-author {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0 0.2rem 1rem;
-  border-bottom: 1px solid rgb(148 163 184 / 14%);
+  gap: 0.75rem 1rem;
+  padding: 0.35rem 0 1rem;
+  border-bottom: 1px solid var(--nn-line);
 }
 
 .detail-author-link {
@@ -946,40 +973,38 @@ useSeoMeta({
   height: 48px;
   flex: 0 0 auto;
   object-fit: cover;
-  background: var(--nn-fill);
   border-radius: 50%;
 }
 
 .detail-author-link span {
-  display: grid;
+  display: flex;
   min-width: 0;
-  gap: 0.15rem;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.45rem;
 }
 
 .detail-author-link strong {
   color: var(--nn-text);
-  font-size: 1rem;
+  font-size: 1.05rem;
+  font-weight: 650;
 }
 
-.detail-author-link small {
+.detail-author-link small,
+.detail-author-link time {
   color: var(--nn-text-muted);
-  font-size: 0.74rem;
+  font-size: 0.8rem;
 }
 
 .detail-author-link:hover strong {
   color: var(--nn-sky);
 }
 
-.detail-author time {
-  flex: 0 0 auto;
-  color: var(--nn-text-muted);
-  font-size: 0.72rem;
-}
-
 .detail-author-actions {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
+  margin-left: auto;
   gap: 0.65rem;
 }
 
@@ -1060,30 +1085,34 @@ useSeoMeta({
 
 .detail-follow {
   display: inline-flex;
-  min-height: 34px;
+  min-height: 36px;
   align-items: center;
   gap: 0.35rem;
-  padding: 0 0.75rem;
-  color: var(--nn-ink);
+  padding: 0 0.8rem;
+  color: var(--nn-sky);
   font: inherit;
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   font-weight: 650;
   cursor: pointer;
-  background: var(--nn-brand);
-  border: 1px solid rgb(91 206 250 / 34%);
+  background: transparent;
+  border: 1px solid var(--nn-line-sky);
   border-radius: 999px;
 }
 
+.detail-follow:hover {
+  background: rgb(91 206 250 / 12%);
+}
+
 .detail-follow span {
-  color: var(--nn-ink);
-  font-size: 0.68rem;
+  color: var(--nn-text-muted);
+  font-size: 0.75rem;
   font-weight: 550;
 }
 
 .detail-follow.active {
-  color: var(--nn-sky);
-  background: rgb(91 206 250 / 12%);
-  border-color: rgb(91 206 250 / 26%);
+  color: var(--nn-text-soft);
+  background: var(--nn-fill);
+  border-color: var(--nn-line);
 }
 
 .detail-follow:disabled,
@@ -1093,11 +1122,10 @@ useSeoMeta({
 }
 
 .detail-content {
-  min-height: 180px;
-  padding: 1.7rem 0.2rem;
+  padding: 1.15rem 0 0.35rem;
   color: var(--nn-text-soft);
-  font-size: 1rem;
-  line-height: 1.9;
+  font-size: 0.98rem;
+  line-height: 1.7;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -1105,12 +1133,16 @@ useSeoMeta({
 .detail-media {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.45rem;
-  margin-bottom: 1rem;
+  gap: 0.4rem;
+  margin-top: 1rem;
 }
 
 .detail-media.single {
   grid-template-columns: 1fr;
+}
+
+.detail-media.pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .detail-media-trigger {
@@ -1121,9 +1153,13 @@ useSeoMeta({
   padding: 0;
   overflow: hidden;
   cursor: zoom-in;
-  background: transparent;
+  background: var(--nn-well);
   border: 0;
-  border-radius: 10px;
+  border-radius: 12px;
+}
+
+.detail-media.single .detail-media-trigger {
+  border-radius: 16px;
 }
 
 .detail-media-trigger:focus-visible {
@@ -1139,10 +1175,10 @@ useSeoMeta({
   align-items: center;
   gap: 0.3rem;
   padding: 0.35rem 0.55rem;
-  color: #fff;
-  font-size: 0.7rem;
+  color: var(--nn-on-media);
+  font-size: 0.75rem;
   font-weight: 650;
-  background: rgb(2 6 23 / 68%);
+  background: var(--nn-media);
   border-radius: 999px;
   pointer-events: none;
 }
@@ -1153,25 +1189,27 @@ useSeoMeta({
   aspect-ratio: 1;
   object-fit: cover;
   background: var(--nn-well);
-  border-radius: 10px;
+  border-radius: 12px;
 }
 
 .detail-media.single img,
 .detail-media.single video {
-  max-height: 70vh;
+  max-height: min(72vh, 680px);
   aspect-ratio: auto;
   object-fit: contain;
+  border-radius: 16px;
 }
 
 .detail-location {
   display: flex;
   align-items: flex-start;
   gap: 0.55rem;
+  margin-top: 1rem;
   padding: 0.85rem 1rem;
   color: var(--nn-sky);
   text-decoration: none;
   background: rgb(91 206 250 / 10%);
-  border: 1px solid rgb(91 206 250 / 18%);
+  border: 1px solid var(--nn-line-sky);
   border-radius: 12px;
 }
 
@@ -1191,7 +1229,7 @@ useSeoMeta({
 
 .detail-location strong {
   color: var(--nn-sky);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   font-weight: 550;
   line-height: 1.55;
   overflow-wrap: anywhere;
@@ -1202,46 +1240,52 @@ useSeoMeta({
 }
 
 .detail-interactions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  padding: 0.55rem;
-  margin-top: 0.9rem;
-  background: var(--nn-panel);
-  border: 1px solid rgb(148 163 184 / 12%);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+  padding: 0.35rem;
+  margin-top: 1rem;
+  background: var(--nn-fill);
+  border: 1px solid var(--nn-line);
   border-radius: 12px;
 }
 
 .detail-interactions button {
   display: inline-flex;
-  min-height: 38px;
-  flex: 1 1 120px;
+  min-height: 40px;
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
-  padding: 0 0.75rem;
+  padding: 0 0.55rem;
   color: var(--nn-text-muted);
   font: inherit;
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   cursor: pointer;
   background: transparent;
   border: 1px solid transparent;
   border-radius: 9px;
   transition:
-    color 0.18s ease,
-    background-color 0.18s ease,
-    border-color 0.18s ease;
+    color 0.16s ease,
+    background-color 0.16s ease,
+    border-color 0.16s ease;
 }
 
 .detail-interactions button:hover {
   color: var(--nn-text-soft);
-  background: rgb(148 163 184 / 8%);
+  background: var(--nn-fill-hover);
 }
 
-.detail-interactions button.active {
+.detail-interactions button.tone-like.active,
+.detail-interactions button.tone-save.active {
+  color: var(--nn-pink);
+  background: rgb(245 169 184 / 14%);
+  border-color: var(--nn-line-pink);
+}
+
+.detail-interactions button.tone-share.active {
   color: var(--nn-sky);
   background: rgb(91 206 250 / 12%);
-  border-color: rgb(91 206 250 / 22%);
+  border-color: var(--nn-line-sky);
 }
 
 .detail-interactions strong {
@@ -1258,17 +1302,18 @@ useSeoMeta({
   padding: 1rem;
   overflow-y: auto;
   touch-action: pan-y pinch-zoom;
-  background: var(--nn-media);
+  background: var(--nn-overlay);
+  backdrop-filter: blur(6px);
   place-items: center;
 }
 
 .repost-dialog-panel {
   width: min(100%, 600px);
   padding: 1rem;
-  background: var(--nn-well);
-  border: 1px solid rgb(148 163 184 / 20%);
+  background: var(--nn-surface);
+  border: 1px solid var(--nn-line);
   border-radius: 18px;
-  box-shadow: 0 28px 80px rgb(0 0 0 / 52%);
+  box-shadow: var(--nn-shadow);
 }
 
 .repost-dialog-header {
@@ -1277,7 +1322,7 @@ useSeoMeta({
   justify-content: space-between;
   gap: 1rem;
   padding-bottom: 0.8rem;
-  border-bottom: 1px solid rgb(148 163 184 / 12%);
+  border-bottom: 1px solid var(--nn-line);
 }
 
 .repost-dialog-header h2 {
@@ -1314,7 +1359,7 @@ useSeoMeta({
   padding: 0.8rem;
   margin-top: 0.8rem;
   background: var(--nn-field);
-  border: 1px solid rgb(148 163 184 / 12%);
+  border: 1px solid var(--nn-line);
   border-radius: 12px;
 }
 
@@ -1367,8 +1412,8 @@ useSeoMeta({
   line-height: 1.65;
   resize: vertical;
   background: var(--nn-field);
-  border: 1px solid rgb(148 163 184 / 16%);
-  border-radius: 11px;
+  border: 1px solid var(--nn-line);
+  border-radius: 10px;
   outline: none;
 }
 
@@ -1445,9 +1490,9 @@ useSeoMeta({
 }
 
 .comments-section {
-  margin-top: 1.5rem;
-  padding-top: 1.2rem;
-  border-top: 1px solid rgb(148 163 184 / 14%);
+  margin-top: 1.75rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid var(--nn-line);
 }
 
 .comments-header h2 {
@@ -1468,8 +1513,8 @@ useSeoMeta({
   margin-top: 0.9rem;
   padding: 0.75rem;
   background: var(--nn-panel);
-  border: 1px solid rgb(148 163 184 / 14%);
-  border-radius: 12px;
+  border: 1px solid var(--nn-line);
+  border-radius: 16px;
 }
 
 .reply-target {
@@ -1506,13 +1551,14 @@ useSeoMeta({
   line-height: 1.6;
   resize: vertical;
   background: var(--nn-field);
-  border: 1px solid rgb(148 163 184 / 15%);
-  border-radius: 9px;
+  border: 1px solid var(--nn-line);
+  border-radius: 10px;
   outline: none;
 }
 
 .comment-composer textarea:focus {
   border-color: var(--nn-sky);
+  box-shadow: 0 0 0 3px rgb(91 206 250 / 24%);
 }
 
 .comment-composer-actions {
@@ -1570,9 +1616,13 @@ useSeoMeta({
 
 .comments-empty {
   margin: 0.9rem 0 0;
+  padding: 1.15rem 1rem;
   color: var(--nn-text-muted);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   text-align: center;
+  background: var(--nn-fill);
+  border: 1px dashed var(--nn-line);
+  border-radius: 12px;
 }
 
 .comments-error {
@@ -1606,7 +1656,7 @@ useSeoMeta({
   margin-top: 1.2rem;
   color: var(--nn-text-muted);
   font-size: 0.72rem;
-  border-top: 1px solid rgb(148 163 184 / 14%);
+  border-top: 1px solid var(--nn-line);
 }
 
 .detail-footer a {
@@ -1623,24 +1673,20 @@ useSeoMeta({
 
 @media (max-width: 720px) {
   .dynamic-detail-page {
-    padding: 1rem;
+    padding: 1rem 1rem 1.5rem;
   }
 
   .detail-author {
     align-items: flex-start;
-    flex-direction: column;
-    gap: 0.65rem;
+    gap: 0.75rem;
   }
 
   .detail-author-actions {
-    width: 100%;
-    flex-wrap: wrap;
-    justify-content: space-between;
+    flex: 0 0 auto;
   }
 
   .detail-content {
-    min-height: 150px;
-    padding: 1.3rem 0.1rem;
+    padding: 1rem 0 0.2rem;
     font-size: 0.94rem;
   }
 
@@ -1652,8 +1698,8 @@ useSeoMeta({
     grid-template-columns: 1fr;
   }
 
-  .detail-interactions button {
-    flex-basis: calc(50% - 0.25rem);
+  .detail-media.pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .repost-dialog-panel textarea,

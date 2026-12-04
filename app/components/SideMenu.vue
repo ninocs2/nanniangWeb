@@ -1,6 +1,15 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
-import { Bell, LogOut, Moon, MoreHorizontal, Settings, SquarePen, Sun } from 'lucide-vue-next'
+import {
+  Bell,
+  LogOut,
+  MessageCircle,
+  Moon,
+  MoreHorizontal,
+  Settings,
+  SquarePen,
+  Sun
+} from 'lucide-vue-next'
 import { sideMenuItems } from '@/utils/side-menu'
 import type { SideMenuItem } from '@/utils/side-menu'
 import { useSystemConfig } from '@/api/system'
@@ -30,16 +39,29 @@ const userDisplayName = computed(() => (
 const userAccount = computed(() => userInfo.value?.account ?? '')
 const defaultAvatarUrl = computed(() => systemConfig.value?.defaultAvatarUrl || '/yuban.png')
 const userAvatar = computed(() => userInfo.value?.avatarUrl || defaultAvatarUrl.value)
-const menuItems = computed<SideMenuItem[]>(() => sideMenuItems.map(item => (
-  item.to === '/notifications'
-    ? { ...item, badge: unread.value.total }
-    : item
-)))
+const menuItems = computed<SideMenuItem[]>(() => sideMenuItems.map((item) => {
+  if (item.to === '/notifications') {
+    return {
+      ...item,
+      badge: Math.max(0, unread.value.total - unread.value.privateMessage)
+    }
+  }
+  if (item.to === '/notifications/chat') {
+    return { ...item, badge: unread.value.privateMessage }
+  }
+  return item
+}))
 const desktopMenuItems = computed(() => (
   menuItems.value.filter(item => item.to !== '/activities/new')
 ))
-const unreadBadge = computed(() => (
-  unread.value.total > 99 ? '99+' : String(unread.value.total)
+const messageUnread = computed(() => (
+  Math.max(0, unread.value.total - unread.value.privateMessage)
+))
+const messageUnreadBadge = computed(() => (
+  messageUnread.value > 99 ? '99+' : String(messageUnread.value)
+))
+const privateUnreadBadge = computed(() => (
+  unread.value.privateMessage > 99 ? '99+' : String(unread.value.privateMessage)
 ))
 const mobileProfilePath = computed(() => (
   isLoggedIn.value && userAccount.value ? `/@${userAccount.value}` : '/taffy'
@@ -56,9 +78,8 @@ const mobileNavItems = computed<SideMenuItem[]>(() => {
 const isMobileNavActive = (item: SideMenuItem) => {
   if (!item.to) return false
   const resolvedPath = router.resolve(item.to).path
-  return resolvedPath === '/'
-    ? route.path === '/'
-    : route.path === resolvedPath || route.path.startsWith(`${resolvedPath}/`)
+  if (resolvedPath === '/' || item.exact) return route.path === resolvedPath
+  return route.path === resolvedPath || route.path.startsWith(`${resolvedPath}/`)
 }
 
 const requestLogout = () => {
@@ -268,16 +289,31 @@ if (import.meta.client) {
       <div class="mobile-header-actions">
         <NuxtLink
           v-if="isLoggedIn"
+          to="/notifications/chat"
+          class="mobile-notification"
+          :aria-label="unread.privateMessage > 0
+            ? `私聊，${unread.privateMessage} 条未读`
+            : '私聊'"
+          title="私聊"
+        >
+          <MessageCircle :size="19" />
+          <span
+            v-if="unread.privateMessage > 0"
+            class="mobile-notification-badge"
+          >{{ privateUnreadBadge }}</span>
+        </NuxtLink>
+        <NuxtLink
+          v-if="isLoggedIn"
           to="/notifications"
           class="mobile-notification"
-          :aria-label="unread.total > 0 ? `公告，${unread.total} 条未读` : '公告'"
-          title="公告"
+          :aria-label="messageUnread > 0 ? `消息，${messageUnread} 条未读` : '消息'"
+          title="消息"
         >
           <Bell :size="19" />
           <span
-            v-if="unread.total > 0"
+            v-if="messageUnread > 0"
             class="mobile-notification-badge"
-          >{{ unreadBadge }}</span>
+          >{{ messageUnreadBadge }}</span>
         </NuxtLink>
         <div
           ref="mobileMoreWrap"

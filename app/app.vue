@@ -15,6 +15,12 @@ const documentTitle = computed(() => (
   currentPageTitle.value ? `${currentPageTitle.value}-${title}` : title
 ))
 
+const pageKey = (currentRoute) => (
+  currentRoute.path.startsWith('/notifications/chat')
+    ? '/notifications/chat'
+    : currentRoute.path
+)
+
 const handleLogoutRequest = () => {
   showLogoutConfirm.value = true
 }
@@ -40,9 +46,9 @@ useSeoMeta({
   <UApp>
     <div class="app-content">
       <UMain>
-        <NuxtPage :page-key="route => route.path" />
+        <NuxtPage :page-key="pageKey" />
       </UMain>
-      <SiteFooter />
+      <SiteFooter v-if="!route.path.startsWith('/notifications/chat')" />
     </div>
   </UApp>
 

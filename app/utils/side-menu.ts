@@ -3,6 +3,7 @@ export interface SideMenuItem {
   icon?: string
   to?: string
   badge?: number
+  exact?: boolean
   children?: SideMenuItem[]
 }
 
@@ -27,8 +28,14 @@ export const sideMenuItems: SideMenuItem[] = [
     to: '/activities/new'
   },
   {
-    label: '公告',
+    label: '消息',
     icon: 'i-lucide-bell',
-    to: '/notifications'
+    to: '/notifications',
+    exact: true
+  },
+  {
+    label: '私聊',
+    icon: 'i-lucide-message-circle',
+    to: '/notifications/chat'
   }
 ]

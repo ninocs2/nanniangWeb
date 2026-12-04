@@ -374,6 +374,8 @@ useSeoMeta({
       :blocked="blockState.blocked"
       :block-loading="blockLoading"
       :can-block="!isOwner"
+      :can-chat="!isOwner && !space.blockedByOwner && !blockState.blocked"
+      :chat-path="`/notifications/chat/${encodeURIComponent(space.profile.account)}`"
       @follow="handleFollowClick"
       @block="handleBlockClick"
     />

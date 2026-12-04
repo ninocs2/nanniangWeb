@@ -252,11 +252,13 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
             <span class="nn-skeleton space-skeleton-avatar" />
           </span>
           <div class="space-dynamic-body">
-            <header>
+            <header class="space-skeleton-header">
               <span class="nn-skeleton space-skeleton-name" />
+              <span class="nn-skeleton space-skeleton-handle" />
               <span class="nn-skeleton space-skeleton-time" />
             </header>
             <div class="space-dynamic-content space-skeleton-copy">
+              <span class="nn-skeleton" />
               <span class="nn-skeleton" />
               <span class="nn-skeleton" />
             </div>
@@ -264,8 +266,11 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
               <span class="nn-skeleton space-skeleton-media" />
             </div>
             <footer>
+              <span class="nn-skeleton space-skeleton-stat" />
+              <span class="nn-skeleton space-skeleton-stat" />
+              <span class="nn-skeleton space-skeleton-stat" />
+              <span class="nn-skeleton space-skeleton-stat" />
               <span class="nn-skeleton space-skeleton-location" />
-              <span class="nn-skeleton space-skeleton-detail" />
             </footer>
           </div>
         </div>
@@ -351,6 +356,7 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
               :aria-label="`查看 ${entry.item.userName || account} 的用户空间`"
             >
               <img
+                class="nn-ring"
                 :src="entry.item.userAvatarUrl || defaultAvatarUrl"
                 :alt="`${entry.item.userName || account}的头像`"
               >
@@ -365,6 +371,13 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
             >
               <header>
                 <strong>{{ entry.item.userName || account }}</strong>
+                <em
+                  v-if="entry.item.pinned"
+                  class="pin-mark"
+                >
+                  <Pin :size="11" />
+                  置顶
+                </em>
                 <span class="space-author-account">@{{ entry.item.userAccount || account }}</span>
                 <time :datetime="entry.item.createdAt">
                   <CalendarDays :size="13" />
@@ -512,13 +525,29 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
 
 <style scoped>
 .space-activity {
-  width: min(calc(100% - 2rem), 1040px);
+  width: min(100%, 1180px);
   margin: 0 auto;
-  padding: clamp(2rem, 6vw, 4.5rem) 0 6rem;
+  padding: 1.25rem clamp(1.2rem, 5vw, 4rem) 4rem;
   scroll-margin-top: 130px;
 }
 
+.pin-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.05rem 0.4rem;
+  color: var(--nn-sky);
+  font-size: 0.75rem;
+  font-style: normal;
+  font-weight: 650;
+  line-height: 1.4;
+  background: rgb(91 206 250 / 12%);
+  border-radius: 999px;
+}
+
 .space-dynamic-list {
+  display: grid;
+  gap: 0.75rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -526,24 +555,38 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
 
 .space-dynamic-row {
   display: block;
-  border-bottom: 1px solid rgb(148 163 184 / 15%);
+  position: relative;
+  background: var(--nn-card);
+  border: 1px solid var(--nn-line);
+  border-radius: 16px;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease;
+}
+
+.space-dynamic-row:has(.space-more-menu) {
+  z-index: 4;
+}
+
+.space-dynamic-row:hover {
+  background: var(--nn-card-hover);
+  border-color: var(--nn-line-sky);
 }
 
 .space-dynamic-row-link {
   display: grid;
   position: relative;
-  grid-template-columns: 52px minmax(0, 1fr);
-  gap: 0.95rem;
-  padding: 1.25rem 0.35rem;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 0.85rem;
+  padding: 1rem 1.05rem;
   color: inherit;
   text-decoration: none;
-  transition: background-color 0.18s ease;
 }
 
 .space-more-wrap {
   position: absolute;
-  top: 0.85rem;
-  right: 0.25rem;
+  top: 0.75rem;
+  right: 0.75rem;
   z-index: 5;
 }
 
@@ -617,10 +660,6 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
   opacity: 0.55;
 }
 
-.space-dynamic-row-link:hover {
-  background: rgb(91 206 250 / 6%);
-}
-
 .space-dynamic-summary-link:focus-visible,
 .space-dynamic-avatar-link:focus-visible {
   outline: 2px solid var(--nn-sky);
@@ -640,21 +679,24 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
 }
 
 .space-join-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
   align-items: center;
-  gap: 0.75rem;
-  padding: 1rem 0.2rem;
-  border-bottom: 1px solid rgb(148 163 184 / 15%);
+  gap: 0.85rem;
+  padding: 0.9rem 1.05rem;
+  background: var(--nn-fill);
+  border: 1px solid var(--nn-line);
+  border-radius: 16px;
 }
 
 .space-join-icon {
   display: grid;
-  width: 38px;
-  height: 38px;
+  width: 48px;
+  height: 48px;
   flex: 0 0 auto;
   color: var(--nn-sky);
   background: rgb(91 206 250 / 12%);
-  border-radius: 10px;
+  border-radius: 50%;
   place-items: center;
 }
 
@@ -676,8 +718,9 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
   font-size: 0.68rem;
 }
 
-.space-dynamic-row:last-child {
-  border-bottom: 0;
+.space-skeleton-row:hover {
+  background: var(--nn-card);
+  border-color: var(--nn-line);
 }
 
 .space-skeleton-row-link {
@@ -694,14 +737,26 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
   border-radius: 50%;
 }
 
+.space-skeleton-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.45rem;
+}
+
 .space-skeleton-name {
-  width: 7.5rem;
+  width: 6.4rem;
   height: 0.84rem;
 }
 
+.space-skeleton-handle {
+  width: 4.2rem;
+  height: 0.62rem;
+}
+
 .space-skeleton-time {
-  width: 7.5rem;
-  height: 0.68rem;
+  width: 5rem;
+  height: 0.62rem;
 }
 
 .space-skeleton-copy {
@@ -715,38 +770,47 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
   height: 0.74rem;
 }
 
+.space-skeleton-copy > span:nth-child(2) {
+  width: 92%;
+}
+
 .space-skeleton-copy > span:last-child {
-  width: 68%;
+  width: 64%;
+}
+
+.space-skeleton-row .space-dynamic-media.media-single {
+  width: min(100%, 280px);
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .space-dynamic-media > .space-skeleton-media {
   display: block;
   position: relative;
   inset: auto;
-  width: min(100%, 480px);
+  width: 100%;
   min-width: 0;
-  height: auto;
-  max-height: 400px;
-  aspect-ratio: 6 / 5;
+  height: 168px;
+  aspect-ratio: auto;
   padding: 0;
-  background-color: rgb(148 163 184 / 8%);
+  background-color: var(--nn-fill);
   border-radius: 12px;
 }
 
-.space-skeleton-location {
-  width: 7.2rem;
+.space-skeleton-stat {
+  width: 2.2rem;
   height: 0.68rem;
+  border-radius: 999px;
 }
 
-.space-skeleton-detail {
-  width: 6.2rem;
+.space-skeleton-location {
+  width: 6.4rem;
   height: 0.68rem;
 }
 
 .space-dynamic-avatar {
   display: block;
-  width: 52px;
-  height: 52px;
+  width: 48px;
+  height: 48px;
 }
 
 .space-dynamic-avatar img {
@@ -771,7 +835,8 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
 
 .space-dynamic-summary-link > header strong {
   color: var(--nn-text);
-  font-size: 0.98rem;
+  font-size: 1rem;
+  font-weight: 650;
 }
 
 .space-dynamic-summary-link > header time {
@@ -789,14 +854,17 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
 }
 
 .space-dynamic-content {
-  display: block;
-  margin-top: 0.65rem;
+  display: -webkit-box;
+  margin-top: 0.55rem;
+  overflow: hidden;
   color: var(--nn-text-soft);
-  font-size: 0.98rem;
-  line-height: 1.75;
+  font-size: 0.94rem;
+  line-height: 1.65;
   text-decoration: none;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 8;
 }
 
 .space-repost-thought {
@@ -812,7 +880,7 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
   padding: 0.75rem;
   margin-top: 0.65rem;
   background: var(--nn-field);
-  border: 1px solid rgb(148 163 184 / 12%);
+  border: 1px solid var(--nn-line);
   border-radius: 12px;
 }
 
@@ -835,25 +903,41 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
   color: var(--nn-text);
 }
 
+.space-dynamic-content.space-skeleton-copy {
+  display: grid;
+  margin-top: 0.65rem;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}
+
 .space-dynamic-media {
   display: grid;
   position: relative;
   align-items: start;
-  width: min(100%, 480px);
+  width: min(100%, 520px);
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.4rem;
-  margin-top: 0.75rem;
+  gap: 0.35rem;
+  margin-top: 0.7rem;
   overflow: hidden;
 }
 
 .space-dynamic-media img {
   display: block;
   width: 100%;
-  height: auto;
-  max-height: 400px;
-  object-fit: contain;
+  height: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
   background: var(--nn-well);
   border-radius: 12px;
+}
+
+.space-dynamic-media.media-single img {
+  width: auto;
+  max-width: min(100%, 520px);
+  height: auto;
+  max-height: 420px;
+  aspect-ratio: auto;
+  object-fit: contain;
 }
 
 .space-media-trigger {
@@ -883,25 +967,33 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
   justify-content: center;
   width: 28px;
   height: 28px;
-  color: #fff;
-  background: rgb(2 6 23 / 68%);
+  color: var(--nn-on-media);
+  background: var(--nn-media);
   border-radius: 50%;
   pointer-events: none;
 }
 
 .space-dynamic-media.media-single {
-  grid-template-columns: 1fr;
+  width: fit-content;
+  max-width: min(100%, 520px);
+  grid-template-columns: max-content;
+}
+
+.space-dynamic-media.media-single .space-media-trigger {
+  width: auto;
+  max-width: 100%;
 }
 
 .space-dynamic-media > span {
   display: grid;
   position: absolute;
-  right: 0.35rem;
-  bottom: 0.35rem;
+  top: 0.4rem;
+  right: 0.4rem;
   min-width: 28px;
   height: 22px;
+  padding: 0 0.35rem;
   color: var(--nn-on-media);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   background: var(--nn-media);
   border-radius: 999px;
   place-items: center;
@@ -911,10 +1003,12 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.45rem;
-  margin-top: 0.75rem;
+  gap: 0.35rem 0.85rem;
+  margin-top: 0.8rem;
+  padding-top: 0.7rem;
   color: var(--nn-text-muted);
-  font-size: 0.76rem;
+  font-size: 0.75rem;
+  border-top: 1px solid var(--nn-line);
 }
 
 .space-dynamic-body > footer span {
@@ -926,15 +1020,15 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
 }
 
 .space-stat-item {
-  padding: 0.28rem 0.5rem;
   color: var(--nn-text-muted);
-  background: var(--nn-fill);
-  border: 1px solid var(--nn-line);
-  border-radius: 999px;
 }
 
 .space-location-stat {
-  margin-left: auto;
+  color: var(--nn-text-muted);
+}
+
+.space-location-stat svg {
+  flex: 0 0 auto;
   color: var(--nn-sky);
 }
 
@@ -945,8 +1039,8 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
   padding: 3rem 1rem;
   color: var(--nn-text-muted);
   text-align: center;
-  background: var(--nn-panel);
-  border: 1px dashed rgb(148 163 184 / 16%);
+  background: var(--nn-card);
+  border: 1px dashed var(--nn-line);
   border-radius: 16px;
 }
 
@@ -991,27 +1085,27 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
 @media (max-width: 720px) {
   .space-activity {
     width: 100%;
-    padding: 1.5rem 1rem calc(2.5rem + env(safe-area-inset-bottom));
+    padding: 1rem 1rem calc(2.5rem + env(safe-area-inset-bottom));
+  }
+
+  .space-dynamic-row-link,
+  .space-join-row {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 0.7rem;
   }
 
   .space-dynamic-row-link {
-    grid-template-columns: 44px minmax(0, 1fr);
-    gap: 0.7rem;
-    padding: 1rem 0;
+    padding: 0.9rem;
   }
 
-  .space-dynamic-avatar {
+  .space-dynamic-avatar,
+  .space-join-icon {
     width: 44px;
     height: 44px;
   }
 
   .space-dynamic-body > footer {
-    gap: 0.4rem;
-  }
-
-  .space-location-stat {
-    width: 100%;
-    margin-left: 0;
+    gap: 0.35rem 0.7rem;
   }
 }
 </style>

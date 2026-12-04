@@ -4,6 +4,7 @@ import {
   LayoutGrid,
   MapPin,
   MessageCircle,
+  Pin,
   Rows3,
   SquarePen
 } from 'lucide-vue-next'
@@ -192,10 +193,12 @@ useSeoMeta({
                 <span class="row-author">
                   <span class="nn-skeleton dynamic-list-skeleton-name" />
                   <span class="nn-skeleton dynamic-list-skeleton-handle" />
+                  <span class="nn-skeleton dynamic-list-skeleton-time" />
                 </span>
-                <span class="nn-skeleton dynamic-list-skeleton-time" />
               </header>
               <div class="row-content dynamic-list-skeleton-copy">
+                <span class="nn-skeleton" />
+                <span class="nn-skeleton" />
                 <span class="nn-skeleton" />
               </div>
               <div class="row-media row-media--single">
@@ -208,7 +211,11 @@ useSeoMeta({
                 <span class="nn-skeleton dynamic-list-skeleton-comment-count" />
               </header>
               <div class="row-comment-list">
-                <div class="row-comment">
+                <div
+                  v-for="commentIndex in 2"
+                  :key="commentIndex"
+                  class="row-comment"
+                >
                   <span class="nn-skeleton row-comment-skeleton-avatar" />
                   <div class="row-comment-skeleton-copy">
                     <span class="nn-skeleton row-comment-skeleton-name" />
@@ -236,12 +243,12 @@ useSeoMeta({
             <header>
               <div class="dynamic-author">
                 <span class="nn-skeleton dynamic-grid-skeleton-avatar" />
-                <span>
+                <span class="dynamic-author-meta">
                   <span class="nn-skeleton dynamic-grid-skeleton-name" />
                   <span class="nn-skeleton dynamic-grid-skeleton-handle" />
+                  <span class="nn-skeleton dynamic-grid-skeleton-time" />
                 </span>
               </div>
-              <span class="nn-skeleton dynamic-grid-skeleton-time" />
             </header>
             <div class="dynamic-content dynamic-grid-skeleton-copy">
               <span class="nn-skeleton" />
@@ -299,11 +306,19 @@ useSeoMeta({
             <header>
               <div class="dynamic-author">
                 <img
+                  class="nn-ring"
                   :src="item.userAvatarUrl || defaultAvatar"
                   :alt="`${item.userName || item.userAccount}的头像`"
                 >
                 <span class="dynamic-author-meta">
                   <strong>{{ item.userName || item.userAccount }}</strong>
+                  <em
+                    v-if="item.pinned"
+                    class="pin-mark"
+                  >
+                    <Pin :size="11" />
+                    置顶
+                  </em>
                   <small>@{{ item.userAccount }}</small>
                   <time :datetime="item.createdAt">{{ formatTime(item.createdAt) }}</time>
                 </span>
@@ -362,6 +377,7 @@ useSeoMeta({
           >
             <span class="row-avatar">
               <img
+                class="nn-ring"
                 :src="item.userAvatarUrl || defaultAvatar"
                 :alt="`${item.userName || item.userAccount}的头像`"
               >
@@ -370,6 +386,13 @@ useSeoMeta({
               <header>
                 <span class="row-author">
                   <strong>{{ item.userName || item.userAccount }}</strong>
+                  <em
+                    v-if="item.pinned"
+                    class="pin-mark"
+                  >
+                    <Pin :size="11" />
+                    置顶
+                  </em>
                   <span>@{{ item.userAccount }}</span>
                   <time :datetime="item.createdAt">{{ formatTime(item.createdAt) }}</time>
                 </span>
@@ -481,7 +504,7 @@ useSeoMeta({
 }
 
 .dynamics-layout {
-  width: min(100%, 1440px);
+  width: min(100%, 1200px);
   margin: 0 auto;
 }
 
@@ -490,22 +513,24 @@ useSeoMeta({
   align-items: flex-end;
   justify-content: space-between;
   gap: 1.5rem;
-  padding-bottom: 1.35rem;
-  border-bottom: 1px solid rgb(148 163 184 / 14%);
+  padding-bottom: 1.15rem;
+  border-bottom: 1px solid var(--nn-line);
 }
 
 .dynamics-header p {
   margin: 0 0 0.35rem;
   color: var(--nn-sky);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 750;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
 }
 
 .dynamics-header h1 {
   margin: 0;
   color: var(--nn-text);
-  font-size: clamp(1.8rem, 4vw, 2.7rem);
+  font-size: clamp(1.75rem, 3vw, 2rem);
+  font-weight: 650;
+  line-height: 1.2;
 }
 
 .dynamics-header div > span {
@@ -526,7 +551,7 @@ useSeoMeta({
   display: flex;
   padding: 0.25rem;
   background: var(--nn-panel);
-  border: 1px solid rgb(148 163 184 / 14%);
+  border: 1px solid var(--nn-line);
   border-radius: 10px;
 }
 
@@ -548,7 +573,7 @@ useSeoMeta({
 
 .view-switch button.active {
   color: var(--nn-text);
-  background: rgb(91 206 250 / 16%);
+  background: rgb(91 206 250 / 14%);
   box-shadow: inset 0 0 0 1px var(--nn-line-sky);
 }
 
@@ -558,27 +583,46 @@ useSeoMeta({
   align-items: center;
   gap: 0.4rem;
   padding: 0 0.9rem;
-  color: var(--nn-text);
+  color: var(--nn-sky);
   font-size: 0.8rem;
   font-weight: 650;
   text-decoration: none;
-  background: rgb(91 206 250 / 16%);
-  border: 1px solid rgb(91 206 250 / 26%);
-  border-radius: 9px;
+  background: transparent;
+  border: 1px solid var(--nn-line-sky);
+  border-radius: 10px;
 }
 
 .publish-link:hover {
-  background: rgb(91 206 250 / 26%);
+  background: rgb(91 206 250 / 12%);
+}
+
+.pin-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.05rem 0.4rem;
+  color: var(--nn-sky);
+  font-size: 0.75rem;
+  font-style: normal;
+  font-weight: 650;
+  line-height: 1.4;
+  background: rgb(91 206 250 / 12%);
+  border-radius: 999px;
 }
 
 .feed-empty {
   display: grid;
-  min-height: 360px;
+  min-height: 280px;
   align-content: center;
   justify-items: center;
-  gap: 0.7rem;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 2.5rem 1.25rem;
   color: var(--nn-text-muted);
   text-align: center;
+  background: var(--nn-card);
+  border: 1px solid var(--nn-line);
+  border-radius: 16px;
 }
 
 .feed-empty p {
@@ -595,46 +639,52 @@ useSeoMeta({
 
 .feed-empty button,
 .feed-empty a {
-  padding: 0.4rem 0.75rem;
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  padding: 0 0.9rem;
   color: var(--nn-sky);
   font: inherit;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
+  font-weight: 650;
   text-decoration: none;
   cursor: pointer;
-  background: rgb(91 206 250 / 14%);
-  border: 0;
-  border-radius: 8px;
+  background: transparent;
+  border: 1px solid var(--nn-line-sky);
+  border-radius: 10px;
+}
+
+.feed-empty button:hover,
+.feed-empty a:hover {
+  background: rgb(91 206 250 / 12%);
 }
 
 .dynamic-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
-  margin-top: 1.2rem;
+  gap: 0.75rem;
+  margin-top: 1rem;
 }
 
 .dynamic-card {
   display: flex;
   min-width: 0;
-  min-height: 220px;
   flex-direction: column;
   padding: 1rem;
   color: inherit;
   text-decoration: none;
   cursor: pointer;
   background: var(--nn-card);
-  border: 1px solid rgb(148 163 184 / 14%);
+  border: 1px solid var(--nn-line);
   border-radius: 16px;
   transition:
-    border-color 0.18s ease,
-    background-color 0.18s ease,
-    transform 0.18s ease;
+    border-color 0.16s ease,
+    background-color 0.16s ease;
 }
 
 .dynamic-card:hover {
   background: var(--nn-card-hover);
-  border-color: rgb(91 206 250 / 28%);
-  transform: translateY(-2px);
+  border-color: var(--nn-line-sky);
 }
 
 .dynamic-grid-skeleton-card {
@@ -643,8 +693,7 @@ useSeoMeta({
 
 .dynamic-grid-skeleton-card:hover {
   background: var(--nn-card);
-  border-color: rgb(148 163 184 / 14%);
-  transform: none;
+  border-color: var(--nn-line);
 }
 
 .dynamic-grid-skeleton-avatar {
@@ -666,9 +715,8 @@ useSeoMeta({
 }
 
 .dynamic-grid-skeleton-time {
-  width: 5.2rem;
-  height: 0.62rem;
-  flex: 0 0 auto;
+  width: 3.6rem;
+  height: 0.58rem;
 }
 
 .dynamic-grid-skeleton-copy {
@@ -690,18 +738,23 @@ useSeoMeta({
   width: 58%;
 }
 
+.dynamic-grid-skeleton-card .dynamic-card-media.media-single {
+  width: min(100%, 240px);
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .dynamic-card-media > .dynamic-grid-skeleton-media {
   display: block;
   position: relative;
   inset: auto;
   width: 100%;
   min-width: 0;
-  height: auto;
-  aspect-ratio: 1;
+  height: 148px;
+  aspect-ratio: auto;
   padding: 0;
   grid-column: 1 / -1;
-  background-color: rgb(148 163 184 / 8%);
-  border-radius: 10px;
+  background-color: var(--nn-fill);
+  border-radius: 12px;
 }
 
 .dynamic-card:focus-visible,
@@ -732,7 +785,6 @@ useSeoMeta({
   height: 38px;
   flex: 0 0 auto;
   object-fit: cover;
-  background: var(--nn-fill);
   border-radius: 50%;
 }
 
@@ -779,13 +831,16 @@ useSeoMeta({
 }
 
 .dynamic-content {
-  flex: 1 1 auto;
-  margin: 1rem 0;
+  display: -webkit-box;
+  margin: 0.85rem 0 0;
+  overflow: hidden;
   color: var(--nn-text-soft);
-  font-size: 0.9rem;
-  line-height: 1.75;
+  font-size: 0.94rem;
+  line-height: 1.65;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
 }
 
 .dynamic-content-link {
@@ -797,28 +852,49 @@ useSeoMeta({
   color: var(--nn-text);
 }
 
+.dynamic-content.dynamic-grid-skeleton-copy,
+.row-content.dynamic-list-skeleton-copy {
+  display: grid;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}
+
 .dynamic-card-media {
   display: grid;
   position: relative;
   align-items: start;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.3rem;
-  margin-bottom: 0.8rem;
+  margin-top: 0.75rem;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: 12px;
 }
 
 .dynamic-card-media img {
   display: block;
   width: 100%;
-  height: auto;
-  max-height: 400px;
-  object-fit: contain;
+  height: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
   background: var(--nn-well);
 }
 
 .dynamic-card-media.media-single {
   grid-template-columns: 1fr;
+}
+
+.dynamic-card-media.media-single {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.dynamic-card-media.media-single img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 280px;
+  aspect-ratio: auto;
+  object-fit: contain;
 }
 
 .dynamic-card-media.media-double {
@@ -829,13 +905,13 @@ useSeoMeta({
 .row-media > span {
   display: grid;
   position: absolute;
-  right: 0.35rem;
-  bottom: 0.35rem;
+  top: 0.4rem;
+  right: 0.4rem;
   min-width: 26px;
   height: 22px;
-  padding: 0 0.3rem;
+  padding: 0 0.35rem;
   color: var(--nn-on-media);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   background: var(--nn-media);
   border-radius: 999px;
   place-items: center;
@@ -846,10 +922,11 @@ useSeoMeta({
   align-items: center;
   justify-content: space-between;
   gap: 0.7rem;
+  margin-top: auto;
   padding-top: 0.75rem;
   color: var(--nn-text-muted);
-  font-size: 0.72rem;
-  border-top: 1px solid rgb(148 163 184 / 10%);
+  font-size: 0.75rem;
+  border-top: 1px solid var(--nn-line);
 }
 
 .dynamic-card footer span {
@@ -862,29 +939,30 @@ useSeoMeta({
 
 .dynamic-list {
   display: grid;
-  gap: 0;
-  margin-top: 1.25rem;
+  gap: 0.75rem;
+  margin-top: 1rem;
 }
 
 .dynamic-row {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) 300px;
+  grid-template-columns: 44px minmax(0, 1fr) minmax(210px, 260px);
   align-items: start;
-  gap: 0.9rem;
-  padding: 1.25rem 0.5rem;
+  gap: 0.85rem;
+  padding: 1rem 1.05rem;
   color: inherit;
   text-decoration: none;
   cursor: pointer;
-  border-bottom: 1px solid rgb(148 163 184 / 16%);
-  transition: background-color 0.18s ease;
+  background: var(--nn-card);
+  border: 1px solid var(--nn-line);
+  border-radius: 16px;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease;
 }
 
 .dynamic-row:hover {
-  background: rgb(91 206 250 / 6%);
-}
-
-.dynamic-row:last-child {
-  border-bottom: 0;
+  background: var(--nn-card-hover);
+  border-color: var(--nn-line-sky);
 }
 
 .dynamic-list-skeleton-row {
@@ -892,7 +970,8 @@ useSeoMeta({
 }
 
 .dynamic-list-skeleton-row:hover {
-  background: transparent;
+  background: var(--nn-card);
+  border-color: var(--nn-line);
 }
 
 .dynamic-list-skeleton-avatar {
@@ -927,21 +1006,29 @@ useSeoMeta({
   height: 0.76rem;
 }
 
+.dynamic-list-skeleton-copy > span:nth-child(2) {
+  width: 92%;
+}
+
 .dynamic-list-skeleton-copy > span:last-child {
-  width: 68%;
+  width: 64%;
+}
+
+.dynamic-list-skeleton-row .row-media--single {
+  width: min(100%, 280px);
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .row-media > .dynamic-list-skeleton-media {
   display: block;
   position: relative;
   inset: auto;
-  width: min(100%, 480px);
+  width: 100%;
   min-width: 0;
-  height: auto;
-  max-height: 400px;
-  aspect-ratio: 6 / 5;
+  height: 168px;
+  aspect-ratio: auto;
   padding: 0;
-  background-color: rgb(148 163 184 / 8%);
+  background-color: var(--nn-fill);
   border-radius: 12px;
 }
 
@@ -957,19 +1044,15 @@ useSeoMeta({
 
 .row-avatar {
   display: block;
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
 }
 
 .row-avatar img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border: 1.5px solid transparent;
   border-radius: 50%;
-  background-image: linear-gradient(var(--nn-canvas), var(--nn-canvas)), var(--nn-brand);
-  background-origin: border-box;
-  background-clip: padding-box, border-box;
 }
 
 .row-body {
@@ -986,7 +1069,8 @@ useSeoMeta({
 
 .row-body header strong {
   color: var(--nn-text);
-  font-size: 0.96rem;
+  font-size: 1rem;
+  font-weight: 650;
 }
 
 .row-author span {
@@ -999,14 +1083,17 @@ useSeoMeta({
 }
 
 .row-content {
-  display: block;
-  margin: 0.65rem 0 0;
+  display: -webkit-box;
+  margin: 0.55rem 0 0;
+  overflow: hidden;
   color: var(--nn-text-soft);
-  font-size: 0.98rem;
-  line-height: 1.72;
+  font-size: 0.94rem;
+  line-height: 1.65;
   text-decoration: none;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
 }
 
 .row-content:hover {
@@ -1017,25 +1104,36 @@ useSeoMeta({
   display: grid;
   position: relative;
   align-items: start;
-  width: min(100%, 480px);
+  width: min(100%, 520px);
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.4rem;
-  margin-top: 0.75rem;
+  gap: 0.35rem;
+  margin-top: 0.7rem;
   overflow: hidden;
 }
 
 .row-media img {
   display: block;
   width: 100%;
-  height: auto;
-  max-height: 400px;
-  object-fit: contain;
+  height: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
   background: var(--nn-well);
   border-radius: 12px;
 }
 
 .row-media--single {
-  grid-template-columns: 1fr;
+  width: fit-content;
+  max-width: min(100%, 520px);
+  grid-template-columns: max-content;
+}
+
+.row-media--single img {
+  width: auto;
+  max-width: min(100%, 520px);
+  height: auto;
+  max-height: 420px;
+  aspect-ratio: auto;
+  object-fit: contain;
 }
 
 .row-location {
@@ -1050,8 +1148,8 @@ useSeoMeta({
 .row-comments {
   min-width: 0;
   align-self: stretch;
-  padding-left: 1rem;
-  border-left: 1px solid rgb(148 163 184 / 14%);
+  padding-left: 0.9rem;
+  border-left: 1px solid var(--nn-line);
 }
 
 .row-comments > header {
@@ -1061,7 +1159,7 @@ useSeoMeta({
   gap: 0.6rem;
   padding-bottom: 0.55rem;
   color: var(--nn-text-muted);
-  border-bottom: 1px solid rgb(148 163 184 / 10%);
+  border-bottom: 1px solid var(--nn-line);
 }
 
 .row-comments > header span {
@@ -1196,15 +1294,29 @@ useSeoMeta({
 
 @media (max-width: 900px) {
   .dynamic-row {
-    grid-template-columns: 48px minmax(0, 1fr);
+    grid-template-columns: 44px minmax(0, 1fr);
   }
 
   .row-comments {
+    display: flex;
     grid-column: 1 / -1;
-    padding: 0.8rem 0 0;
-    margin-top: 0.15rem;
-    border-top: 1px solid rgb(148 163 184 / 14%);
+    align-items: center;
+    padding: 0.7rem 0 0;
+    margin-top: 0.35rem;
+    border-top: 1px solid var(--nn-line);
     border-left: 0;
+  }
+
+  .row-comments > header {
+    width: 100%;
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .row-comment-list,
+  .row-comment-skeleton,
+  .row-comments-empty {
+    display: none;
   }
 }
 
@@ -1224,24 +1336,20 @@ useSeoMeta({
   }
 
   .dynamic-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.32rem;
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
   }
 
   .dynamic-card {
-    min-height: 0;
-    padding: 0.8rem;
-    border-radius: 12px;
+    padding: 0.9rem;
+    border-radius: 16px;
   }
 
-  .dynamic-card > header {
-    order: 4;
-    align-items: center;
-    flex-direction: row;
-    gap: 0.3rem;
-    padding-top: 0.65rem;
-    margin-top: 0.65rem;
-    border-top: 1px solid rgb(148 163 184 / 10%);
+  .dynamic-content {
+    margin-top: 0.7rem;
+    font-size: 0.84rem;
+    line-height: 1.6;
+    -webkit-line-clamp: 3;
   }
 
   .dynamic-card-media {
@@ -1256,16 +1364,9 @@ useSeoMeta({
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .dynamic-content {
-    margin-top: 0.7rem;
-    font-size: 0.84rem;
-    line-height: 1.6;
-  }
-
   .dynamic-card footer {
     align-items: flex-start;
-    flex-direction: column;
-    gap: 0.35rem;
+    margin-top: 0.75rem;
   }
 
   .row-comments {
@@ -1275,7 +1376,7 @@ useSeoMeta({
   .dynamic-row {
     grid-template-columns: 44px minmax(0, 1fr);
     gap: 0.7rem;
-    padding: 1rem 0;
+    padding: 0.9rem;
   }
 
   .row-avatar {
@@ -1295,12 +1396,8 @@ useSeoMeta({
 }
 
 @media (max-width: 390px) {
-  .dynamic-grid {
-    gap: 0.24rem;
-  }
-
   .dynamic-card {
-    padding: 0.65rem;
+    padding: 0.8rem;
   }
 
   .dynamic-author {

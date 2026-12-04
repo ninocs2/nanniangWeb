@@ -441,7 +441,7 @@ watch(isLoggedIn, (loggedIn) => {
     <section class="chat-shell">
       <header class="chat-header">
         <NuxtLink
-          to="/notifications?type=PRIVATE"
+          to="/notifications/chat"
           class="chat-back"
           aria-label="返回私聊列表"
         >
@@ -456,6 +456,7 @@ watch(isLoggedIn, (loggedIn) => {
           class="chat-peer"
         >
           <img
+            class="nn-ring"
             :src="peer.avatarUrl || '/yuban.png'"
             :alt="`${peer.userName || peer.account}的头像`"
           >
@@ -528,6 +529,7 @@ watch(isLoggedIn, (loggedIn) => {
               :aria-label="`查看 ${peer.userName || peer.account} 的用户空间`"
             >
               <img
+                class="nn-ring"
                 :src="message.senderAvatarUrl || '/yuban.png'"
                 :alt="`${message.senderName || message.senderAccount}的头像`"
               >
@@ -877,9 +879,9 @@ watch(isLoggedIn, (loggedIn) => {
   flex-direction: column;
   margin: 0 auto;
   overflow: hidden;
-  background: color-mix(in srgb, var(--nn-raised) 78%, transparent);
-  border: 1px solid rgb(148 163 184 / 14%);
-  border-radius: 18px;
+  background: var(--nn-card);
+  border: 1px solid var(--nn-line);
+  border-radius: 16px;
 }
 
 .chat-header {
@@ -889,8 +891,8 @@ watch(isLoggedIn, (loggedIn) => {
   align-items: center;
   gap: 0.8rem;
   padding: 0.7rem 1rem;
-  background: color-mix(in srgb, var(--nn-raised) 72%, transparent);
-  border-bottom: 1px solid rgb(148 163 184 / 14%);
+  background: var(--nn-surface);
+  border-bottom: 1px solid var(--nn-line);
 }
 
 .chat-back {
@@ -902,8 +904,11 @@ watch(isLoggedIn, (loggedIn) => {
   justify-content: center;
   color: var(--nn-text-soft);
   text-decoration: none;
-  background: rgb(148 163 184 / 7%);
+  background: var(--nn-fill);
   border-radius: 10px;
+  transition:
+    color 0.16s ease,
+    background-color 0.16s ease;
 }
 
 .chat-back:hover {
@@ -925,7 +930,6 @@ watch(isLoggedIn, (loggedIn) => {
   height: 42px;
   flex: 0 0 auto;
   object-fit: cover;
-  background: var(--nn-fill);
   border-radius: 50%;
 }
 
@@ -982,7 +986,7 @@ watch(isLoggedIn, (loggedIn) => {
 .chat-spinner {
   width: 28px;
   height: 28px;
-  border: 2px solid rgb(148 163 184 / 20%);
+  border: 2px solid var(--nn-line);
   border-top-color: var(--nn-sky);
   border-radius: 50%;
   animation: chat-spin 0.75s linear infinite;
@@ -1082,9 +1086,9 @@ watch(isLoggedIn, (loggedIn) => {
 .chat-message-media {
   display: block;
   position: relative;
-  width: min(100%, 320px);
+  width: fit-content;
+  max-width: min(100%, 320px);
   overflow: hidden;
-  background: var(--nn-panel);
   border: 1px solid var(--nn-line);
   border-radius: 12px;
 }
@@ -1096,15 +1100,19 @@ watch(isLoggedIn, (loggedIn) => {
 .chat-message-media img,
 .chat-message-media video {
   display: block;
-  width: 100%;
-  max-height: 360px;
+  width: auto;
+  max-width: min(100%, 320px);
+  height: auto;
+  max-height: 320px;
   object-fit: contain;
+  border-radius: 12px;
 }
 
 .chat-message-media-trigger {
   display: block;
   position: relative;
-  width: 100%;
+  width: auto;
+  max-width: 100%;
   padding: 0;
   cursor: zoom-in;
   background: transparent;
@@ -1128,10 +1136,10 @@ watch(isLoggedIn, (loggedIn) => {
   align-items: center;
   gap: 0.25rem;
   padding: 0.28rem 0.48rem;
-  color: #fff;
+  color: var(--nn-on-media);
   font-size: 0.66rem;
   font-weight: 650;
-  background: rgb(2 6 23 / 70%);
+  background: var(--nn-media);
   border-radius: 999px;
   pointer-events: none;
 }
@@ -1145,11 +1153,11 @@ watch(isLoggedIn, (loggedIn) => {
   justify-content: center;
   gap: 0.45rem;
   padding: 0.75rem;
-  color: #fff;
+  color: var(--nn-on-media);
   font: inherit;
   font-size: 0.82rem;
   font-weight: 650;
-  background: rgb(2 6 23 / 58%);
+  background: var(--nn-media);
   backdrop-filter: blur(2px);
 }
 
@@ -1162,7 +1170,7 @@ watch(isLoggedIn, (loggedIn) => {
   height: 16px;
   flex: 0 0 auto;
   border: 2px solid rgb(255 255 255 / 30%);
-  border-top-color: #fff;
+  border-top-color: var(--nn-on-media);
   border-radius: 50%;
   animation: chat-spin 0.7s linear infinite;
 }
@@ -1217,8 +1225,8 @@ watch(isLoggedIn, (loggedIn) => {
   flex-direction: column;
   gap: 0.65rem;
   padding: 0.75rem;
-  background: color-mix(in srgb, var(--nn-raised) 78%, transparent);
-  border-top: 1px solid rgb(148 163 184 / 14%);
+  background: var(--nn-surface);
+  border-top: 1px solid var(--nn-line);
 }
 
 .chat-inline-error {
@@ -1253,8 +1261,12 @@ watch(isLoggedIn, (loggedIn) => {
   color: var(--nn-text-muted);
   cursor: pointer;
   background: var(--nn-panel);
-  border: 1px solid rgb(148 163 184 / 16%);
+  border: 1px solid var(--nn-line);
   border-radius: 10px;
+  transition:
+    color 0.16s ease,
+    background-color 0.16s ease,
+    border-color 0.16s ease;
 }
 
 .chat-compose-tools button:hover:not(:disabled) {
@@ -1270,6 +1282,7 @@ watch(isLoggedIn, (loggedIn) => {
 
 .chat-attachment-preview {
   display: flex;
+  animation: chat-message-in 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .chat-media-preview {
@@ -1301,9 +1314,9 @@ watch(isLoggedIn, (loggedIn) => {
   align-items: center;
   justify-content: center;
   padding: 0;
-  color: #fff;
+  color: var(--nn-on-media);
   cursor: pointer;
-  background: rgb(15 23 42 / 80%);
+  background: var(--nn-media);
   border: 0;
   border-radius: 50%;
 }
@@ -1312,9 +1325,9 @@ watch(isLoggedIn, (loggedIn) => {
   display: grid;
   position: absolute;
   inset: 0;
-  color: #fff;
+  color: var(--nn-on-media);
   font-size: 0.68rem;
-  background: rgb(2 6 23 / 64%);
+  background: var(--nn-media);
   place-items: center;
 }
 
@@ -1355,14 +1368,18 @@ watch(isLoggedIn, (loggedIn) => {
   font-size: 0.86rem;
   line-height: 1.55;
   resize: vertical;
-  background: var(--nn-panel);
-  border: 1px solid rgb(148 163 184 / 18%);
-  border-radius: 11px;
+  background: var(--nn-field);
+  border: 1px solid var(--nn-line);
+  border-radius: 10px;
   outline: none;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
 }
 
 .chat-composer textarea:focus {
   border-color: var(--nn-sky);
+  box-shadow: 0 0 0 3px rgb(91 206 250 / 24%);
 }
 
 .chat-send {
@@ -1396,7 +1413,8 @@ watch(isLoggedIn, (loggedIn) => {
   z-index: 2100;
   padding: 1rem;
   overflow-y: auto;
-  background: var(--nn-media);
+  background: var(--nn-overlay);
+  backdrop-filter: blur(6px);
   place-items: center;
 }
 
@@ -1406,7 +1424,7 @@ watch(isLoggedIn, (loggedIn) => {
   padding: 1rem;
   overflow-y: auto;
   background: var(--nn-surface);
-  border: 1px solid rgb(148 163 184 / 20%);
+  border: 1px solid var(--nn-line);
   border-radius: 18px;
   box-shadow: var(--nn-shadow);
 }
@@ -1492,7 +1510,7 @@ watch(isLoggedIn, (loggedIn) => {
   color: var(--nn-text-muted);
   font-size: 0.8rem;
   background: var(--nn-panel);
-  border: 1px dashed rgb(148 163 184 / 14%);
+  border: 1px dashed var(--nn-line);
   border-radius: 12px;
   place-items: center;
 }
@@ -1502,9 +1520,31 @@ watch(isLoggedIn, (loggedIn) => {
   transition: opacity 0.18s ease;
 }
 
+.location-dialog-enter-active .location-dialog-panel,
+.location-dialog-leave-active .location-dialog-panel {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .location-dialog-enter-from,
 .location-dialog-leave-to {
   opacity: 0;
+}
+
+.location-dialog-enter-from .location-dialog-panel,
+.location-dialog-leave-to .location-dialog-panel {
+  transform: translateY(4px);
+}
+
+@keyframes chat-message-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 @media (max-width: 900px) {
@@ -1547,6 +1587,25 @@ watch(isLoggedIn, (loggedIn) => {
 
   .chat-send span {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-message,
+  .chat-attachment-preview,
+  .chat-spinner,
+  .chat-media-upload-spinner {
+    animation: none;
+  }
+
+  .chat-back,
+  .chat-compose-tools button,
+  .chat-composer textarea,
+  .location-dialog-enter-active,
+  .location-dialog-leave-active,
+  .location-dialog-enter-active .location-dialog-panel,
+  .location-dialog-leave-active .location-dialog-panel {
+    transition: none;
   }
 }
 </style>
