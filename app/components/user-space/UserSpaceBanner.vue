@@ -4,7 +4,9 @@ import {
   CalendarDays,
   Link2,
   MapPin,
+  UserCheck,
   UserPlus,
+  UserX,
   Users
 } from 'lucide-vue-next'
 import type { PublicUserProfile } from '@/api/users'
@@ -12,10 +14,23 @@ import type { PublicUserProfile } from '@/api/users'
 const props = defineProps<{
   profile: PublicUserProfile
   defaultAvatarUrl: string
+  followerCount?: number
+  following?: boolean
+  followLoading?: boolean
+  canFollow?: boolean
+  blocked?: boolean
+  blockLoading?: boolean
+  canBlock?: boolean
+}>()
+
+const emit = defineEmits<{
+  follow: []
+  block: []
 }>()
 
 const bannerFailed = ref(false)
 const avatarFailed = ref(false)
+const avatarViewerOpen = ref(false)
 
 watch(() => props.profile.defaultUserBannerUrl, () => {
   bannerFailed.value = false
@@ -44,6 +59,9 @@ const publicFacts = computed(() => (
   props.profile.sexualOrientation?.trim()
     ? [props.profile.sexualOrientation]
     : []
+))
+const displayedFollowerCount = computed(() => (
+  props.followerCount ?? props.profile.followerCount
 ))
 
 function formatCount(value: number) {
@@ -89,12 +107,19 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
 
     <div class="space-banner-content">
       <div class="space-identity">
-        <img
-          :src="avatarUrl"
-          :alt="`${profile.userName}的头像`"
-          class="space-avatar"
-          @error="avatarFailed = true"
+        <button
+          type="button"
+          class="space-avatar-trigger"
+          :aria-label="`放大查看 ${profile.userName} 的头像`"
+          @click="avatarViewerOpen = true"
         >
+          <img
+            :src="avatarUrl"
+            :alt="`${profile.userName}的头像`"
+            class="space-avatar"
+            @error="avatarFailed = true"
+          >
+        </button>
         <div class="space-identity-copy">
           <p class="space-kicker">
             <Link2 :size="14" />
@@ -105,6 +130,35 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
             @{{ profile.account }}
           </p>
         </div>
+        <button
+          v-if="canFollow"
+          type="button"
+          class="space-follow-button"
+          :class="{ active: following }"
+          :disabled="followLoading"
+          @click="emit('follow')"
+        >
+          <UserCheck
+            v-if="following"
+            :size="16"
+          />
+          <UserPlus
+            v-else
+            :size="16"
+          />
+          {{ followLoading ? '处理中…' : (following ? '取关' : '关注') }}
+        </button>
+        <button
+          v-if="canBlock"
+          type="button"
+          class="space-block-button"
+          :class="{ active: blocked }"
+          :disabled="blockLoading"
+          @click="emit('block')"
+        >
+          <UserX :size="16" />
+          {{ blockLoading ? '处理中…' : (blocked ? '解除拉黑' : '拉黑') }}
+        </button>
       </div>
 
       <p class="space-bio">
@@ -123,7 +177,7 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
         </span>
         <span class="space-stat">
           <UserPlus :size="15" />
-          <strong>{{ formatCount(profile.followerCount) }}</strong>
+          <strong>{{ formatCount(displayedFollowerCount) }}</strong>
           粉丝
         </span>
         <span
@@ -148,6 +202,13 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
         </span>
       </div>
     </div>
+
+    <MediaLightbox
+      v-model:show="avatarViewerOpen"
+      :src="avatarUrl"
+      media-type="IMAGE"
+      :alt="`${profile.userName}的头像`"
+    />
   </header>
 </template>
 
@@ -207,6 +268,21 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
   gap: 1.2rem;
 }
 
+.space-avatar-trigger {
+  display: block;
+  flex: 0 0 auto;
+  padding: 0;
+  cursor: zoom-in;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+}
+
+.space-avatar-trigger:focus-visible {
+  outline: 3px solid var(--nn-sky);
+  outline-offset: 3px;
+}
+
 .space-avatar {
   width: clamp(92px, 11vw, 128px);
   height: clamp(92px, 11vw, 128px);
@@ -222,6 +298,76 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
 
 .space-identity-copy {
   min-width: 0;
+}
+
+.space-follow-button {
+  display: inline-flex;
+  min-height: 38px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0 0.85rem;
+  margin-left: auto;
+  color: var(--nn-ink);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  background: var(--nn-brand);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 28%);
+}
+
+.space-follow-button.active {
+  color: var(--nn-text);
+  background: var(--nn-panel);
+  border-color: var(--nn-line-sky);
+}
+
+.space-follow-button:disabled {
+  cursor: wait;
+  opacity: 0.62;
+}
+
+.space-follow-button:focus-visible {
+  outline: 3px solid var(--nn-sky);
+  outline-offset: 3px;
+}
+
+.space-block-button {
+  display: inline-flex;
+  min-height: 38px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0 0.75rem;
+  color: #fca5a5;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 650;
+  cursor: pointer;
+  background: rgb(239 68 68 / 10%);
+  border: 1px solid rgb(248 113 113 / 22%);
+  border-radius: 999px;
+}
+
+.space-block-button.active {
+  color: #fecaca;
+  background: rgb(239 68 68 / 18%);
+  border-color: rgb(248 113 113 / 36%);
+}
+
+.space-block-button:disabled {
+  cursor: wait;
+  opacity: 0.62;
+}
+
+.space-block-button:focus-visible {
+  outline: 3px solid #fb7185;
+  outline-offset: 3px;
 }
 
 .space-kicker {

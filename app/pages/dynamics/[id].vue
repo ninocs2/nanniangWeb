@@ -4,24 +4,33 @@ import {
   ArrowLeft,
   Bookmark,
   MapPin,
+  Maximize2,
   MessageCircle,
+  MoreHorizontal,
+  Pin,
+  PinOff,
   Repeat2,
   Send,
   SquarePen,
   ThumbsUp,
+  Trash2,
   UserCheck,
   UserPlus,
   X
 } from 'lucide-vue-next'
 import {
   createDynamicComment,
+  deleteDynamic,
+  deleteDynamicComment,
   fetchDynamicComments,
   fetchDynamicDetail,
   fetchDynamicInteractions,
   removeDynamicRepost,
+  setDynamicPinned,
   setDynamicRepost,
   toggleDynamicInteraction,
   type DynamicComment,
+  type DynamicMedia,
   type DynamicInteractionAction,
   type DynamicInteractionState,
   type DynamicItem
@@ -29,6 +38,7 @@ import {
 import { useSystemConfig } from '@/api/system'
 import { publicProfilePath } from '@/api/users'
 import { alertService } from '@/utils/alertService'
+import ConfirmDialog from '@/components/window/ConfirmDialog.vue'
 
 const route = useRoute()
 const { $api } = useNuxtApp()
@@ -99,6 +109,10 @@ const interactionState = ref<DynamicInteractionState>(
   }
 )
 const interactionBusy = ref<DynamicInteractionAction | null>(null)
+const unfollowDialogOpen = ref(false)
+const moreMenuOpen = ref(false)
+const pinning = ref(false)
+const moreMenuWrap = ref<HTMLElement | null>(null)
 const repostDialogOpen = ref(false)
 const repostDraft = ref('')
 const repostSubmitting = ref(false)
@@ -114,22 +128,24 @@ const commentDraft = ref('')
 const replyTarget = ref<DynamicComment | null>(null)
 const submittingComment = ref(false)
 const commentTextarea = ref<HTMLTextAreaElement | null>(null)
+const mediaViewerOpen = ref(false)
+const mediaViewer = ref<{ src: string, mediaType: 'IMAGE' | 'VIDEO', alt: string } | null>(null)
+const deleteDialogOpen = ref(false)
+const deleting = ref(false)
+interface PendingDelete {
+  kind: 'dynamic' | 'comment'
+  comment?: DynamicComment
+}
+const pendingDelete = ref<PendingDelete | null>(null)
 const resizeRepostTextarea = useMobileAutoGrowTextarea(repostTextarea, () => repostDraft.value)
 useMobileAutoGrowTextarea(commentTextarea, () => commentDraft.value)
-const playDetailVideo = async (event: Event) => {
-  const video = event.currentTarget as HTMLVideoElement
-  if (!video.paused) return
-  try {
-    await video.play()
-  } catch {
-    // 浏览器通常只允许静音自动播放，保留控制条供用户恢复声音。
-    video.muted = true
-    try {
-      await video.play()
-    } catch {
-      // 用户仍可通过播放器控制条手动播放。
-    }
+const openMediaViewer = (media: DynamicMedia) => {
+  mediaViewer.value = {
+    src: media.url,
+    mediaType: media.mediaType,
+    alt: media.mediaType === 'VIDEO' ? '动态视频' : '动态图片'
   }
+  mediaViewerOpen.value = true
 }
 const commentCount = computed(() => {
   const count = (list: DynamicComment[]): number => list.reduce(
@@ -142,6 +158,15 @@ const defaultAvatar = computed(() => systemConfig.value?.defaultAvatarUrl || '/e
 const isOwnDynamic = computed(() => (
   session.value?.user.account === dynamic.value.userAccount
 ))
+const deleteDialogTitle = computed(() => (
+  pendingDelete.value?.kind === 'dynamic' ? '删除动态' : '删除评论'
+))
+const deleteDialogMessage = computed(() => {
+  if (pendingDelete.value?.kind === 'dynamic') {
+    return '删除后，这条动态及其评论将不再公开显示，且无法恢复。'
+  }
+  return '删除后，这条评论及其回复将不再显示，且无法恢复。'
+})
 const formatInteractionCount = (value: number) => (
   value >= 10000
     ? new Intl.NumberFormat('zh-CN', {
@@ -228,6 +253,103 @@ const submitComment = async () => {
   }
 }
 
+const requestDeleteDynamic = () => {
+  if (!isOwnDynamic.value) return
+  moreMenuOpen.value = false
+  pendingDelete.value = { kind: 'dynamic' }
+  deleteDialogOpen.value = true
+}
+
+const togglePinned = async () => {
+  if (!isOwnDynamic.value || !accessToken.value || pinning.value) return
+  moreMenuOpen.value = false
+  pinning.value = true
+  try {
+    const response = await setDynamicPinned(
+      $api,
+      accessToken.value,
+      rawId,
+      !dynamic.value.pinned
+    )
+    if (!['0', '200'].includes(String(response.code)) || !response.data) {
+      throw new Error(response.message || response.msg || '置顶操作失败')
+    }
+    if (data.value) {
+      data.value = {
+        ...data.value,
+        data: response.data
+      }
+    }
+    alertService.success(response.data.pinned ? '动态已置顶' : '已取消置顶')
+  } catch {
+    alertService.error('置顶操作失败，请稍后重试')
+  } finally {
+    pinning.value = false
+  }
+}
+
+const handleDocumentPointerDown = (event: PointerEvent) => {
+  if (!moreMenuWrap.value?.contains(event.target as Node)) {
+    moreMenuOpen.value = false
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('pointerdown', handleDocumentPointerDown)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', handleDocumentPointerDown)
+})
+
+const requestDeleteComment = async (comment: DynamicComment) => {
+  if (!isLoggedIn.value || !accessToken.value) {
+    await navigateTo('/taffy?login=1')
+    return
+  }
+  pendingDelete.value = { kind: 'comment', comment }
+  deleteDialogOpen.value = true
+}
+
+const confirmDelete = async () => {
+  const target = pendingDelete.value
+  if (!target || !accessToken.value || deleting.value) return
+  deleting.value = true
+  try {
+    if (target.kind === 'dynamic') {
+      const response = await deleteDynamic($api, accessToken.value, rawId)
+      if (!['0', '200'].includes(String(response.code))) {
+        throw new Error(response.message || response.msg || '动态删除失败')
+      }
+      alertService.success('动态已删除')
+      const account = session.value?.user.account
+      await navigateTo(account ? publicProfilePath(account) : '/')
+      return
+    }
+    if (!target.comment) {
+      throw new Error('评论数据无效')
+    }
+    const response = await deleteDynamicComment(
+      $api,
+      accessToken.value,
+      rawId,
+      target.comment.id
+    )
+    if (!['0', '200'].includes(String(response.code))) {
+      throw new Error(response.message || response.msg || '评论删除失败')
+    }
+    alertService.success('评论已删除')
+    await refreshComments()
+  } catch {
+    alertService.error(
+      target.kind === 'dynamic' ? '动态删除失败，请稍后重试' : '评论删除失败，请稍后重试'
+    )
+  } finally {
+    deleting.value = false
+    pendingDelete.value = null
+  }
+}
+
 const toggleInteraction = async (action: DynamicInteractionAction) => {
   if (!isLoggedIn.value || !accessToken.value) {
     await navigateTo('/taffy?login=1')
@@ -251,6 +373,14 @@ const toggleInteraction = async (action: DynamicInteractionAction) => {
   } finally {
     interactionBusy.value = null
   }
+}
+
+const handleFollowClick = () => {
+  if (interactionState.value.followingAuthor) {
+    unfollowDialogOpen.value = true
+    return
+  }
+  void toggleInteraction('follow')
 }
 
 const openRepostDialog = async () => {
@@ -354,6 +484,51 @@ useSeoMeta({
           <time :datetime="dynamic.createdAt">
             {{ formatTime }}
           </time>
+          <div
+            v-if="isOwnDynamic"
+            ref="moreMenuWrap"
+            class="detail-more-wrap"
+          >
+            <button
+              type="button"
+              class="detail-more-trigger"
+              :class="{ active: moreMenuOpen }"
+              aria-label="动态更多操作"
+              :aria-expanded="moreMenuOpen"
+              @click.stop="moreMenuOpen = !moreMenuOpen"
+            >
+              <MoreHorizontal :size="19" />
+            </button>
+            <div
+              v-if="moreMenuOpen"
+              class="detail-more-menu"
+            >
+              <button
+                type="button"
+                :disabled="pinning"
+                @click="togglePinned"
+              >
+                <PinOff
+                  v-if="dynamic.pinned"
+                  :size="15"
+                />
+                <Pin
+                  v-else
+                  :size="15"
+                />
+                {{ pinning ? '处理中…' : (dynamic.pinned ? '取消置顶' : '置顶') }}
+              </button>
+              <button
+                type="button"
+                class="danger"
+                :disabled="deleting"
+                @click="requestDeleteDynamic"
+              >
+                <Trash2 :size="15" />
+                删除动态
+              </button>
+            </div>
+          </div>
           <button
             v-if="!isOwnDynamic"
             type="button"
@@ -361,7 +536,7 @@ useSeoMeta({
             :class="{ active: interactionState.followingAuthor }"
             :disabled="interactionBusy === 'follow'"
             :aria-pressed="interactionState.followingAuthor"
-            @click="toggleInteraction('follow')"
+            @click="handleFollowClick"
           >
             <UserCheck
               v-if="interactionState.followingAuthor"
@@ -390,27 +565,30 @@ useSeoMeta({
           v-for="media in dynamic.media"
           :key="media.id || media.url"
         >
-          <video
-            v-if="media.mediaType === 'VIDEO'"
-            :src="media.url"
-            autoplay
-            controls
-            playsinline
-            preload="auto"
-            @canplay="playDetailVideo"
-          />
-          <a
-            v-else
-            :href="media.url"
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
+            class="detail-media-trigger"
+            :aria-label="media.mediaType === 'VIDEO' ? '放大播放动态视频' : '放大查看动态图片'"
+            @click="openMediaViewer(media)"
           >
+            <video
+              v-if="media.mediaType === 'VIDEO'"
+              :src="media.url"
+              muted
+              playsinline
+              preload="metadata"
+            />
             <img
+              v-else
               :src="media.url"
               alt="动态图片"
               loading="lazy"
             >
-          </a>
+            <span class="media-open-hint">
+              <Maximize2 :size="16" />
+              {{ media.mediaType === 'VIDEO' ? '播放' : '放大' }}
+            </span>
+          </button>
         </template>
       </div>
 
@@ -566,7 +744,10 @@ useSeoMeta({
             :key="comment.id"
             :comment="comment"
             :default-avatar-url="defaultAvatar"
+            :current-user-account="session?.user.account || ''"
+            :can-manage-dynamic="isOwnDynamic"
             @reply="startReply"
+            @delete="requestDeleteComment"
           />
         </div>
         <p
@@ -674,6 +855,34 @@ useSeoMeta({
         </div>
       </Transition>
     </Teleport>
+
+    <ConfirmDialog
+      v-model:show="deleteDialogOpen"
+      :title="deleteDialogTitle"
+      :message="deleteDialogMessage"
+      confirm-text="确认删除"
+      cancel-text="取消"
+      danger
+      @confirm="confirmDelete"
+      @cancel="pendingDelete = null"
+    />
+
+    <ConfirmDialog
+      v-model:show="unfollowDialogOpen"
+      title="取消关注"
+      :message="`确定要取消关注 @${dynamic.userAccount} 吗？`"
+      confirm-text="确认取关"
+      cancel-text="继续关注"
+      danger
+      @confirm="toggleInteraction('follow')"
+    />
+
+    <MediaLightbox
+      v-model:show="mediaViewerOpen"
+      :src="mediaViewer?.src"
+      :media-type="mediaViewer?.mediaType"
+      :alt="mediaViewer?.alt"
+    />
   </main>
 </template>
 
@@ -774,6 +983,81 @@ useSeoMeta({
   gap: 0.65rem;
 }
 
+.detail-more-wrap {
+  position: relative;
+}
+
+.detail-more-trigger {
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--nn-text-muted);
+  cursor: pointer;
+  background: var(--nn-fill);
+  border: 1px solid var(--nn-line);
+  border-radius: 50%;
+}
+
+.detail-more-trigger:hover,
+.detail-more-trigger.active {
+  color: var(--nn-text);
+  background: var(--nn-fill-hover);
+  border-color: var(--nn-line-sky);
+}
+
+.detail-more-menu {
+  display: grid;
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  right: 0;
+  z-index: 20;
+  width: 150px;
+  gap: 0.2rem;
+  padding: 0.35rem;
+  background: var(--nn-surface);
+  border: 1px solid var(--nn-line);
+  border-radius: 12px;
+  box-shadow: var(--nn-shadow);
+}
+
+.detail-more-menu button {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0 0.7rem;
+  color: var(--nn-text-soft);
+  font: inherit;
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+}
+
+.detail-more-menu button:hover {
+  color: var(--nn-text);
+  background: var(--nn-fill);
+}
+
+.detail-more-menu button.danger {
+  color: #fca5a5;
+}
+
+.detail-more-menu button.danger:hover {
+  color: #fecaca;
+  background: rgb(239 68 68 / 10%);
+}
+
+.detail-more-menu button:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
 .detail-follow {
   display: inline-flex;
   min-height: 34px;
@@ -827,6 +1111,40 @@ useSeoMeta({
 
 .detail-media.single {
   grid-template-columns: 1fr;
+}
+
+.detail-media-trigger {
+  display: block;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  cursor: zoom-in;
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+}
+
+.detail-media-trigger:focus-visible {
+  outline: 2px solid var(--nn-sky);
+  outline-offset: 2px;
+}
+
+.media-open-hint {
+  display: inline-flex;
+  position: absolute;
+  right: 0.55rem;
+  bottom: 0.55rem;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.35rem 0.55rem;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 650;
+  background: rgb(2 6 23 / 68%);
+  border-radius: 999px;
+  pointer-events: none;
 }
 
 .detail-media img,

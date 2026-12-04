@@ -302,12 +302,12 @@ useSeoMeta({
                   :src="item.userAvatarUrl || defaultAvatar"
                   :alt="`${item.userName || item.userAccount}的头像`"
                 >
-                <span>
+                <span class="dynamic-author-meta">
                   <strong>{{ item.userName || item.userAccount }}</strong>
                   <small>@{{ item.userAccount }}</small>
+                  <time :datetime="item.createdAt">{{ formatTime(item.createdAt) }}</time>
                 </span>
               </div>
-              <time :datetime="item.createdAt">{{ formatTime(item.createdAt) }}</time>
             </header>
             <p class="dynamic-content dynamic-content-link">
               {{ item.content }}
@@ -371,8 +371,8 @@ useSeoMeta({
                 <span class="row-author">
                   <strong>{{ item.userName || item.userAccount }}</strong>
                   <span>@{{ item.userAccount }}</span>
+                  <time :datetime="item.createdAt">{{ formatTime(item.createdAt) }}</time>
                 </span>
-                <time :datetime="item.createdAt">{{ formatTime(item.createdAt) }}</time>
               </header>
               <p class="row-content">
                 {{ item.content }}
@@ -736,10 +736,12 @@ useSeoMeta({
   border-radius: 50%;
 }
 
-.dynamic-author span {
-  display: grid;
+.dynamic-author-meta {
+  display: flex;
   min-width: 0;
-  gap: 0.12rem;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.12rem 0.35rem;
 }
 
 .dynamic-author strong,
@@ -757,6 +759,12 @@ useSeoMeta({
 .dynamic-author small {
   color: var(--nn-text-muted);
   font-size: 0.7rem;
+}
+
+.dynamic-author-meta time {
+  color: var(--nn-text-muted);
+  font-size: 0.68rem;
+  white-space: nowrap;
 }
 
 .dynamic-card:hover .dynamic-author strong {
@@ -972,6 +980,7 @@ useSeoMeta({
   display: inline-flex;
   min-width: 0;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.45rem;
 }
 
@@ -1257,6 +1266,10 @@ useSeoMeta({
     align-items: flex-start;
     flex-direction: column;
     gap: 0.35rem;
+  }
+
+  .row-comments {
+    display: none;
   }
 
   .dynamic-row {

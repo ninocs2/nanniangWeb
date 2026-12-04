@@ -1,13 +1,31 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
-import { ArrowLeft, MessageCircle, Send } from 'lucide-vue-next'
+import {
+  ArrowLeft,
+  ImagePlus,
+  MapPin,
+  Maximize2,
+  MessageCircle,
+  Send,
+  Video,
+  X
+} from 'lucide-vue-next'
 import {
   fetchPrivateConversation,
   sendPrivateMessage,
+  type PrivateChatMessage,
   type PrivateConversation
 } from '@/api/notifications'
+import {
+  discardUploadedAssets,
+  uploadDynamicImage,
+  uploadDynamicVideo,
+  type DynamicLocation,
+  type UploadedDynamicMedia
+} from '@/api/dynamics'
 import { normalizePublicAccount, publicProfilePath } from '@/api/users'
 import { useNotificationUnread } from '@/composables/useNotificationUnread'
+import { useSystemConfig } from '@/api/system'
 
 definePageMeta({
   title: '私聊'
@@ -18,16 +36,62 @@ const router = useRouter()
 const { $api } = useNuxtApp()
 const { isLoggedIn, accessToken } = useAuthSession()
 const { refresh: refreshUnread } = useNotificationUnread()
+const { data: systemConfig } = await useSystemConfig()
 const conversation = ref<PrivateConversation | null>(null)
 const content = ref('')
 const loading = ref(false)
 const sending = ref(false)
 const errorMessage = ref('')
 const messageList = ref<HTMLElement | null>(null)
+const imageInput = ref<HTMLInputElement | null>(null)
+const videoInput = ref<HTMLInputElement | null>(null)
+const locationDialogOpen = ref(false)
+const location = ref<DynamicLocation | null>(null)
+const draftLocation = ref<DynamicLocation | null>(null)
+let previousBodyOverflow = ''
 const account = normalizePublicAccount(String(route.params.account ?? ''))
 
+interface ChatMedia {
+  localId: string
+  mediaType: 'IMAGE' | 'VIDEO'
+  file: File
+  previewUrl: string
+  status: 'PENDING' | 'UPLOADING' | 'READY'
+  progress: number
+  uploaded?: UploadedDynamicMedia
+}
+
+interface OptimisticChatMessage extends PrivateChatMessage {
+  uploadStatus: 'UPLOADING' | 'SENDING' | 'FAILED'
+  progress: number
+  uploadedAssetId?: number
+}
+
+const pendingMedia = ref<ChatMedia | null>(null)
+const optimisticMessage = ref<OptimisticChatMessage | null>(null)
+const mediaViewerOpen = ref(false)
+const mediaViewer = ref<{ src: string, mediaType: 'IMAGE' | 'VIDEO', alt: string } | null>(null)
+
 const messages = computed(() => conversation.value?.messages ?? [])
+const displayMessages = computed<PrivateChatMessage[]>(() => (
+  optimisticMessage.value
+    ? [...messages.value, optimisticMessage.value]
+    : messages.value
+))
+const optimisticFor = (message: PrivateChatMessage) => (
+  optimisticMessage.value?.id === message.id ? optimisticMessage.value : null
+)
 const peer = computed(() => conversation.value?.peer ?? null)
+const uploadingMedia = computed(() => pendingMedia.value?.status === 'UPLOADING')
+const canSend = computed(() => (
+  !sending.value
+  && !optimisticMessage.value
+  && (
+    Boolean(content.value.trim())
+    || Boolean(pendingMedia.value)
+    || Boolean(location.value)
+  )
+))
 
 const formatTime = (value: string) => {
   const normalized = /(?:Z|[+-]\d{2}:\d{2})$/i.test(value) ? value : `${value}Z`
@@ -75,30 +139,225 @@ const loadConversation = async () => {
 
 const sendMessage = async () => {
   const text = content.value.trim()
-  if (!text || sending.value || !accessToken.value || !account) return
+  if (!canSend.value || !accessToken.value || !account) return
   if (text.length > 5000) {
     errorMessage.value = '私聊内容不能超过 5000 个字符'
     return
   }
   sending.value = true
   errorMessage.value = ''
+  let activeMedia: ChatMedia | null = null
+  let optimistic: OptimisticChatMessage | null = null
   try {
+    if (pendingMedia.value) {
+      activeMedia = pendingMedia.value
+      optimistic = {
+        id: `local-${activeMedia.localId}`,
+        senderAccount: '',
+        senderName: '我',
+        senderAvatarUrl: '',
+        content: text,
+        messageType: activeMedia.mediaType,
+        mediaUrl: activeMedia.previewUrl,
+        mediaMimeType: activeMedia.file.type,
+        mediaSizeBytes: activeMedia.file.size,
+        latitude: null,
+        longitude: null,
+        address: null,
+        occurredAt: new Date().toISOString(),
+        read: false,
+        mine: true,
+        uploadStatus: 'UPLOADING',
+        progress: activeMedia.progress
+      }
+      optimisticMessage.value = optimistic
+      pendingMedia.value = null
+      await scrollToLatest()
+    }
+    let uploaded = activeMedia?.uploaded
+    if (activeMedia && !uploaded) {
+      uploaded = activeMedia.uploaded ?? await uploadChatMedia(activeMedia, (progress) => {
+        const current = optimisticMessage.value
+        if (current && optimistic && current.id === optimistic.id) {
+          current.progress = progress
+        }
+      })
+      const current = optimisticMessage.value
+      if (current && optimistic && current.id === optimistic.id && uploaded) {
+        current.uploadedAssetId = uploaded.assetId
+        current.progress = 100
+        current.uploadStatus = 'SENDING'
+      }
+    }
     const response = await sendPrivateMessage(
       $api,
       accessToken.value,
       account,
-      text
+      {
+        content: text,
+        ...(activeMedia && uploaded
+          ? {
+              assetId: uploaded.assetId,
+              mediaType: activeMedia.mediaType
+            }
+          : {}),
+        ...(location.value
+          ? {
+              latitude: location.value.latitude,
+              longitude: location.value.longitude,
+              address: location.value.address
+            }
+          : {})
+      }
     )
     if (!['0', '200'].includes(String(response.code))) {
       throw new Error(response.message || response.msg || '消息发送失败')
     }
     content.value = ''
+    location.value = null
     await loadConversation()
-  } catch {
-    errorMessage.value = '消息发送失败，请稍后重试'
+    if (optimistic?.mediaUrl) URL.revokeObjectURL(optimistic.mediaUrl)
+    optimisticMessage.value = null
+    await scrollToLatest()
+  } catch (error) {
+    if (optimisticMessage.value) optimisticMessage.value.uploadStatus = 'FAILED'
+    errorMessage.value = error instanceof Error
+      ? error.message
+      : '消息发送失败，请稍后重试'
   } finally {
     sending.value = false
   }
+}
+
+const clearMedia = (discardUploaded = true) => {
+  const media = pendingMedia.value
+  if (!media) return
+  URL.revokeObjectURL(media.previewUrl)
+  if (discardUploaded && media.uploaded) {
+    void discardUploadedAssets($api, accessToken.value, [media.uploaded.assetId])
+  }
+  pendingMedia.value = null
+}
+
+const dismissOptimisticMessage = () => {
+  const message = optimisticMessage.value
+  if (!message) return
+  if (message.mediaUrl) URL.revokeObjectURL(message.mediaUrl)
+  if (message.uploadedAssetId) {
+    void discardUploadedAssets($api, accessToken.value, [message.uploadedAssetId])
+  }
+  optimisticMessage.value = null
+  errorMessage.value = ''
+}
+
+const selectMedia = (file: File, mediaType: 'IMAGE' | 'VIDEO') => {
+  clearMedia()
+  pendingMedia.value = {
+    localId: globalThis.crypto?.randomUUID?.()
+      || `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    mediaType,
+    file,
+    previewUrl: URL.createObjectURL(file),
+    status: 'PENDING',
+    progress: 0
+  }
+  location.value = null
+  errorMessage.value = ''
+}
+
+const uploadChatMedia = async (
+  media: ChatMedia,
+  onProgress?: (progress: number) => void
+) => {
+  if (!accessToken.value) throw new Error('登录状态已失效，请重新登录')
+  media.status = 'UPLOADING'
+  media.progress = 0
+  try {
+    const response = media.mediaType === 'IMAGE'
+      ? await uploadDynamicImage($api, accessToken.value, media.file, (progress) => {
+          media.progress = progress
+          onProgress?.(progress)
+        })
+      : await uploadDynamicVideo($api, accessToken.value, media.file, (progress) => {
+          media.progress = progress
+          onProgress?.(progress)
+        })
+    if (!['0', '200'].includes(String(response.code)) || !response.data) {
+      throw new Error(response.message || response.msg || '媒体上传失败')
+    }
+    media.uploaded = response.data
+    media.status = 'READY'
+    media.progress = 100
+    return response.data
+  } catch {
+    media.status = 'PENDING'
+    media.progress = 0
+    throw new Error('媒体上传失败，请重试')
+  }
+}
+
+const handleImage = async (event: Event) => {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  if (!/^image\/(png|jpeg|webp|gif)$/i.test(file.type)) {
+    errorMessage.value = '仅支持 PNG、JPEG、WebP、GIF 图片'
+    return
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    errorMessage.value = '图片不能超过 10MB'
+    return
+  }
+  selectMedia(file, 'IMAGE')
+}
+
+const handleVideo = async (event: Event) => {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  if (!/^video\/(mp4|webm)$/i.test(file.type)) {
+    errorMessage.value = '仅支持 MP4、WebM 视频'
+    return
+  }
+  if (file.size > 200 * 1024 * 1024) {
+    errorMessage.value = '视频不能超过 200MB'
+    return
+  }
+  selectMedia(file, 'VIDEO')
+}
+
+const openLocationDialog = () => {
+  draftLocation.value = location.value ? { ...location.value } : null
+  locationDialogOpen.value = true
+}
+
+const closeLocationDialog = () => {
+  locationDialogOpen.value = false
+}
+
+const applyLocation = () => {
+  clearMedia()
+  location.value = draftLocation.value ? { ...draftLocation.value } : null
+  locationDialogOpen.value = false
+}
+
+const messageLocationUrl = (latitude: number | null, longitude: number | null) => {
+  if (latitude === null || longitude === null) return ''
+  return `https://uri.amap.com/marker?position=${longitude},${latitude}&src=nanniang&coordinate=gaode&callnative=1`
+}
+
+const openMessageMedia = (message: PrivateChatMessage) => {
+  if (!message.mediaUrl || (message.messageType !== 'IMAGE' && message.messageType !== 'VIDEO')) {
+    return
+  }
+  mediaViewer.value = {
+    src: message.mediaUrl,
+    mediaType: message.messageType,
+    alt: message.messageType === 'VIDEO' ? '私聊视频' : '私聊图片'
+  }
+  mediaViewerOpen.value = true
 }
 
 const handleComposerKeydown = (event: KeyboardEvent) => {
@@ -112,6 +371,22 @@ const redirectToLogin = () => {
   void router.replace('/taffy?login=1')
 }
 
+const handleLocationDialogKeydown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape') closeLocationDialog()
+}
+
+watch(locationDialogOpen, (open) => {
+  if (!import.meta.client) return
+  if (open) {
+    previousBodyOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', handleLocationDialogKeydown)
+    return
+  }
+  document.body.style.overflow = previousBodyOverflow
+  window.removeEventListener('keydown', handleLocationDialogKeydown)
+})
+
 onMounted(() => {
   if (!account) {
     errorMessage.value = '私聊用户不存在'
@@ -122,6 +397,33 @@ onMounted(() => {
     return
   }
   void loadConversation()
+})
+
+onBeforeUnmount(() => {
+  if (pendingMedia.value?.uploaded) {
+    void discardUploadedAssets(
+      $api,
+      accessToken.value,
+      [pendingMedia.value.uploaded.assetId]
+    )
+  }
+  if (pendingMedia.value) URL.revokeObjectURL(pendingMedia.value.previewUrl)
+  if (optimisticMessage.value) {
+    if (optimisticMessage.value.mediaUrl) {
+      URL.revokeObjectURL(optimisticMessage.value.mediaUrl)
+    }
+    if (optimisticMessage.value.uploadedAssetId) {
+      void discardUploadedAssets(
+        $api,
+        accessToken.value,
+        [optimisticMessage.value.uploadedAssetId]
+      )
+    }
+  }
+  if (import.meta.client) {
+    document.body.style.overflow = previousBodyOverflow
+    window.removeEventListener('keydown', handleLocationDialogKeydown)
+  }
 })
 
 watch(isLoggedIn, (loggedIn) => {
@@ -174,7 +476,7 @@ watch(isLoggedIn, (loggedIn) => {
         aria-live="polite"
       >
         <div
-          v-if="loading && !messages.length"
+          v-if="loading && !displayMessages.length"
           class="chat-loading"
           role="status"
         >
@@ -186,7 +488,7 @@ watch(isLoggedIn, (loggedIn) => {
         </div>
 
         <div
-          v-else-if="errorMessage && !messages.length"
+          v-else-if="errorMessage && !displayMessages.length"
           class="chat-empty"
           role="alert"
         >
@@ -200,7 +502,7 @@ watch(isLoggedIn, (loggedIn) => {
         </div>
 
         <div
-          v-else-if="!messages.length"
+          v-else-if="!displayMessages.length"
           class="chat-empty"
         >
           <MessageCircle :size="28" />
@@ -212,7 +514,7 @@ watch(isLoggedIn, (loggedIn) => {
           class="chat-message-list"
         >
           <li
-            v-for="message in messages"
+            v-for="message in displayMessages"
             :key="message.id"
             class="chat-message"
             :class="{ mine: message.mine }"
@@ -231,9 +533,118 @@ watch(isLoggedIn, (loggedIn) => {
               >
             </NuxtLink>
             <div class="chat-message-body">
-              <div class="chat-message-bubble">
+              <div
+                v-if="message.content"
+                class="chat-message-bubble"
+              >
                 {{ message.content }}
               </div>
+              <div
+                v-if="message.messageType === 'IMAGE' && message.mediaUrl"
+                class="chat-message-media"
+              >
+                <button
+                  type="button"
+                  class="chat-message-media-trigger"
+                  :disabled="Boolean(optimisticFor(message))"
+                  :aria-label="optimisticFor(message) ? '图片上传中' : '放大查看私聊图片'"
+                  @click="openMessageMedia(message)"
+                >
+                  <img
+                    :src="message.mediaUrl"
+                    :alt="optimisticFor(message) ? '正在上传的私聊图片' : '私聊图片'"
+                    loading="lazy"
+                  >
+                  <span
+                    v-if="!optimisticFor(message)"
+                    class="chat-media-open-hint"
+                  >
+                    <Maximize2 :size="14" />
+                    放大
+                  </span>
+                </button>
+                <span
+                  v-if="optimisticFor(message)
+                    && optimisticFor(message)?.uploadStatus !== 'FAILED'"
+                  class="chat-media-upload-state"
+                  role="status"
+                >
+                  <span class="chat-media-upload-spinner" />
+                  <span>
+                    {{ optimisticFor(message)?.uploadStatus === 'UPLOADING'
+                      ? `${optimisticFor(message)?.progress ?? 0}%`
+                      : '发送中…' }}
+                  </span>
+                </span>
+                <button
+                  v-if="optimisticFor(message)?.uploadStatus === 'FAILED'"
+                  type="button"
+                  class="chat-media-upload-failed"
+                  @click="dismissOptimisticMessage"
+                >
+                  发送失败，点击移除
+                </button>
+              </div>
+              <div
+                v-else-if="message.messageType === 'VIDEO' && message.mediaUrl"
+                class="chat-message-media"
+              >
+                <button
+                  type="button"
+                  class="chat-message-media-trigger"
+                  :disabled="Boolean(optimisticFor(message))"
+                  :aria-label="optimisticFor(message) ? '视频上传中' : '放大播放私聊视频'"
+                  @click="openMessageMedia(message)"
+                >
+                  <video
+                    :src="message.mediaUrl"
+                    muted
+                    playsinline
+                    preload="metadata"
+                  />
+                  <span
+                    v-if="!optimisticFor(message)"
+                    class="chat-media-open-hint"
+                  >
+                    <Maximize2 :size="14" />
+                    播放
+                  </span>
+                </button>
+                <span
+                  v-if="optimisticFor(message)
+                    && optimisticFor(message)?.uploadStatus !== 'FAILED'"
+                  class="chat-media-upload-state"
+                  role="status"
+                >
+                  <span class="chat-media-upload-spinner" />
+                  <span>
+                    {{ optimisticFor(message)?.uploadStatus === 'UPLOADING'
+                      ? `${optimisticFor(message)?.progress ?? 0}%`
+                      : '发送中…' }}
+                  </span>
+                </span>
+                <button
+                  v-if="optimisticFor(message)?.uploadStatus === 'FAILED'"
+                  type="button"
+                  class="chat-media-upload-failed"
+                  @click="dismissOptimisticMessage"
+                >
+                  发送失败，点击移除
+                </button>
+              </div>
+              <a
+                v-else-if="message.messageType === 'LOCATION'"
+                :href="messageLocationUrl(message.latitude, message.longitude)"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="chat-message-location"
+              >
+                <MapPin :size="17" />
+                <span>
+                  <small>共享位置</small>
+                  <strong>{{ message.address || '查看地图位置' }}</strong>
+                </span>
+              </a>
               <time :datetime="message.occurredAt">
                 {{ formatTime(message.occurredAt) }}
               </time>
@@ -242,31 +653,212 @@ watch(isLoggedIn, (loggedIn) => {
         </ol>
       </div>
 
+      <p
+        v-if="errorMessage && displayMessages.length"
+        class="chat-inline-error"
+        role="alert"
+      >
+        {{ errorMessage }}
+      </p>
+
       <form
         class="chat-composer"
         @submit.prevent="sendMessage"
       >
-        <textarea
-          v-model="content"
-          rows="1"
-          maxlength="5000"
-          placeholder="输入私聊内容，Enter 发送，Shift + Enter 换行"
-          aria-label="私聊内容"
-          :disabled="sending"
-          @keydown="handleComposerKeydown"
-        />
-        <button
-          type="submit"
-          class="chat-send"
-          :disabled="sending || !content.trim()"
-          aria-label="发送私聊"
-          title="发送"
+        <div
+          v-if="pendingMedia || location"
+          class="chat-attachment-preview"
         >
-          <Send :size="18" />
-          <span>{{ sending ? '发送中' : '发送' }}</span>
-        </button>
+          <div
+            v-if="pendingMedia"
+            class="chat-media-preview"
+          >
+            <video
+              v-if="pendingMedia.mediaType === 'VIDEO'"
+              :src="pendingMedia.previewUrl"
+              muted
+              playsinline
+            />
+            <img
+              v-else
+              :src="pendingMedia.previewUrl"
+              alt="待发送图片"
+            >
+            <span
+              v-if="pendingMedia.status === 'UPLOADING'"
+              class="chat-upload-progress"
+            >上传中 {{ pendingMedia.progress }}%</span>
+            <button
+              type="button"
+              aria-label="移除待发送媒体"
+              :disabled="pendingMedia.status === 'UPLOADING'"
+              @click="clearMedia()"
+            >
+              <X :size="14" />
+            </button>
+          </div>
+
+          <div
+            v-else-if="location"
+            class="chat-location-preview"
+          >
+            <MapPin :size="16" />
+            <span>{{ location.address || `${location.province}${location.city}${location.district}` }}</span>
+            <button
+              type="button"
+              aria-label="移除待发送位置"
+              @click="location = null"
+            >
+              <X :size="14" />
+            </button>
+          </div>
+        </div>
+
+        <div class="chat-composer-main">
+          <div class="chat-compose-tools">
+            <button
+              type="button"
+              aria-label="发送图片"
+              title="发送图片"
+              :disabled="uploadingMedia || sending"
+              @click="imageInput?.click()"
+            >
+              <ImagePlus :size="17" />
+            </button>
+            <button
+              type="button"
+              aria-label="发送视频"
+              title="发送视频"
+              :disabled="uploadingMedia || sending"
+              @click="videoInput?.click()"
+            >
+              <Video :size="17" />
+            </button>
+            <button
+              type="button"
+              aria-label="共享位置"
+              title="共享位置"
+              :disabled="uploadingMedia || sending"
+              @click="openLocationDialog"
+            >
+              <MapPin :size="17" />
+            </button>
+          </div>
+          <textarea
+            v-model="content"
+            rows="1"
+            maxlength="5000"
+            placeholder="输入私聊内容，Enter 发送，Shift + Enter 换行"
+            aria-label="私聊内容"
+            :disabled="sending"
+            @keydown="handleComposerKeydown"
+          />
+          <button
+            type="submit"
+            class="chat-send"
+            :disabled="!canSend"
+            aria-label="发送私聊"
+            title="发送"
+          >
+            <Send :size="18" />
+            <span>{{ sending ? '发送中' : '发送' }}</span>
+          </button>
+          <input
+            ref="imageInput"
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            hidden
+            @change="handleImage"
+          >
+          <input
+            ref="videoInput"
+            type="file"
+            accept="video/mp4,video/webm"
+            hidden
+            @change="handleVideo"
+          >
+        </div>
       </form>
     </section>
+
+    <Teleport to="body">
+      <Transition name="location-dialog">
+        <div
+          v-if="locationDialogOpen"
+          class="location-dialog-overlay"
+          @click.self="closeLocationDialog"
+        >
+          <section
+            class="location-dialog-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="chat-location-title"
+          >
+            <header>
+              <div>
+                <h2 id="chat-location-title">
+                  <MapPin :size="18" />
+                  共享位置
+                </h2>
+                <p>搜索地点，或在地图上调整标记位置。</p>
+              </div>
+              <button
+                type="button"
+                aria-label="关闭位置窗口"
+                @click="closeLocationDialog"
+              >
+                <X :size="18" />
+              </button>
+            </header>
+
+            <ClientOnly>
+              <DynamicLocationPicker
+                v-model="draftLocation"
+                :amap-key="systemConfig?.amapKey || ''"
+                :amap-security-code="systemConfig?.amapSecurityCode || ''"
+              />
+              <template #fallback>
+                <div class="map-fallback">
+                  正在加载定位组件…
+                </div>
+              </template>
+            </ClientOnly>
+
+            <footer>
+              <button
+                v-if="draftLocation"
+                type="button"
+                class="location-clear"
+                @click="draftLocation = null"
+              >
+                清除位置
+              </button>
+              <span />
+              <button
+                type="button"
+                @click="closeLocationDialog"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                class="location-done"
+                @click="applyLocation"
+              >
+                {{ draftLocation ? '共享此位置' : '不共享位置' }}
+              </button>
+            </footer>
+          </section>
+        </div>
+      </Transition>
+    </Teleport>
+
+    <MediaLightbox
+      v-model:show="mediaViewerOpen"
+      :src="mediaViewer?.src"
+      :media-type="mediaViewer?.mediaType"
+      :alt="mediaViewer?.alt"
+    />
   </main>
 </template>
 
@@ -487,6 +1079,132 @@ watch(isLoggedIn, (loggedIn) => {
   border-radius: 14px 4px 14px 14px;
 }
 
+.chat-message-media {
+  display: block;
+  position: relative;
+  width: min(100%, 320px);
+  overflow: hidden;
+  background: var(--nn-panel);
+  border: 1px solid var(--nn-line);
+  border-radius: 12px;
+}
+
+.chat-message.mine .chat-message-media {
+  border-color: var(--nn-line-sky);
+}
+
+.chat-message-media img,
+.chat-message-media video {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+}
+
+.chat-message-media-trigger {
+  display: block;
+  position: relative;
+  width: 100%;
+  padding: 0;
+  cursor: zoom-in;
+  background: transparent;
+  border: 0;
+}
+
+.chat-message-media-trigger:disabled {
+  cursor: default;
+}
+
+.chat-message-media-trigger:focus-visible {
+  outline: 2px solid var(--nn-sky);
+  outline-offset: -2px;
+}
+
+.chat-media-open-hint {
+  display: inline-flex;
+  position: absolute;
+  right: 0.45rem;
+  bottom: 0.45rem;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.28rem 0.48rem;
+  color: #fff;
+  font-size: 0.66rem;
+  font-weight: 650;
+  background: rgb(2 6 23 / 70%);
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.chat-media-upload-state,
+.chat-media-upload-failed {
+  display: flex;
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.75rem;
+  color: #fff;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+  background: rgb(2 6 23 / 58%);
+  backdrop-filter: blur(2px);
+}
+
+.chat-media-upload-state {
+  pointer-events: none;
+}
+
+.chat-media-upload-spinner {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  border: 2px solid rgb(255 255 255 / 30%);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: chat-spin 0.7s linear infinite;
+}
+
+.chat-media-upload-failed {
+  cursor: pointer;
+  border: 0;
+  background: rgb(127 29 29 / 72%);
+}
+
+.chat-message-location {
+  display: flex;
+  width: min(100%, 320px);
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.7rem 0.8rem;
+  color: var(--nn-sky);
+  text-decoration: none;
+  background: rgb(91 206 250 / 10%);
+  border: 1px solid var(--nn-line-sky);
+  border-radius: 12px;
+}
+
+.chat-message-location span {
+  display: grid;
+  min-width: 0;
+  gap: 0.12rem;
+}
+
+.chat-message-location small {
+  color: var(--nn-text-muted);
+  font-size: 0.64rem;
+}
+
+.chat-message-location strong {
+  overflow: hidden;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .chat-message-body time {
   color: var(--nn-text-muted);
   font-size: 0.65rem;
@@ -495,11 +1213,135 @@ watch(isLoggedIn, (loggedIn) => {
 .chat-composer {
   display: flex;
   flex: 0 0 auto;
-  align-items: flex-end;
+  align-items: stretch;
+  flex-direction: column;
   gap: 0.65rem;
   padding: 0.75rem;
   background: color-mix(in srgb, var(--nn-raised) 78%, transparent);
   border-top: 1px solid rgb(148 163 184 / 14%);
+}
+
+.chat-inline-error {
+  padding: 0.55rem 0.75rem;
+  margin: 0;
+  color: #fecaca;
+  font-size: 0.74rem;
+  background: rgb(127 29 29 / 15%);
+  border-top: 1px solid rgb(248 113 113 / 18%);
+}
+
+.chat-composer-main {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.55rem;
+}
+
+.chat-compose-tools {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.chat-compose-tools button {
+  display: inline-flex;
+  width: 36px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--nn-text-muted);
+  cursor: pointer;
+  background: var(--nn-panel);
+  border: 1px solid rgb(148 163 184 / 16%);
+  border-radius: 10px;
+}
+
+.chat-compose-tools button:hover:not(:disabled) {
+  color: var(--nn-sky);
+  background: rgb(91 206 250 / 10%);
+  border-color: var(--nn-line-sky);
+}
+
+.chat-compose-tools button:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
+}
+
+.chat-attachment-preview {
+  display: flex;
+}
+
+.chat-media-preview {
+  display: block;
+  position: relative;
+  width: 112px;
+  height: 84px;
+  overflow: hidden;
+  background: var(--nn-panel);
+  border: 1px solid var(--nn-line);
+  border-radius: 11px;
+}
+
+.chat-media-preview img,
+.chat-media-preview video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.chat-media-preview > button,
+.chat-location-preview > button {
+  display: inline-flex;
+  position: absolute;
+  top: 0.3rem;
+  right: 0.3rem;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: #fff;
+  cursor: pointer;
+  background: rgb(15 23 42 / 80%);
+  border: 0;
+  border-radius: 50%;
+}
+
+.chat-upload-progress {
+  display: grid;
+  position: absolute;
+  inset: 0;
+  color: #fff;
+  font-size: 0.68rem;
+  background: rgb(2 6 23 / 64%);
+  place-items: center;
+}
+
+.chat-location-preview {
+  display: flex;
+  position: relative;
+  width: min(100%, 340px);
+  min-height: 44px;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 2.4rem 0.55rem 0.7rem;
+  color: var(--nn-sky);
+  background: rgb(91 206 250 / 10%);
+  border: 1px solid var(--nn-line-sky);
+  border-radius: 11px;
+}
+
+.chat-location-preview span {
+  overflow: hidden;
+  font-size: 0.74rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-location-preview > button {
+  top: 50%;
+  transform: translateY(-50%);
 }
 
 .chat-composer textarea {
@@ -545,6 +1387,124 @@ watch(isLoggedIn, (loggedIn) => {
 .chat-send:disabled {
   cursor: not-allowed;
   opacity: 0.45;
+}
+
+.location-dialog-overlay {
+  display: grid;
+  position: fixed;
+  inset: 0;
+  z-index: 2100;
+  padding: 1rem;
+  overflow-y: auto;
+  background: var(--nn-media);
+  place-items: center;
+}
+
+.location-dialog-panel {
+  width: min(100%, 1040px);
+  max-height: 94dvh;
+  padding: 1rem;
+  overflow-y: auto;
+  background: var(--nn-surface);
+  border: 1px solid rgb(148 163 184 / 20%);
+  border-radius: 18px;
+  box-shadow: var(--nn-shadow);
+}
+
+.location-dialog-panel > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 0.2rem 0.8rem;
+}
+
+.location-dialog-panel h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--nn-text);
+  font-size: 1rem;
+}
+
+.location-dialog-panel header p {
+  margin: 0.3rem 0 0;
+  color: var(--nn-text-muted);
+  font-size: 0.74rem;
+}
+
+.location-dialog-panel > header > button {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--nn-text-muted);
+  cursor: pointer;
+  background: var(--nn-fill);
+  border: 0;
+  border-radius: 9px;
+}
+
+.location-dialog-panel > footer {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding-top: 0.85rem;
+}
+
+.location-dialog-panel > footer span {
+  flex: 1 1 auto;
+}
+
+.location-dialog-panel > footer button {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.8rem;
+  color: var(--nn-text-soft);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--nn-fill);
+  border: 0;
+  border-radius: 8px;
+}
+
+.location-dialog-panel > footer .location-clear {
+  color: #fca5a5;
+  background: rgb(239 68 68 / 10%);
+}
+
+.location-dialog-panel > footer .location-done {
+  color: var(--nn-ink);
+  background: var(--nn-brand);
+}
+
+.map-fallback {
+  display: grid;
+  min-height: 320px;
+  color: var(--nn-text-muted);
+  font-size: 0.8rem;
+  background: var(--nn-panel);
+  border: 1px dashed rgb(148 163 184 / 14%);
+  border-radius: 12px;
+  place-items: center;
+}
+
+.location-dialog-enter-active,
+.location-dialog-leave-active {
+  transition: opacity 0.18s ease;
+}
+
+.location-dialog-enter-from,
+.location-dialog-leave-to {
+  opacity: 0;
 }
 
 @media (max-width: 900px) {

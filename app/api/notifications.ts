@@ -34,9 +34,25 @@ export interface PrivateChatMessage {
   senderName: string
   senderAvatarUrl: string
   content: string
+  messageType: 'TEXT' | 'IMAGE' | 'VIDEO' | 'LOCATION'
+  mediaUrl: string | null
+  mediaMimeType: string | null
+  mediaSizeBytes: number | null
+  latitude: number | null
+  longitude: number | null
+  address: string | null
   occurredAt: string
   read: boolean
   mine: boolean
+}
+
+export interface SendPrivateMessageRequest {
+  content: string
+  mediaType?: 'IMAGE' | 'VIDEO'
+  assetId?: number
+  latitude?: number
+  longitude?: number
+  address?: string
 }
 
 export interface PrivateConversation {
@@ -154,7 +170,7 @@ export function sendPrivateMessage(
   request: typeof $fetch,
   accessToken: string,
   account: string,
-  content: string
+  body: SendPrivateMessageRequest
 ): Promise<ApiResponse<{ id: string }>> {
   return request<ApiResponse<{ id: string }>>(
     `/api/notifications/private/${encodeURIComponent(account)}`,
@@ -163,7 +179,7 @@ export function sendPrivateMessage(
       headers: {
         Authorization: `Bearer ${accessToken}`
       },
-      body: { content },
+      body,
       retry: 0,
       timeout: 10000
     }

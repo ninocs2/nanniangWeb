@@ -23,6 +23,8 @@ export interface PublicUserProfile {
   followerCount: number
   likesVisible?: boolean
   favoritesVisible?: boolean
+  followersVisible?: boolean
+  followingVisible?: boolean
 }
 
 export interface PublicUserActivity {
@@ -36,6 +38,16 @@ export interface PublicUserActivity {
 export interface PublicUserSpace {
   profile: PublicUserProfile
   activities: PublicUserActivity[]
+  blockedByOwner: boolean
+}
+
+export interface PublicUserFollowState {
+  following: boolean
+  followerCount: number
+}
+
+export interface PublicUserBlockState {
+  blocked: boolean
 }
 
 export type PublicUserSpaceResponse = ApiResponse<PublicUserSpace>
@@ -54,6 +66,8 @@ export interface UpdateProfileRequest {
 export interface PrivacySettingsRequest {
   showLikes: boolean
   showFavorites: boolean
+  showFollowers: boolean
+  showFollowing: boolean
 }
 
 export interface UploadedProfileImage {
@@ -116,6 +130,7 @@ export function publicProfilePath(account: string): string {
 export function fetchPublicUserSpace(
   request: typeof $fetch,
   account: string,
+  accessToken?: string,
   signal?: AbortSignal
 ): Promise<PublicUserSpaceResponse> {
   const normalized = normalizePublicAccount(account)
@@ -125,7 +140,103 @@ export function fetchPublicUserSpace(
   return request<PublicUserSpaceResponse>(
     `/api/users/public/${encodeURIComponent(normalized)}/space`,
     {
+      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
       signal,
+      timeout: 10000,
+      retry: 0
+    }
+  )
+}
+
+export function fetchPublicUserBlockState(
+  request: typeof $fetch,
+  accessToken: string,
+  account: string,
+  signal?: AbortSignal
+): Promise<ApiResponse<PublicUserBlockState>> {
+  return userBlockRequest(request, accessToken, account, 'GET', signal)
+}
+
+export function blockPublicUser(
+  request: typeof $fetch,
+  accessToken: string,
+  account: string
+): Promise<ApiResponse<PublicUserBlockState>> {
+  return userBlockRequest(request, accessToken, account, 'POST')
+}
+
+export function unblockPublicUser(
+  request: typeof $fetch,
+  accessToken: string,
+  account: string
+): Promise<ApiResponse<PublicUserBlockState>> {
+  return userBlockRequest(request, accessToken, account, 'DELETE')
+}
+
+function userBlockRequest(
+  request: typeof $fetch,
+  accessToken: string,
+  account: string,
+  method: 'GET' | 'POST' | 'DELETE',
+  signal?: AbortSignal
+): Promise<ApiResponse<PublicUserBlockState>> {
+  const normalized = normalizePublicAccount(account)
+  if (!normalized) {
+    return Promise.reject(new Error('用户账户格式不正确'))
+  }
+  return request<ApiResponse<PublicUserBlockState>>(
+    `/api/users/public/${encodeURIComponent(normalized)}/block`,
+    {
+      method,
+      headers: {
+        Authorization: `Bearer ${accessToken}`
+      },
+      signal,
+      timeout: 10000,
+      retry: 0
+    }
+  )
+}
+
+export function fetchPublicUserFollowState(
+  request: typeof $fetch,
+  accessToken: string,
+  account: string,
+  signal?: AbortSignal
+): Promise<ApiResponse<PublicUserFollowState>> {
+  const normalized = normalizePublicAccount(account)
+  if (!normalized) {
+    return Promise.reject(new Error('用户账户格式不正确'))
+  }
+  return request<ApiResponse<PublicUserFollowState>>(
+    `/api/users/public/${encodeURIComponent(normalized)}/follow`,
+    {
+      headers: {
+        Authorization: `Bearer ${accessToken}`
+      },
+      signal,
+      timeout: 10000,
+      retry: 0
+    }
+  )
+}
+
+export function togglePublicUserFollow(
+  request: typeof $fetch,
+  accessToken: string,
+  account: string
+): Promise<ApiResponse<PublicUserFollowState>> {
+  const normalized = normalizePublicAccount(account)
+  if (!normalized) {
+    return Promise.reject(new Error('用户账户格式不正确'))
+  }
+  return request<ApiResponse<PublicUserFollowState>>(
+    `/api/users/public/${encodeURIComponent(normalized)}/follow`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`
+      },
       timeout: 10000,
       retry: 0
     }

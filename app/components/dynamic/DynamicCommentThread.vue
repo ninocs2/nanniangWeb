@@ -1,6 +1,6 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
-import { Reply } from 'lucide-vue-next'
+import { Reply, Trash2 } from 'lucide-vue-next'
 import type { DynamicComment } from '@/api/dynamics'
 import { publicProfilePath } from '@/api/users'
 
@@ -8,15 +8,25 @@ const props = withDefaults(defineProps<{
   comment: DynamicComment
   defaultAvatarUrl: string
   depth?: number
+  currentUserAccount?: string
+  canManageDynamic?: boolean
 }>(), {
-  depth: 0
+  depth: 0,
+  currentUserAccount: '',
+  canManageDynamic: false
 })
 
 const emit = defineEmits<{
   reply: [comment: DynamicComment]
+  delete: [comment: DynamicComment]
 }>()
 
 const displayDepth = computed(() => Math.min(props.depth, 3))
+const canDelete = computed(() => (
+  props.canManageDynamic
+  || (Boolean(props.currentUserAccount)
+    && props.currentUserAccount === props.comment.userAccount)
+))
 const formatTime = (value: string) => {
   const normalized = /(?:Z|[+-]\d{2}:\d{2})$/i.test(value) ? value : `${value}Z`
   const date = new Date(normalized)
@@ -60,13 +70,24 @@ const formatTime = (value: string) => {
           <span v-if="comment.replyToUserName">回复 @{{ comment.replyToUserName }}：</span>
           {{ comment.content }}
         </p>
-        <button
-          type="button"
-          @click="emit('reply', comment)"
-        >
-          <Reply :size="13" />
-          回复
-        </button>
+        <div class="comment-actions">
+          <button
+            type="button"
+            @click="emit('reply', comment)"
+          >
+            <Reply :size="13" />
+            回复
+          </button>
+          <button
+            v-if="canDelete"
+            type="button"
+            class="comment-delete"
+            @click="emit('delete', comment)"
+          >
+            <Trash2 :size="13" />
+            删除
+          </button>
+        </div>
       </div>
     </div>
 
@@ -80,7 +101,10 @@ const formatTime = (value: string) => {
         :comment="reply"
         :default-avatar-url="defaultAvatarUrl"
         :depth="depth + 1"
+        :current-user-account="currentUserAccount"
+        :can-manage-dynamic="canManageDynamic"
         @reply="emit('reply', $event)"
+        @delete="emit('delete', $event)"
       />
     </div>
   </article>
@@ -167,13 +191,19 @@ const formatTime = (value: string) => {
   color: var(--nn-sky);
 }
 
+.comment-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  margin-top: 0.3rem;
+}
+
 .comment-body button {
   display: inline-flex;
   min-height: 26px;
   align-items: center;
   gap: 0.25rem;
   padding: 0 0.4rem;
-  margin-top: 0.3rem;
   color: var(--nn-text-muted);
   font: inherit;
   font-size: 0.68rem;
@@ -186,6 +216,11 @@ const formatTime = (value: string) => {
 .comment-body button:hover {
   color: var(--nn-sky);
   background: rgb(91 206 250 / 10%);
+}
+
+.comment-body .comment-delete:hover {
+  color: #fca5a5;
+  background: rgb(239 68 68 / 10%);
 }
 
 .comment-replies {

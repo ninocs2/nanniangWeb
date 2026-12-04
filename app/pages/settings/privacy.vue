@@ -1,6 +1,6 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
-import { Heart, LockKeyhole, Save, Star } from 'lucide-vue-next'
+import { Heart, LockKeyhole, Save, Star, UserPlus, Users } from 'lucide-vue-next'
 import {
   updateCurrentUserPrivacy,
   type PrivacySettingsRequest
@@ -20,13 +20,17 @@ const userInfo = computed(() => session.value?.user ?? null)
 const saving = ref(false)
 const form = reactive<PrivacySettingsRequest>({
   showLikes: true,
-  showFavorites: true
+  showFavorites: true,
+  showFollowers: true,
+  showFollowing: true
 })
 
 const fillForm = () => {
   if (!userInfo.value) return
   form.showLikes = userInfo.value.showLikes !== false
   form.showFavorites = userInfo.value.showFavorites !== false
+  form.showFollowers = userInfo.value.showFollowers !== false
+  form.showFollowing = userInfo.value.showFollowing !== false
 }
 
 watch(userInfo, fillForm, { immediate: true })
@@ -49,7 +53,9 @@ const handleSave = async () => {
   try {
     const response = await updateCurrentUserPrivacy($api, accessToken.value, {
       showLikes: form.showLikes,
-      showFavorites: form.showFavorites
+      showFavorites: form.showFavorites,
+      showFollowers: form.showFollowers,
+      showFollowing: form.showFollowing
     })
     if (!isAuthSuccess(response) || !response.data) {
       throw new Error(response.message || response.msg || '隐私设置保存失败')
@@ -81,7 +87,7 @@ const handleSave = async () => {
           </div>
           <div>
             <h1>隐私设置</h1>
-            <p>分别决定其他用户能否查看你的公开喜欢和收藏</p>
+            <p>分别决定其他用户能否查看你的关系列表与公开内容</p>
           </div>
         </header>
 
@@ -129,10 +135,54 @@ const handleSave = async () => {
               <span />
             </button>
           </section>
+
+          <section class="privacy-option">
+            <span class="option-icon following">
+              <UserPlus :size="20" />
+            </span>
+            <div class="option-copy">
+              <h2>允许查看我的关注列表</h2>
+              <p>关闭后，其他用户无法查看你关注了哪些用户，仅你自己可见。</p>
+            </div>
+            <button
+              type="button"
+              class="privacy-switch"
+              :class="{ active: form.showFollowing }"
+              role="switch"
+              :aria-checked="form.showFollowing"
+              aria-label="允许查看我的关注列表"
+              :disabled="saving"
+              @click="form.showFollowing = !form.showFollowing"
+            >
+              <span />
+            </button>
+          </section>
+
+          <section class="privacy-option">
+            <span class="option-icon followers">
+              <Users :size="20" />
+            </span>
+            <div class="option-copy">
+              <h2>允许查看我的粉丝列表</h2>
+              <p>关闭后，其他用户无法查看关注你的用户列表，仅你自己可见。</p>
+            </div>
+            <button
+              type="button"
+              class="privacy-switch"
+              :class="{ active: form.showFollowers }"
+              role="switch"
+              :aria-checked="form.showFollowers"
+              aria-label="允许查看我的粉丝列表"
+              :disabled="saving"
+              @click="form.showFollowers = !form.showFollowers"
+            >
+              <span />
+            </button>
+          </section>
         </div>
 
         <footer class="privacy-actions">
-          <p>两个开关互相独立，保存后立即生效。</p>
+          <p>四个开关互相独立，保存后立即生效。</p>
           <button
             type="button"
             class="save-btn"
@@ -223,6 +273,7 @@ const handleSave = async () => {
   height: 42px;
   color: var(--nn-pink);
   background: rgb(245 169 184 / 10%);
+  border: 1px solid rgb(245 169 184 / 18%);
   border-radius: 11px;
   place-items: center;
 }
@@ -230,6 +281,49 @@ const handleSave = async () => {
 .option-icon.favorites {
   color: #fde68a;
   background: rgb(245 158 11 / 10%);
+  border-color: rgb(245 158 11 / 18%);
+}
+
+.option-icon.following {
+  color: var(--nn-sky);
+  background: rgb(91 206 250 / 10%);
+  border-color: rgb(91 206 250 / 18%);
+}
+
+.option-icon.followers {
+  color: #a7f3d0;
+  background: rgb(52 211 153 / 10%);
+  border-color: rgb(52 211 153 / 18%);
+}
+
+:global(html.light) .privacy-icon {
+  color: var(--nn-sky-deep);
+  background: rgb(31 143 191 / 13%);
+  border-color: rgb(31 143 191 / 28%);
+}
+
+:global(html.light) .option-icon {
+  color: var(--nn-pink-deep);
+  background: rgb(201 120 138 / 14%);
+  border-color: rgb(201 120 138 / 26%);
+}
+
+:global(html.light) .option-icon.favorites {
+  color: #b45309;
+  background: rgb(245 158 11 / 14%);
+  border-color: rgb(180 83 9 / 24%);
+}
+
+:global(html.light) .option-icon.following {
+  color: var(--nn-sky-deep);
+  background: rgb(31 143 191 / 14%);
+  border-color: rgb(31 143 191 / 26%);
+}
+
+:global(html.light) .option-icon.followers {
+  color: #047857;
+  background: rgb(5 150 105 / 13%);
+  border-color: rgb(4 120 87 / 24%);
 }
 
 .option-copy h2 {

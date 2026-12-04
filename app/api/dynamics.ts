@@ -42,6 +42,7 @@ export interface DynamicItem {
   userAvatarUrl: string | null
   content: string
   repostComment: string | null
+  pinned: boolean
   latitude: number | null
   longitude: number | null
   address: string | null
@@ -50,6 +51,10 @@ export interface DynamicItem {
   district: string | null
   adcode: string | null
   createdAt: string
+  likeCount: number
+  commentCount: number
+  favoriteCount: number
+  repostCount: number
   media: DynamicMedia[]
 }
 
@@ -240,6 +245,43 @@ export function fetchDynamicDetail(
     `/api/dynamics/${encodeURIComponent(String(id))}`,
     {
       signal,
+      retry: 0,
+      timeout: 10000
+    }
+  )
+}
+
+export function deleteDynamic(
+  request: typeof $fetch,
+  accessToken: string,
+  dynamicId: string | number
+): Promise<ApiResponse<{ id: string }>> {
+  return request<ApiResponse<{ id: string }>>(
+    `/api/dynamics/${encodeURIComponent(String(dynamicId))}`,
+    {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${accessToken}`
+      },
+      retry: 0,
+      timeout: 10000
+    }
+  )
+}
+
+export function setDynamicPinned(
+  request: typeof $fetch,
+  accessToken: string,
+  dynamicId: string | number,
+  pinned: boolean
+): Promise<ApiResponse<DynamicItem>> {
+  return request<ApiResponse<DynamicItem>>(
+    `/api/dynamics/${encodeURIComponent(String(dynamicId))}/pin`,
+    {
+      method: pinned ? 'POST' : 'DELETE',
+      headers: {
+        Authorization: `Bearer ${accessToken}`
+      },
       retry: 0,
       timeout: 10000
     }
@@ -447,6 +489,25 @@ export function createDynamicComment(
         Authorization: `Bearer ${accessToken}`
       },
       body: { content, parentId },
+      retry: 0,
+      timeout: 10000
+    }
+  )
+}
+
+export function deleteDynamicComment(
+  request: typeof $fetch,
+  accessToken: string,
+  dynamicId: string | number,
+  commentId: string | number
+): Promise<ApiResponse<{ id: string }>> {
+  return request<ApiResponse<{ id: string }>>(
+    `/api/dynamics/${encodeURIComponent(String(dynamicId))}/comments/${encodeURIComponent(String(commentId))}`,
+    {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${accessToken}`
+      },
       retry: 0,
       timeout: 10000
     }

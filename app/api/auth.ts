@@ -28,6 +28,8 @@ export interface AuthUser {
   sexualOrientation: string | null
   showLikes: boolean
   showFavorites: boolean
+  showFollowers: boolean
+  showFollowing: boolean
   createdAt: string
   updatedAt: string
 }

@@ -1,10 +1,32 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
-import { Activity, CalendarDays, ChevronRight, MapPin, UserPlus } from 'lucide-vue-next'
 import {
+  Activity,
+  Bookmark,
+  CalendarDays,
+  MapPin,
+  Maximize2,
+  MessageCircle,
+  MoreHorizontal,
+  Pin,
+  PinOff,
+  Play,
+  Repeat2,
+  ThumbsUp,
+  Trash2,
+  UserX,
+  UserPlus
+} from 'lucide-vue-next'
+import {
+  deleteDynamic,
   dynamicVideoThumbnailUrl,
+  setDynamicPinned,
+  type DynamicMedia,
   type DynamicItem
 } from '@/api/dynamics'
+import { publicProfilePath } from '@/api/users'
+import { alertService } from '@/utils/alertService'
+import ConfirmDialog from '@/components/window/ConfirmDialog.vue'
 
 const props = withDefaults(defineProps<{
   account: string
@@ -17,14 +39,47 @@ const props = withDefaults(defineProps<{
   emptyMessage?: string
   repostContext?: boolean
   loading?: boolean
+  blockedByOwner?: boolean
 }>(), {
   includeJoined: true,
   sectionId: 'activity',
   emptyTitle: '暂时没有用户动态',
   emptyMessage: '这个用户还没有发布公开动态。',
   repostContext: false,
-  loading: false
+  loading: false,
+  blockedByOwner: false
 })
+
+const emit = defineEmits<{
+  changed: [value: { id: number, action: 'deleted' | 'pinned' }]
+}>()
+
+const { $api } = useNuxtApp()
+const { session, isLoggedIn, accessToken } = useAuthSession()
+
+interface ViewerMedia {
+  src: string
+  mediaType: 'IMAGE' | 'VIDEO'
+  alt: string
+}
+
+const mediaViewerOpen = ref(false)
+const mediaViewer = ref<ViewerMedia | null>(null)
+const openMenuId = ref<number | null>(null)
+const pinningId = ref<number | null>(null)
+const deletingId = ref<number | null>(null)
+const deleteTarget = ref<DynamicItem | null>(null)
+const deleteDialogOpen = ref(false)
+const currentAccount = computed(() => session.value?.user.account ?? '')
+
+const openMediaViewer = (media: DynamicMedia) => {
+  mediaViewer.value = {
+    src: media.url,
+    mediaType: media.mediaType,
+    alt: media.mediaType === 'VIDEO' ? '动态视频' : '动态图片'
+  }
+  mediaViewerOpen.value = true
+}
 
 const parseTime = (value: string) => {
   const normalized = /(?:Z|[+-]\d{2}:\d{2})$/i.test(value) ? value : `${value}Z`
@@ -45,10 +100,87 @@ const formatTime = (value: string) => {
   }).format(date)
 }
 
+const formatCount = (value: number | null | undefined) => {
+  const count = Number(value ?? 0)
+  if (!Number.isFinite(count) || count <= 0) return '0'
+  return count >= 10000
+    ? new Intl.NumberFormat('zh-CN', {
+        notation: 'compact',
+        maximumFractionDigits: 1
+      }).format(count)
+    : new Intl.NumberFormat('zh-CN').format(count)
+}
+
 const locationText = (item: DynamicItem) => (
   item.address
   || [item.province, item.city, item.district].filter(Boolean).join(' ')
 )
+
+const isOwnDynamic = (item: DynamicItem) => (
+  isLoggedIn.value
+  && Boolean(currentAccount.value)
+  && currentAccount.value === item.userAccount
+)
+
+const toggleDynamicPin = async (item: DynamicItem) => {
+  if (!isOwnDynamic(item) || !accessToken.value || pinningId.value !== null) return
+  openMenuId.value = null
+  pinningId.value = item.id
+  try {
+    const result = await setDynamicPinned(
+      $api, accessToken.value, item.id, !item.pinned
+    )
+    if (!['0', '200'].includes(String(result.code))) {
+      throw new Error(result.message || result.msg || '置顶操作失败')
+    }
+    emit('changed', { id: item.id, action: 'pinned' })
+    alertService.success(result.data?.pinned ? '动态已置顶' : '已取消置顶')
+  } catch {
+    alertService.error('置顶操作失败，请稍后重试')
+  } finally {
+    pinningId.value = null
+  }
+}
+
+const requestDeleteDynamic = (item: DynamicItem) => {
+  if (!isOwnDynamic(item)) return
+  openMenuId.value = null
+  deleteTarget.value = item
+  deleteDialogOpen.value = true
+}
+
+const confirmDeleteDynamic = async () => {
+  const item = deleteTarget.value
+  if (!item || !accessToken.value || deletingId.value !== null) return
+  deletingId.value = item.id
+  try {
+    const result = await deleteDynamic($api, accessToken.value, item.id)
+    if (!['0', '200'].includes(String(result.code))) {
+      throw new Error(result.message || result.msg || '动态删除失败')
+    }
+    emit('changed', { id: item.id, action: 'deleted' })
+    alertService.success('动态已删除')
+  } catch {
+    alertService.error('动态删除失败，请稍后重试')
+  } finally {
+    deletingId.value = null
+    deleteTarget.value = null
+  }
+}
+
+const handleMenuOutsidePointer = (event: PointerEvent) => {
+  if (!(event.target as Element | null)?.closest('.space-more-wrap')) {
+    openMenuId.value = null
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('pointerdown', handleMenuOutsidePointer)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', handleMenuOutsidePointer)
+})
 
 interface JoinedSpaceActivity {
   kind: 'join'
@@ -92,8 +224,18 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
     class="space-activity"
     :aria-label="`@${account} 的公开动态列表`"
   >
+    <div
+      v-if="blockedByOwner"
+      class="space-blocked-state"
+      role="alert"
+    >
+      <UserX :size="30" />
+      <strong>该用户已将你拉黑</strong>
+      <p>你暂时无法查看此用户的动态内容。</p>
+    </div>
+
     <ol
-      v-if="loading"
+      v-else-if="loading"
       class="space-dynamic-list"
       aria-busy="true"
     >
@@ -151,47 +293,105 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
             </time>
           </div>
         </template>
-        <NuxtLink
+        <div
           v-else
-          :to="`/dynamics/${entry.item.id}`"
           class="space-dynamic-row-link"
-          :aria-label="`查看 ${entry.item.userName || account} 的动态详情`"
         >
-          <span class="space-dynamic-avatar">
-            <img
-              :src="entry.item.userAvatarUrl || defaultAvatarUrl"
-              :alt="`${entry.item.userName || account}的头像`"
+          <div
+            v-if="isOwnDynamic(entry.item)"
+            class="space-more-wrap"
+          >
+            <button
+              type="button"
+              class="space-more-trigger"
+              :class="{ active: openMenuId === entry.item.id }"
+              aria-label="动态更多操作"
+              :aria-expanded="openMenuId === entry.item.id"
+              @click.stop="openMenuId = openMenuId === entry.item.id ? null : entry.item.id"
             >
+              <MoreHorizontal :size="18" />
+            </button>
+            <div
+              v-if="openMenuId === entry.item.id"
+              class="space-more-menu"
+            >
+              <button
+                type="button"
+                :disabled="pinningId === entry.item.id"
+                @click="toggleDynamicPin(entry.item)"
+              >
+                <PinOff
+                  v-if="entry.item.pinned"
+                  :size="14"
+                />
+                <Pin
+                  v-else
+                  :size="14"
+                />
+                {{ pinningId === entry.item.id
+                  ? '处理中…'
+                  : entry.item.pinned ? '取消置顶' : '置顶' }}
+              </button>
+              <button
+                type="button"
+                class="danger"
+                :disabled="deletingId === entry.item.id"
+                @click="requestDeleteDynamic(entry.item)"
+              >
+                <Trash2 :size="14" />
+                删除动态
+              </button>
+            </div>
+          </div>
+
+          <span class="space-dynamic-avatar">
+            <NuxtLink
+              :to="publicProfilePath(entry.item.userAccount || account)"
+              class="space-dynamic-avatar-link"
+              :aria-label="`查看 ${entry.item.userName || account} 的用户空间`"
+            >
+              <img
+                :src="entry.item.userAvatarUrl || defaultAvatarUrl"
+                :alt="`${entry.item.userName || account}的头像`"
+              >
+            </NuxtLink>
           </span>
 
           <div class="space-dynamic-body">
-            <header>
-              <strong>{{ entry.item.userName || account }}</strong>
-              <time :datetime="entry.item.createdAt">
-                <CalendarDays :size="13" />
-                {{ formatTime(entry.item.createdAt) }}
-              </time>
-            </header>
+            <NuxtLink
+              :to="`/dynamics/${entry.item.id}`"
+              class="space-dynamic-summary-link"
+              :aria-label="`查看 ${entry.item.userName || account} 的动态详情`"
+            >
+              <header>
+                <strong>{{ entry.item.userName || account }}</strong>
+                <span class="space-author-account">@{{ entry.item.userAccount || account }}</span>
+                <time :datetime="entry.item.createdAt">
+                  <CalendarDays :size="13" />
+                  {{ formatTime(entry.item.createdAt) }}
+                </time>
+              </header>
 
-            <p
-              v-if="repostContext && entry.item.repostComment"
-              class="space-repost-thought"
-            >
-              {{ entry.item.repostComment }}
-            </p>
-            <div
-              v-if="repostContext"
-              class="space-repost-original"
-            >
-              <span>转发自 @{{ entry.item.userAccount }}</span>
-              <p>{{ entry.item.content || '这条动态只包含图片或视频。' }}</p>
-            </div>
-            <p
-              v-else
-              class="space-dynamic-content"
-            >
-              {{ entry.item.content || '这条动态只包含图片或视频。' }}
-            </p>
+              <p
+                v-if="repostContext && entry.item.repostComment"
+                class="space-repost-thought"
+              >
+                {{ entry.item.repostComment }}
+              </p>
+              <div
+                v-if="repostContext"
+                class="space-repost-original"
+              >
+                <span>转发自 @{{ entry.item.userAccount }}</span>
+                <p>{{ entry.item.content || '这条动态只包含图片或视频。' }}</p>
+              </div>
+              <p
+                v-else
+                class="space-dynamic-content"
+              >
+                {{ entry.item.content || '这条动态只包含图片或视频。' }}
+              </p>
+            </NuxtLink>
 
             <div
               v-if="entry.item.media?.length"
@@ -205,18 +405,35 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
                 v-for="media in entry.item.media.slice(0, 4)"
                 :key="media.id || media.url"
               >
-                <img
-                  v-if="media.mediaType === 'VIDEO'"
-                  :src="dynamicVideoThumbnailUrl(media.id)"
-                  alt="动态视频缩略图"
-                  loading="lazy"
+                <button
+                  type="button"
+                  class="space-media-trigger"
+                  :aria-label="media.mediaType === 'VIDEO' ? '放大播放动态视频' : '放大查看动态图片'"
+                  @click="openMediaViewer(media)"
                 >
-                <img
-                  v-else
-                  :src="media.url"
-                  alt="动态图片"
-                  loading="lazy"
-                >
+                  <img
+                    v-if="media.mediaType === 'VIDEO'"
+                    :src="dynamicVideoThumbnailUrl(media.id)"
+                    alt="动态视频缩略图"
+                    loading="lazy"
+                  >
+                  <img
+                    v-else
+                    :src="media.url"
+                    alt="动态图片"
+                    loading="lazy"
+                  >
+                  <span class="space-media-hint">
+                    <Play
+                      v-if="media.mediaType === 'VIDEO'"
+                      :size="14"
+                    />
+                    <Maximize2
+                      v-else
+                      :size="14"
+                    />
+                  </span>
+                </button>
               </template>
               <span v-if="entry.item.media.length > 4">
                 +{{ entry.item.media.length - 4 }}
@@ -224,18 +441,44 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
             </div>
 
             <footer>
-              <span v-if="locationText(entry.item)">
+              <span
+                class="space-stat-item"
+                title="点赞"
+              >
+                <ThumbsUp :size="13" />
+                {{ formatCount(entry.item.likeCount) }}
+              </span>
+              <span
+                class="space-stat-item"
+                title="评论"
+              >
+                <MessageCircle :size="13" />
+                {{ formatCount(entry.item.commentCount) }}
+              </span>
+              <span
+                class="space-stat-item"
+                title="收藏"
+              >
+                <Bookmark :size="13" />
+                {{ formatCount(entry.item.favoriteCount) }}
+              </span>
+              <span
+                class="space-stat-item"
+                title="转发"
+              >
+                <Repeat2 :size="13" />
+                {{ formatCount(entry.item.repostCount) }}
+              </span>
+              <span
+                v-if="locationText(entry.item)"
+                class="space-location-stat"
+              >
                 <MapPin :size="13" />
                 {{ locationText(entry.item) }}
               </span>
-              <span v-else>未添加定位</span>
-              <span class="space-dynamic-detail">
-                查看动态详情
-                <ChevronRight :size="14" />
-              </span>
             </footer>
           </div>
-        </NuxtLink>
+        </div>
       </li>
     </ol>
 
@@ -247,6 +490,23 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
       <strong>{{ emptyTitle }}</strong>
       <p>{{ emptyMessage }}</p>
     </div>
+
+    <MediaLightbox
+      v-model:show="mediaViewerOpen"
+      :src="mediaViewer?.src"
+      :media-type="mediaViewer?.mediaType"
+      :alt="mediaViewer?.alt"
+    />
+
+    <ConfirmDialog
+      v-model:show="deleteDialogOpen"
+      title="删除动态"
+      message="删除后，这条动态及其评论将不再公开显示，且无法恢复。"
+      confirm-text="确认删除"
+      cancel-text="取消"
+      danger
+      @confirm="confirmDeleteDynamic"
+    />
   </section>
 </template>
 
@@ -271,22 +531,112 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
 
 .space-dynamic-row-link {
   display: grid;
+  position: relative;
   grid-template-columns: 52px minmax(0, 1fr);
   gap: 0.95rem;
   padding: 1.25rem 0.35rem;
   color: inherit;
   text-decoration: none;
-  cursor: pointer;
   transition: background-color 0.18s ease;
+}
+
+.space-more-wrap {
+  position: absolute;
+  top: 0.85rem;
+  right: 0.25rem;
+  z-index: 5;
+}
+
+.space-more-trigger {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--nn-text-muted);
+  cursor: pointer;
+  background: var(--nn-fill);
+  border: 1px solid var(--nn-line);
+  border-radius: 50%;
+}
+
+.space-more-trigger:hover,
+.space-more-trigger.active {
+  color: var(--nn-text);
+  background: var(--nn-fill-hover);
+  border-color: var(--nn-line-sky);
+}
+
+.space-more-menu {
+  display: grid;
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  width: 142px;
+  gap: 0.18rem;
+  padding: 0.3rem;
+  background: var(--nn-surface);
+  border: 1px solid var(--nn-line);
+  border-radius: 11px;
+  box-shadow: var(--nn-shadow);
+}
+
+.space-more-menu button {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.6rem;
+  color: var(--nn-text-soft);
+  font: inherit;
+  font-size: 0.76rem;
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+}
+
+.space-more-menu button:hover {
+  color: var(--nn-text);
+  background: var(--nn-fill);
+}
+
+.space-more-menu button.danger {
+  color: #fca5a5;
+}
+
+.space-more-menu button.danger:hover {
+  color: #fecaca;
+  background: rgb(239 68 68 / 10%);
+}
+
+.space-more-menu button:disabled {
+  cursor: wait;
+  opacity: 0.55;
 }
 
 .space-dynamic-row-link:hover {
   background: rgb(91 206 250 / 6%);
 }
 
-.space-dynamic-row-link:focus-visible {
+.space-dynamic-summary-link:focus-visible,
+.space-dynamic-avatar-link:focus-visible {
   outline: 2px solid var(--nn-sky);
   outline-offset: 2px;
+}
+
+.space-dynamic-avatar-link,
+.space-dynamic-summary-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.space-dynamic-avatar-link,
+.space-dynamic-summary-link {
+  cursor: pointer;
 }
 
 .space-join-row {
@@ -410,25 +760,32 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
   min-width: 0;
 }
 
-.space-dynamic-body > header {
+.space-dynamic-summary-link > header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.8rem;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.45rem;
+  padding-right: 2.4rem;
 }
 
-.space-dynamic-body > header strong {
+.space-dynamic-summary-link > header strong {
   color: var(--nn-text);
   font-size: 0.98rem;
 }
 
-.space-dynamic-body > header time {
+.space-dynamic-summary-link > header time {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
   gap: 0.25rem;
   color: var(--nn-text-muted);
   font-size: 0.74rem;
+}
+
+.space-author-account {
+  color: var(--nn-text-muted);
+  font-size: 0.72rem;
 }
 
 .space-dynamic-content {
@@ -499,6 +856,39 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
   border-radius: 12px;
 }
 
+.space-media-trigger {
+  display: block;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  cursor: zoom-in;
+  background: transparent;
+  border: 0;
+  border-radius: 12px;
+}
+
+.space-media-trigger:focus-visible {
+  outline: 2px solid var(--nn-sky);
+  outline-offset: 2px;
+}
+
+.space-media-hint {
+  display: inline-flex;
+  position: absolute;
+  right: 0.4rem;
+  bottom: 0.4rem;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  color: #fff;
+  background: rgb(2 6 23 / 68%);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
 .space-dynamic-media.media-single {
   grid-template-columns: 1fr;
 }
@@ -519,9 +909,9 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
 
 .space-dynamic-body > footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.8rem;
+  gap: 0.45rem;
   margin-top: 0.75rem;
   color: var(--nn-text-muted);
   font-size: 0.76rem;
@@ -535,17 +925,17 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
   overflow-wrap: anywhere;
 }
 
-.space-dynamic-body > footer .space-dynamic-detail {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 0.2rem;
-  color: var(--nn-sky);
-  text-decoration: none;
+.space-stat-item {
+  padding: 0.28rem 0.5rem;
+  color: var(--nn-text-muted);
+  background: var(--nn-fill);
+  border: 1px solid var(--nn-line);
+  border-radius: 999px;
 }
 
-.space-dynamic-row-link:hover .space-dynamic-detail {
-  color: var(--nn-text);
+.space-location-stat {
+  margin-left: auto;
+  color: var(--nn-sky);
 }
 
 .dynamic-empty {
@@ -558,6 +948,34 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
   background: var(--nn-panel);
   border: 1px dashed rgb(148 163 184 / 16%);
   border-radius: 16px;
+}
+
+.space-blocked-state {
+  display: grid;
+  min-height: 220px;
+  align-content: center;
+  justify-items: center;
+  gap: 0.55rem;
+  padding: 2rem 1rem;
+  color: var(--nn-text-muted);
+  text-align: center;
+  background: var(--nn-well);
+  border: 1px solid var(--nn-line);
+  border-radius: 16px;
+}
+
+.space-blocked-state svg {
+  color: #fca5a5;
+}
+
+.space-blocked-state strong {
+  color: var(--nn-text);
+  font-size: 1rem;
+}
+
+.space-blocked-state p {
+  margin: 0;
+  font-size: 0.82rem;
 }
 
 .dynamic-empty strong {
@@ -587,15 +1005,13 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
     height: 44px;
   }
 
-  .space-dynamic-body > header {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 0.2rem;
+  .space-dynamic-body > footer {
+    gap: 0.4rem;
   }
 
-  .space-dynamic-body > footer {
-    align-items: flex-start;
-    flex-direction: column;
+  .space-location-stat {
+    width: 100%;
+    margin-left: 0;
   }
 }
 </style>

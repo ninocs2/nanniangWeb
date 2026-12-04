@@ -1,8 +1,15 @@
   <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
 import {
+  blockPublicUser,
+  fetchPublicUserBlockState,
   fetchPublicUserSpace,
-  normalizePublicAccount
+  fetchPublicUserFollowState,
+  normalizePublicAccount,
+  togglePublicUserFollow,
+  unblockPublicUser,
+  type PublicUserBlockState,
+  type PublicUserFollowState
 } from '@/api/users'
 import { useSystemConfig } from '@/api/system'
 import {
@@ -12,6 +19,8 @@ import {
   fetchPublicUserReposts,
   type DynamicItem
 } from '@/api/dynamics'
+import { alertService } from '@/utils/alertService'
+import ConfirmDialog from '@/components/window/ConfirmDialog.vue'
 
 definePageMeta({
   title: '用户空间'
@@ -40,7 +49,7 @@ if (!account) {
 // 顶层 await 让 SSR 在输出首屏前拿到空间数据；客户端导航同样等待完成后再渲染。
 const profileRequest = useAsyncData(
   `public-user-space:${account}`,
-  () => fetchPublicUserSpace($api, account),
+  () => fetchPublicUserSpace($api, account, accessToken.value || undefined),
   {
     server: true,
     lazy: false
@@ -62,10 +71,14 @@ const [
 const dynamicsResponse = dynamicsRequest.data
 
 if (error.value) {
-  const statusCode = error.value.statusCode === 404 ? 404 : 502
+  const statusCode = [403, 404].includes(Number(error.value.statusCode))
+    ? Number(error.value.statusCode)
+    : 502
   throw createError({
     statusCode,
-    statusMessage: statusCode === 404 ? '用户空间不存在' : '用户空间暂时无法加载',
+    statusMessage: statusCode === 403
+      ? '对方已将你拉黑，无法访问该用户空间'
+      : statusCode === 404 ? '用户空间不存在' : '用户空间暂时无法加载',
     fatal: true
   })
 }
@@ -86,6 +99,116 @@ const isOwner = computed(() => (
   isLoggedIn.value
   && normalizePublicAccount(session.value?.user.account ?? '') === space.profile.account
 ))
+const followState = ref<PublicUserFollowState>({
+  following: false,
+  followerCount: space.profile.followerCount
+})
+const followLoading = ref(false)
+const unfollowDialogOpen = ref(false)
+const blockState = ref<PublicUserBlockState>({ blocked: false })
+const blockLoading = ref(false)
+const blockDialogOpen = ref(false)
+
+const loadFollowState = async () => {
+  if (!isLoggedIn.value || !accessToken.value || isOwner.value) {
+    followState.value = {
+      following: false,
+      followerCount: space.profile.followerCount
+    }
+    return
+  }
+  try {
+    const result = await fetchPublicUserFollowState($api, accessToken.value, space.profile.account)
+    if (result.data) followState.value = result.data
+  } catch {
+    followState.value.following = false
+  }
+}
+
+const toggleFollow = async () => {
+  if (!isLoggedIn.value || !accessToken.value) {
+    await navigateTo('/taffy?login=1')
+    return
+  }
+  if (isOwner.value || followLoading.value) return
+  followLoading.value = true
+  try {
+    const result = await togglePublicUserFollow(
+      $api, accessToken.value, space.profile.account
+    )
+    if (!['0', '200'].includes(String(result.code)) || !result.data) {
+      throw new Error(result.message || result.msg || '关注操作失败')
+    }
+    followState.value = result.data
+    alertService.success(result.data.following ? '已关注' : '已取消关注')
+  } catch {
+    alertService.error('关注操作失败，请稍后重试')
+  } finally {
+    followLoading.value = false
+  }
+}
+
+const handleFollowClick = async () => {
+  if (!isLoggedIn.value || !accessToken.value) {
+    await navigateTo('/taffy?login=1')
+    return
+  }
+  if (followState.value.following) {
+    unfollowDialogOpen.value = true
+    return
+  }
+  await toggleFollow()
+}
+
+const loadBlockState = async () => {
+  if (!isLoggedIn.value || !accessToken.value || isOwner.value) {
+    blockState.value.blocked = false
+    return
+  }
+  try {
+    const result = await fetchPublicUserBlockState(
+      $api, accessToken.value, space.profile.account
+    )
+    if (result.data) blockState.value = result.data
+  } catch {
+    blockState.value.blocked = false
+  }
+}
+
+const toggleBlock = async (blocked: boolean) => {
+  if (!isLoggedIn.value || !accessToken.value || blockLoading.value) {
+    if (!isLoggedIn.value) await navigateTo('/taffy?login=1')
+    return
+  }
+  blockLoading.value = true
+  try {
+    const result = blocked
+      ? await blockPublicUser($api, accessToken.value, space.profile.account)
+      : await unblockPublicUser($api, accessToken.value, space.profile.account)
+    if (!['0', '200'].includes(String(result.code)) || !result.data) {
+      throw new Error(result.message || result.msg || '拉黑操作失败')
+    }
+    blockState.value = result.data
+    if (blocked) await loadFollowState()
+    alertService.success(blocked ? '已拉黑该用户' : '已解除拉黑')
+  } catch {
+    alertService.error('拉黑操作失败，请稍后重试')
+  } finally {
+    blockLoading.value = false
+  }
+}
+
+const handleBlockClick = async () => {
+  if (!isLoggedIn.value || !accessToken.value) {
+    await navigateTo('/taffy?login=1')
+    return
+  }
+  if (blockState.value.blocked) {
+    await toggleBlock(false)
+    return
+  }
+  blockDialogOpen.value = true
+}
 const canViewLikes = computed(() => (
   isOwner.value || space.profile.likesVisible !== false
 ))
@@ -171,13 +294,18 @@ const sectionLoading = computed(() => {
   return requestLoading(dynamicsRequest.status.value, dynamics.value)
 })
 const ensureSectionData = async (section: UserSpaceSection) => {
-  if (section === 'likes' && canViewLikes.value) {
+  if (section === 'activity') {
+    await dynamicsRequest.refresh()
+  } else if (section === 'likes' && canViewLikes.value) {
     await likesRequest.refresh()
   } else if (section === 'favorites' && canViewFavorites.value) {
     await favoritesRequest.refresh()
   } else if (section === 'reposts') {
     await repostsRequest.refresh()
   }
+}
+const handleSpaceActivityChanged = () => {
+  void ensureSectionData(activeSection.value)
 }
 if (activeSection.value === 'likes'
   || activeSection.value === 'favorites'
@@ -186,6 +314,14 @@ if (activeSection.value === 'likes'
 }
 watch(activeSection, (section) => {
   void ensureSectionData(section)
+})
+onMounted(() => {
+  void loadFollowState()
+  void loadBlockState()
+})
+watch(isLoggedIn, () => {
+  void loadFollowState()
+  void loadBlockState()
 })
 const emptySection = computed(() => {
   if (activeSection.value === 'likes') {
@@ -231,6 +367,15 @@ useSeoMeta({
     <UserSpaceBanner
       :profile="space.profile"
       :default-avatar-url="defaultAvatarUrl"
+      :follower-count="followState.followerCount"
+      :following="followState.following"
+      :follow-loading="followLoading"
+      :can-follow="!isOwner"
+      :blocked="blockState.blocked"
+      :block-loading="blockLoading"
+      :can-block="!isOwner"
+      @follow="handleFollowClick"
+      @block="handleBlockClick"
     />
     <UserSpaceNav
       :account="space.profile.account"
@@ -252,6 +397,8 @@ useSeoMeta({
         :default-avatar-url="defaultAvatarUrl"
         :joined-at="joinedAt"
         :loading="sectionLoading"
+        :blocked-by-owner="space.blockedByOwner"
+        @changed="handleSpaceActivityChanged"
       />
       <UserSpaceActivity
         v-else-if="activeSection === 'likes'"
@@ -264,6 +411,8 @@ useSeoMeta({
         :empty-title="emptySection.title"
         :empty-message="emptySection.message"
         :loading="sectionLoading"
+        :blocked-by-owner="space.blockedByOwner"
+        @changed="handleSpaceActivityChanged"
       />
       <UserSpaceActivity
         v-else-if="activeSection === 'favorites'"
@@ -276,6 +425,8 @@ useSeoMeta({
         :empty-title="emptySection.title"
         :empty-message="emptySection.message"
         :loading="sectionLoading"
+        :blocked-by-owner="space.blockedByOwner"
+        @changed="handleSpaceActivityChanged"
       />
       <UserSpaceActivity
         v-else
@@ -289,8 +440,30 @@ useSeoMeta({
         :empty-title="emptySection.title"
         :empty-message="emptySection.message"
         :loading="sectionLoading"
+        :blocked-by-owner="space.blockedByOwner"
+        @changed="handleSpaceActivityChanged"
       />
     </Transition>
+
+    <ConfirmDialog
+      v-model:show="unfollowDialogOpen"
+      title="取消关注"
+      :message="`确定要取消关注 @${space.profile.account} 吗？`"
+      confirm-text="确认取关"
+      cancel-text="继续关注"
+      danger
+      @confirm="toggleFollow"
+    />
+
+    <ConfirmDialog
+      v-model:show="blockDialogOpen"
+      title="拉黑用户"
+      :message="`拉黑 @${space.profile.account} 后，对方将无法访问你的用户空间。`"
+      confirm-text="确认拉黑"
+      cancel-text="取消"
+      danger
+      @confirm="toggleBlock(true)"
+    />
   </main>
 </template>
 
