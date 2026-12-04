@@ -275,7 +275,7 @@ watch(isLoggedIn, (loggedIn) => {
   height: calc(100dvh - 4rem);
   min-height: 480px;
   padding: 1.5rem;
-  color: #e2e8f0;
+  color: var(--nn-text-soft);
 }
 
 .chat-shell {
@@ -285,7 +285,7 @@ watch(isLoggedIn, (loggedIn) => {
   flex-direction: column;
   margin: 0 auto;
   overflow: hidden;
-  background: rgb(8 14 30 / 78%);
+  background: color-mix(in srgb, var(--nn-raised) 78%, transparent);
   border: 1px solid rgb(148 163 184 / 14%);
   border-radius: 18px;
 }
@@ -297,7 +297,7 @@ watch(isLoggedIn, (loggedIn) => {
   align-items: center;
   gap: 0.8rem;
   padding: 0.7rem 1rem;
-  background: rgb(7 11 24 / 72%);
+  background: color-mix(in srgb, var(--nn-raised) 72%, transparent);
   border-bottom: 1px solid rgb(148 163 184 / 14%);
 }
 
@@ -308,15 +308,15 @@ watch(isLoggedIn, (loggedIn) => {
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  color: #cbd5e1;
+  color: var(--nn-text-soft);
   text-decoration: none;
   background: rgb(148 163 184 / 7%);
   border-radius: 10px;
 }
 
 .chat-back:hover {
-  color: #fff;
-  background: rgb(59 130 246 / 14%);
+  color: var(--nn-text);
+  background: rgb(91 206 250 / 14%);
 }
 
 .chat-peer {
@@ -333,7 +333,7 @@ watch(isLoggedIn, (loggedIn) => {
   height: 42px;
   flex: 0 0 auto;
   object-fit: cover;
-  background: rgb(255 255 255 / 6%);
+  background: var(--nn-fill);
   border-radius: 50%;
 }
 
@@ -351,21 +351,21 @@ watch(isLoggedIn, (loggedIn) => {
 }
 
 .chat-peer strong {
-  color: #f8fafc;
+  color: var(--nn-text);
   font-size: 0.92rem;
 }
 
 .chat-peer small {
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   font-size: 0.7rem;
 }
 
 .chat-peer:hover strong {
-  color: #93c5fd;
+  color: var(--nn-sky);
 }
 
 .chat-peer--placeholder {
-  color: #94a3b8;
+  color: var(--nn-text-muted);
 }
 
 .chat-messages {
@@ -383,7 +383,7 @@ watch(isLoggedIn, (loggedIn) => {
   align-content: center;
   justify-items: center;
   gap: 0.6rem;
-  color: #64748b;
+  color: var(--nn-text-muted);
   text-align: center;
 }
 
@@ -391,7 +391,7 @@ watch(isLoggedIn, (loggedIn) => {
   width: 28px;
   height: 28px;
   border: 2px solid rgb(148 163 184 / 20%);
-  border-top-color: #60a5fa;
+  border-top-color: var(--nn-sky);
   border-radius: 50%;
   animation: chat-spin 0.75s linear infinite;
 }
@@ -417,11 +417,11 @@ watch(isLoggedIn, (loggedIn) => {
 
 .chat-empty button {
   padding: 0.35rem 0.7rem;
-  color: #bfdbfe;
+  color: var(--nn-sky);
   font: inherit;
   font-size: 0.76rem;
   cursor: pointer;
-  background: rgb(37 99 235 / 14%);
+  background: rgb(91 206 250 / 14%);
   border: 0;
   border-radius: 8px;
 }
@@ -470,23 +470,25 @@ watch(isLoggedIn, (loggedIn) => {
 
 .chat-message-bubble {
   padding: 0.7rem 0.85rem;
-  color: #e2e8f0;
+  color: var(--nn-text-soft);
   font-size: 0.86rem;
   line-height: 1.6;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  background: rgb(30 41 59 / 86%);
+  background: var(--nn-surface);
+  border: 1px solid var(--nn-line);
   border-radius: 4px 14px 14px;
 }
 
 .chat-message.mine .chat-message-bubble {
-  color: #eff6ff;
-  background: #1d4ed8;
+  color: var(--nn-text);
+  background: rgb(91 206 250 / 16%);
+  border: 1px solid var(--nn-line-sky);
   border-radius: 14px 4px 14px 14px;
 }
 
 .chat-message-body time {
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.65rem;
 }
 
@@ -496,7 +498,7 @@ watch(isLoggedIn, (loggedIn) => {
   align-items: flex-end;
   gap: 0.65rem;
   padding: 0.75rem;
-  background: rgb(7 11 24 / 78%);
+  background: color-mix(in srgb, var(--nn-raised) 78%, transparent);
   border-top: 1px solid rgb(148 163 184 / 14%);
 }
 
@@ -506,19 +508,19 @@ watch(isLoggedIn, (loggedIn) => {
   max-height: 140px;
   flex: 1 1 auto;
   padding: 0.7rem 0.8rem;
-  color: #f8fafc;
+  color: var(--nn-text);
   font: inherit;
   font-size: 0.86rem;
   line-height: 1.55;
   resize: vertical;
-  background: rgb(15 23 42 / 72%);
+  background: var(--nn-panel);
   border: 1px solid rgb(148 163 184 / 18%);
   border-radius: 11px;
   outline: none;
 }
 
 .chat-composer textarea:focus {
-  border-color: #60a5fa;
+  border-color: var(--nn-sky);
 }
 
 .chat-send {
@@ -530,12 +532,12 @@ watch(isLoggedIn, (loggedIn) => {
   justify-content: center;
   gap: 0.4rem;
   padding: 0 0.85rem;
-  color: #fff;
+  color: var(--nn-ink);
   font: inherit;
   font-size: 0.8rem;
   font-weight: 650;
   cursor: pointer;
-  background: #2563eb;
+  background: var(--nn-brand);
   border: 0;
   border-radius: 10px;
 }

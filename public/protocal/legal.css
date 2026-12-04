@@ -1,13 +1,13 @@
 :root {
   color-scheme: dark;
-  --bg: #020617;
-  --panel: rgba(15, 23, 42, 0.88);
+  --bg: #070b18;
+  --panel: rgba(17, 27, 48, 0.88);
   --panel-soft: rgba(255, 255, 255, 0.035);
-  --border: rgba(148, 163, 184, 0.2);
-  --text: #e2e8f0;
-  --muted: #94a3b8;
-  --primary: #00dc82;
-  --primary-soft: rgba(0, 220, 130, 0.12);
+  --border: rgba(247, 251, 255, 0.1);
+  --text: #f7fbff;
+  --muted: #8ea0b8;
+  --primary: #5bcefa;
+  --primary-soft: rgba(91, 206, 250, 0.12);
   --warning: #fbbf24;
 }
 
@@ -26,9 +26,9 @@ body {
   font-family: "Public Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
   line-height: 1.8;
   background:
-    radial-gradient(circle at 15% 0%, rgba(0, 220, 130, 0.13), transparent 30rem),
-    radial-gradient(circle at 90% 18%, rgba(59, 130, 246, 0.1), transparent 28rem),
-    linear-gradient(145deg, #020617 0%, #0f172a 56%, #111827 100%);
+    radial-gradient(circle at 15% 0%, rgba(91, 206, 250, 0.14), transparent 30rem),
+    radial-gradient(circle at 90% 18%, rgba(245, 169, 184, 0.12), transparent 28rem),
+    #070b18;
   background-attachment: fixed;
 }
 

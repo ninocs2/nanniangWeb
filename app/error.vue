@@ -1,3 +1,4 @@
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
 import type { NuxtError } from '#app'
 import type { PropType } from 'vue'
@@ -94,8 +95,9 @@ const backPrevious = () => {
 onUnmounted(() => removeNavigationHook?.())
 </script>
 
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
-  <main class="flex min-h-dvh items-center justify-center bg-gray-50 px-6 py-12 text-center dark:bg-gray-900">
+  <main class="flex min-h-dvh items-center justify-center bg-(--nn-canvas) px-6 py-12 text-center">
     <section
       aria-labelledby="error-title"
       class="flex w-full max-w-lg flex-col items-center"
@@ -110,23 +112,24 @@ onUnmounted(() => removeNavigationHook?.())
       >
       <h1
         id="error-title"
-        class="text-6xl font-bold tracking-tight text-gray-900 sm:text-7xl dark:text-white"
+        class="text-6xl font-bold tracking-tight text-(--nn-text) sm:text-7xl"
       >
         {{ statusCode }}
       </h1>
-      <p class="mt-4 text-base leading-7 text-gray-600 dark:text-gray-300">
+      <p class="mt-4 text-base leading-7 text-(--nn-text-soft)">
         {{ errorPage.reason }}
       </p>
       <p
         v-if="errorDetail"
-        class="mt-2 max-w-md break-words text-sm leading-6 text-gray-400 dark:text-gray-500"
+        class="mt-2 max-w-md break-words text-sm leading-6 text-(--nn-text-muted)"
       >
         错误详情：{{ errorDetail }}
       </p>
       <button
         v-if="!isGatewayError && hasPreviousPage"
         type="button"
-        class="mt-8 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+        class="mt-8 rounded-lg px-5 py-2.5 text-sm font-semibold text-(--nn-ink) transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--nn-sky)"
+        style="background-image: var(--nn-brand)"
         @click="backPrevious"
       >
         返回上一页

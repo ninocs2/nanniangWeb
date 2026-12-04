@@ -1,3 +1,4 @@
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
 import { fetchRegionStatistics, type RegionCount } from '~/api/users'
 
@@ -55,12 +56,12 @@ const viewMode = ref<'heatmap' | 'region'>('heatmap')
 const heatLoading = ref(false)
 
 const legend = [
-  { text: '暂无数据', color: '#e2e8f0' },
-  { text: '<10人', color: '#dbeafe' },
-  { text: '10–99人', color: '#93c5fd' },
-  { text: '100–999人', color: '#60a5fa' },
-  { text: '1,000–9,999人', color: '#3b82f6' },
-  { text: '≥10,000人', color: '#1d4ed8' }
+  { text: '暂无数据', color: '#17243d' },
+  { text: '<10人', color: '#1f8fbf' },
+  { text: '10–99人', color: '#5bcefa' },
+  { text: '100–999人', color: '#f7fbff' },
+  { text: '1,000–9,999人', color: '#f5a9b8' },
+  { text: '≥10,000人', color: '#c9788a' }
 ]
 
 let map: any
@@ -97,22 +98,22 @@ function countText(adcode: string) {
 
 function colorFor(adcode: string) {
   const count = counts.value.get(adcode)
-  if (!count) return '#e2e8f0'
-  if (count.belowThreshold) return '#dbeafe'
+  if (!count) return '#17243d'
+  if (count.belowThreshold) return '#1f8fbf'
   const amount = count.amount
-  if (amount == null) return '#e2e8f0'
-  if (amount < 100) return '#93c5fd'
-  if (amount < 1000) return '#60a5fa'
-  if (amount < 10000) return '#3b82f6'
-  return '#1d4ed8'
+  if (amount == null) return '#17243d'
+  if (amount < 100) return '#5bcefa'
+  if (amount < 1000) return '#f7fbff'
+  if (amount < 10000) return '#f5a9b8'
+  return '#c9788a'
 }
 
 const HEAT_GRADIENT = {
-  0.3: 'rgba(96, 165, 250, 0.35)',
-  0.5: 'rgb(59, 130, 246)',
-  0.7: 'rgb(168, 85, 247)',
-  0.9: 'rgb(236, 72, 153)',
-  1: 'rgb(244, 114, 182)'
+  0.25: '#1f8fbf',
+  0.5: '#5bcefa',
+  0.7: '#f7fbff',
+  0.85: '#f5a9b8',
+  1: '#c9788a'
 }
 
 function fillOpacity() {
@@ -447,7 +448,7 @@ function highlightUserRegion() {
   if (!polygons?.length) return
   for (const polygon of polygons) {
     polygon.setOptions({
-      strokeColor: '#f472b6',
+      strokeColor: '#f5a9b8',
       strokeWeight: 3,
       fillOpacity: viewMode.value === 'heatmap' ? 0.18 : 0.72
     })
@@ -758,12 +759,13 @@ onBeforeUnmount(() => {
 })
 </script>
 
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
   <section
     aria-labelledby="amap-title"
-    class="px-4 py-12 sm:px-6"
+    class="pt-8"
   >
-    <div class="mx-auto max-w-[1600px] overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
+    <div class="w-full overflow-hidden rounded-2xl border border-(--nn-line) bg-(--nn-surface)">
       <div class="flex flex-wrap items-center justify-between gap-4 p-5">
         <div>
           <h2
@@ -772,12 +774,12 @@ onBeforeUnmount(() => {
           >
             用户人数分布 · {{ currentLabel }}
           </h2>
-          <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          <p class="mt-1 text-sm text-(--nn-text-muted)">
             点击省份或城市逐级查看，悬停可查看名称、人数与行政区编码；不足 10 人隐藏具体数值。
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <div class="inline-flex rounded-lg border border-gray-200 bg-gray-100 p-0.5 dark:border-gray-700 dark:bg-gray-800">
+          <div class="inline-flex rounded-lg border border-(--nn-line) bg-(--nn-raised) p-0.5">
             <UButton
               label="热力图"
               size="sm"
@@ -802,10 +804,10 @@ onBeforeUnmount(() => {
           />
         </div>
       </div>
-      <div class="flex flex-wrap items-center gap-2 px-5 pb-3 text-sm text-gray-600 dark:text-gray-300">
+      <div class="flex flex-wrap items-center gap-2 px-5 pb-3 text-sm text-(--nn-text-soft)">
         <button
           type="button"
-          class="rounded px-1.5 py-0.5 hover:bg-gray-100 hover:text-primary dark:hover:bg-gray-800"
+          class="rounded px-1.5 py-0.5 hover:bg-white/8 hover:text-primary"
           @click="goTo(-1)"
         >
           全国
@@ -814,55 +816,55 @@ onBeforeUnmount(() => {
           v-for="(crumb, index) in crumbs"
           :key="crumb.adcode"
         >
-          <span class="text-gray-400">/</span>
+          <span class="text-(--nn-text-muted)">/</span>
           <button
             type="button"
-            class="rounded px-1.5 py-0.5 hover:bg-gray-100 hover:text-primary dark:hover:bg-gray-800"
+            class="rounded px-1.5 py-0.5 hover:bg-white/8 hover:text-primary"
             @click="goTo(index)"
           >
             {{ crumb.name }}
           </button>
         </template>
-        <span class="ml-auto text-xs text-gray-400 dark:text-gray-500">
+        <span class="ml-auto text-xs text-(--nn-text-muted)">
           当前边界：{{ boundaryLabel }}
         </span>
       </div>
       <div
         v-if="userRegion"
-        class="flex flex-wrap items-center gap-2 px-5 pb-3 text-sm text-gray-600 dark:text-gray-300"
+        class="flex flex-wrap items-center gap-2 px-5 pb-3 text-sm text-(--nn-text-soft)"
       >
         <span class="font-medium text-primary">你的地区：</span>
         <span>{{ userRegion.province }} {{ userRegion.city }}</span>
-        <span class="text-xs text-gray-400">（自动识别）</span>
+        <span class="text-xs text-(--nn-text-muted)">（自动识别）</span>
       </div>
       <div
         v-else-if="locating"
-        class="px-5 pb-3 text-sm text-gray-400 dark:text-gray-500"
+        class="px-5 pb-3 text-sm text-(--nn-text-muted)"
       >
         正在识别当前地区…
       </div>
       <div
         v-else-if="locateFailed"
-        class="px-5 pb-3 text-sm text-gray-400 dark:text-gray-500"
+        class="px-5 pb-3 text-sm text-(--nn-text-muted)"
       >
         未能自动识别当前地区，可点击省份手动查看
       </div>
       <div
         :key="viewMode"
-        class="mode-switch-in flex flex-wrap gap-x-4 gap-y-2 px-5 pb-3 text-xs text-gray-600 dark:text-gray-300"
+        class="mode-switch-in flex flex-wrap gap-x-4 gap-y-2 px-5 pb-3 text-xs text-(--nn-text-soft)"
       >
         <template v-if="viewMode === 'heatmap'">
           <span class="inline-flex items-center gap-2">
             低
             <span
               class="h-2 w-44 rounded-full"
-              style="background: linear-gradient(90deg, rgba(96,165,250,0.25), #3b82f6, #a855f7, #ec4899, #f472b6)"
+              style="background: linear-gradient(90deg, #1f8fbf, #5bcefa, #f7fbff, #f5a9b8)"
               aria-hidden="true"
             />
             高
           </span>
-          <span class="text-gray-400">按全国区县人数质心加权，颜色越亮人数越多</span>
-          <span v-if="heatLoading" class="text-gray-400">正在加载全国区县热力数据…</span>
+          <span class="text-(--nn-text-muted)">按全国区县人数质心加权，颜色越亮人数越多</span>
+          <span v-if="heatLoading" class="text-(--nn-text-muted)">正在加载全国区县热力数据…</span>
         </template>
         <template v-else>
           <span
@@ -885,7 +887,7 @@ onBeforeUnmount(() => {
       >
         <p
           role="status"
-          class="text-sm text-gray-500 dark:text-gray-400"
+          class="text-sm text-(--nn-text-muted)"
         >
           {{ statsError || '正在加载地区人数…' }}
         </p>
@@ -905,13 +907,13 @@ onBeforeUnmount(() => {
         />
         <div
           v-if="(!ready || loading) && !fatalError"
-          class="pointer-events-none absolute inset-0 flex items-center justify-center bg-white/70 text-sm text-gray-500 dark:bg-gray-900/70 dark:text-gray-400"
+          class="pointer-events-none absolute inset-0 flex items-center justify-center bg-(--nn-overlay) text-sm text-(--nn-text-muted)"
         >
           正在加载高德地图…
         </div>
         <div
           v-if="fatalError && !loading"
-          class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white/80 px-6 text-center text-sm text-gray-500 dark:bg-gray-900/80 dark:text-gray-400"
+          class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-(--nn-overlay) px-6 text-center text-sm text-(--nn-text-muted)"
         >
           <p role="alert">
             {{ fatalError }}
@@ -923,7 +925,7 @@ onBeforeUnmount(() => {
           />
         </div>
       </div>
-      <p class="min-h-12 px-5 py-3 text-sm text-gray-600 dark:text-gray-300">
+      <p class="min-h-12 px-5 py-3 text-sm text-(--nn-text-soft)">
         {{ selected || '点击省份或城市可逐级查看，悬停查看详细信息' }}
       </p>
     </div>

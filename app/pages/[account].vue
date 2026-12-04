@@ -299,7 +299,7 @@ useSeoMeta({
   min-height: 100vh;
   min-height: 100dvh;
   overflow-x: clip;
-  background: #070b18;
+  background: var(--nn-canvas);
 }
 
 .space-section-enter-active,

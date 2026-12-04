@@ -190,7 +190,7 @@ onUnmounted(() => {
 .custom-alert.error { background-color: #ca0d00; }
 .custom-alert.warning { background-color: #e38800; }
 .custom-alert.success { background-color: #00af06; }
-.custom-alert.info { background-color: #00a6ff; }
+.custom-alert.info { background-color: var(--nn-sky-deep); }
 
 .alert-content {
   padding: 16px 20px;
@@ -204,7 +204,7 @@ onUnmounted(() => {
 
 .alert-message {
   font-size: 15px;
-  color: #fff;
+  color: var(--nn-text);
   line-height: 1.5;
   flex: 1;
   word-break: break-word;

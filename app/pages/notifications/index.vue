@@ -1,5 +1,3 @@
-<!-- 通知列表与聊天页保持同级路由，避免父页面遮挡子页面。 -->
-<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
 import {
   Bell,
@@ -549,7 +547,7 @@ watch(activeFilter, () => {
 .notification-page {
   min-height: 100vh;
   padding: 2rem;
-  color: #e2e8f0;
+  color: var(--nn-text-soft);
 }
 
 .notification-layout {
@@ -578,16 +576,16 @@ watch(activeFilter, () => {
   width: 50px;
   height: 50px;
   flex: 0 0 auto;
-  color: #bfdbfe;
-  background: rgb(37 99 235 / 16%);
-  border: 1px solid rgb(96 165 250 / 24%);
+  color: var(--nn-sky);
+  background: rgb(91 206 250 / 16%);
+  border: 1px solid rgb(91 206 250 / 24%);
   border-radius: 14px;
   place-items: center;
 }
 
 .notification-heading p {
   margin: 0 0 0.2rem;
-  color: #60a5fa;
+  color: var(--nn-sky);
   font-size: 0.68rem;
   font-weight: 750;
   letter-spacing: 0.14em;
@@ -595,14 +593,14 @@ watch(activeFilter, () => {
 
 .notification-heading h1 {
   margin: 0;
-  color: #f8fafc;
+  color: var(--nn-text);
   font-size: 1.55rem;
 }
 
 .notification-heading div > span {
   display: block;
   margin-top: 0.35rem;
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   font-size: 0.82rem;
 }
 
@@ -615,16 +613,16 @@ watch(activeFilter, () => {
 
 .notification-unread {
   padding: 0.35rem 0.65rem;
-  color: #bfdbfe;
+  color: var(--nn-sky);
   font-size: 0.74rem;
   font-weight: 650;
-  background: rgb(37 99 235 / 14%);
-  border: 1px solid rgb(96 165 250 / 24%);
+  background: rgb(91 206 250 / 14%);
+  border: 1px solid rgb(91 206 250 / 24%);
   border-radius: 999px;
 }
 
 .notification-unread.empty {
-  color: #64748b;
+  color: var(--nn-text-muted);
   background: rgb(148 163 184 / 6%);
   border-color: rgb(148 163 184 / 12%);
 }
@@ -643,11 +641,11 @@ watch(activeFilter, () => {
 .mark-all-button {
   min-height: 38px;
   padding: 0 0.8rem;
-  color: #eff6ff;
+  color: var(--nn-ink);
   font: inherit;
   font-size: 0.78rem;
   font-weight: 650;
-  background: #2563eb;
+  background: var(--nn-brand);
   border-radius: 9px;
 }
 
@@ -669,7 +667,7 @@ watch(activeFilter, () => {
   padding: 0;
   margin: 1rem 0;
   overflow-x: auto;
-  background: rgb(7 11 24 / 88%);
+  background: color-mix(in srgb, var(--nn-raised) 88%, transparent);
   border: 1px solid rgb(148 163 184 / 14%);
   border-radius: 12px;
   backdrop-filter: blur(18px);
@@ -690,7 +688,7 @@ watch(activeFilter, () => {
   justify-content: center;
   gap: 0.35rem;
   padding: 0 1.25rem;
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   font: inherit;
   font-size: 0.8rem;
   font-weight: 600;
@@ -702,12 +700,12 @@ watch(activeFilter, () => {
 
 .notification-filter:hover,
 .notification-filter.active {
-  color: #eff6ff;
-  background: rgb(59 130 246 / 14%);
+  color: var(--nn-text);
+  background: rgb(91 206 250 / 14%);
 }
 
 .notification-filter.active {
-  box-shadow: inset 0 -2px #60a5fa;
+  box-shadow: inset 0 -2px var(--nn-sky);
 }
 
 .notification-filter small {
@@ -715,10 +713,10 @@ watch(activeFilter, () => {
   min-width: 18px;
   height: 18px;
   padding: 0 0.2rem;
-  color: #fff;
+  color: var(--nn-ink);
   font-size: 0.62rem;
   place-items: center;
-  background: #2563eb;
+  background: var(--nn-brand);
   border-radius: 999px;
 }
 
@@ -738,7 +736,7 @@ watch(activeFilter, () => {
 
 .notification-error button {
   padding: 0.3rem 0.6rem;
-  color: #fff;
+  color: var(--nn-text);
   font: inherit;
   background: rgb(239 68 68 / 26%);
   border-radius: 8px;
@@ -750,14 +748,14 @@ watch(activeFilter, () => {
   min-height: 260px;
   align-content: center;
   justify-items: center;
-  color: #64748b;
+  color: var(--nn-text-muted);
 }
 
 .notification-spinner {
   width: 26px;
   height: 26px;
   border: 2px solid rgb(148 163 184 / 20%);
-  border-top-color: #60a5fa;
+  border-top-color: var(--nn-sky);
   border-radius: 50%;
   animation: notification-spin 0.75s linear infinite;
 }
@@ -782,13 +780,13 @@ watch(activeFilter, () => {
 
 .notification-empty {
   gap: 0.45rem;
-  background: rgb(15 23 42 / 34%);
+  background: var(--nn-panel);
   border: 1px dashed rgb(148 163 184 / 16%);
   border-radius: 18px;
 }
 
 .notification-empty strong {
-  color: #cbd5e1;
+  color: var(--nn-text-soft);
 }
 
 .notification-empty p {
@@ -815,6 +813,10 @@ watch(activeFilter, () => {
   border-radius: 0;
 }
 
+.notification-item.unread {
+  box-shadow: inset 2px 0 0 var(--nn-brand-narrow);
+}
+
 .notification-item:last-child {
   border-bottom: 0;
 }
@@ -823,7 +825,7 @@ watch(activeFilter, () => {
   display: grid;
   width: 34px;
   height: 34px;
-  color: #bfdbfe;
+  color: var(--nn-sky);
   background: transparent;
   border: 0;
   border-radius: 0;
@@ -834,7 +836,7 @@ watch(activeFilter, () => {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  background: rgb(255 255 255 / 6%);
+  background: var(--nn-fill);
   border-radius: 50%;
 }
 
@@ -850,7 +852,7 @@ watch(activeFilter, () => {
 }
 
 .notification-item.unread .notification-type-icon {
-  color: #60a5fa;
+  color: var(--nn-sky);
 }
 
 .notification-body {
@@ -866,7 +868,7 @@ watch(activeFilter, () => {
 
 .notification-item-heading h2 {
   margin: 0.16rem 0 0;
-  color: #f8fafc;
+  color: var(--nn-text);
   font-size: 0.9rem;
   overflow-wrap: anywhere;
 }
@@ -877,18 +879,18 @@ watch(activeFilter, () => {
 }
 
 .notification-sender-name:hover {
-  color: #93c5fd;
+  color: var(--nn-sky);
   text-decoration: underline;
 }
 
 .notification-item-heading time {
   flex: 0 0 auto;
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.68rem;
 }
 
 .notification-level {
-  color: #93c5fd;
+  color: var(--nn-sky);
   font-size: 0.67rem;
   font-weight: 750;
   letter-spacing: 0.06em;
@@ -903,7 +905,7 @@ watch(activeFilter, () => {
 }
 
 .notification-level--private {
-  color: #f9a8d4;
+  color: var(--nn-pink);
 }
 
 .notification-content-preview {
@@ -911,7 +913,7 @@ watch(activeFilter, () => {
   width: 100%;
   margin: 0.42rem 0 0;
   padding: 0;
-  color: #cbd5e1;
+  color: var(--nn-text-soft);
   font: inherit;
   font-size: 0.82rem;
   line-height: 1.55;
@@ -927,7 +929,7 @@ watch(activeFilter, () => {
 }
 
 .notification-content-preview:hover {
-  color: #eff6ff;
+  color: var(--nn-text);
 }
 
 .notification-item-footer {
@@ -937,16 +939,16 @@ watch(activeFilter, () => {
   justify-content: space-between;
   gap: 1rem;
   margin-top: 0.35rem;
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.72rem;
 }
 
 .notification-item-footer button {
   padding: 0.18rem 0.48rem;
   margin-left: auto;
-  color: #bfdbfe;
+  color: var(--nn-sky);
   font-size: 0.72rem;
-  background: rgb(37 99 235 / 14%);
+  background: rgb(91 206 250 / 14%);
   border-radius: 7px;
 }
 
@@ -975,7 +977,7 @@ watch(activeFilter, () => {
   padding: 1.25rem;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: rgb(2 6 23 / 78%);
+  background: var(--nn-media);
   place-items: center;
 }
 
@@ -985,8 +987,8 @@ watch(activeFilter, () => {
   max-height: min(80dvh, 720px);
   padding: 1.5rem;
   overflow-y: auto;
-  color: #e2e8f0;
-  background: #0b1220;
+  color: var(--nn-text-soft);
+  background: var(--nn-well);
   border: 1px solid rgb(148 163 184 / 20%);
   border-radius: 18px;
   box-shadow: 0 28px 80px rgb(0 0 0 / 48%);
@@ -1002,7 +1004,7 @@ watch(activeFilter, () => {
   align-items: center;
   justify-content: center;
   padding: 0;
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   cursor: pointer;
   background: transparent;
   border: 0;
@@ -1010,8 +1012,8 @@ watch(activeFilter, () => {
 }
 
 .notification-detail-close:hover {
-  color: #fff;
-  background: rgb(255 255 255 / 8%);
+  color: var(--nn-text);
+  background: var(--nn-fill);
 }
 
 .notification-detail-meta {
@@ -1023,13 +1025,13 @@ watch(activeFilter, () => {
 }
 
 .notification-detail-meta time {
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.72rem;
 }
 
 .notification-detail-dialog h2 {
   margin: 0.7rem 0 0;
-  color: #f8fafc;
+  color: var(--nn-text);
   font-size: 1.3rem;
   overflow-wrap: anywhere;
 }
@@ -1039,7 +1041,7 @@ watch(activeFilter, () => {
   align-items: center;
   gap: 0.7rem;
   margin-top: 1rem;
-  color: #e2e8f0;
+  color: var(--nn-text-soft);
   text-decoration: none;
 }
 
@@ -1047,7 +1049,7 @@ watch(activeFilter, () => {
   width: 42px;
   height: 42px;
   object-fit: cover;
-  background: rgb(255 255 255 / 6%);
+  background: var(--nn-fill);
   border-radius: 50%;
 }
 
@@ -1057,23 +1059,23 @@ watch(activeFilter, () => {
 }
 
 .notification-detail-sender strong {
-  color: #f8fafc;
+  color: var(--nn-text);
   font-size: 0.9rem;
 }
 
 .notification-detail-sender small {
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   font-size: 0.72rem;
 }
 
 .notification-detail-sender:hover strong {
-  color: #93c5fd;
+  color: var(--nn-sky);
 }
 
 .notification-detail-content {
   padding: 1rem 0;
   margin-top: 1rem;
-  color: #cbd5e1;
+  color: var(--nn-text-soft);
   font-size: 0.9rem;
   line-height: 1.75;
   white-space: pre-wrap;
@@ -1093,20 +1095,20 @@ watch(activeFilter, () => {
 .notification-detail-actions button {
   min-height: 38px;
   padding: 0 0.85rem;
-  color: #e2e8f0;
+  color: var(--nn-text-soft);
   font: inherit;
   font-size: 0.8rem;
   font-weight: 650;
   cursor: pointer;
-  background: rgb(255 255 255 / 7%);
+  background: var(--nn-fill);
   border: 1px solid rgb(148 163 184 / 14%);
   border-radius: 9px;
 }
 
 .notification-detail-actions .notification-detail-read {
-  color: #eff6ff;
-  background: #2563eb;
-  border-color: #2563eb;
+  color: var(--nn-ink);
+  background: var(--nn-brand);
+  border-color: transparent;
 }
 
 .notification-detail-enter-active,

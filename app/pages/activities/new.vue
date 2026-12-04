@@ -788,7 +788,7 @@ onBeforeUnmount(() => {
   min-height: 100dvh;
   touch-action: pan-y pinch-zoom;
   padding: 2rem;
-  color: #e2e8f0;
+  color: var(--nn-text-soft);
 }
 
 .publish-layout {
@@ -809,16 +809,16 @@ onBeforeUnmount(() => {
   width: 50px;
   height: 50px;
   flex: 0 0 auto;
-  color: #bfdbfe;
-  background: rgb(37 99 235 / 14%);
-  border: 1px solid rgb(96 165 250 / 22%);
+  color: var(--nn-sky);
+  background: rgb(91 206 250 / 14%);
+  border: 1px solid rgb(91 206 250 / 22%);
   border-radius: 14px;
   place-items: center;
 }
 
 .publish-header p {
   margin: 0 0 0.2rem;
-  color: #60a5fa;
+  color: var(--nn-sky);
   font-size: 0.68rem;
   font-weight: 750;
   letter-spacing: 0.14em;
@@ -826,14 +826,14 @@ onBeforeUnmount(() => {
 
 .publish-header h1 {
   margin: 0;
-  color: #f8fafc;
+  color: var(--nn-text);
   font-size: 1.55rem;
 }
 
 .publish-header span {
   display: block;
   margin-top: 0.3rem;
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   font-size: 0.8rem;
 }
 
@@ -844,9 +844,9 @@ onBeforeUnmount(() => {
   gap: 1rem;
   padding: 0.75rem 0.9rem;
   margin-top: 1rem;
-  color: #dbeafe;
-  background: rgb(37 99 235 / 10%);
-  border: 1px solid rgb(96 165 250 / 18%);
+  color: var(--nn-sky);
+  background: rgb(91 206 250 / 10%);
+  border: 1px solid rgb(91 206 250 / 18%);
   border-radius: 12px;
 }
 
@@ -868,7 +868,7 @@ onBeforeUnmount(() => {
 }
 
 .draft-banner small {
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.7rem;
 }
 
@@ -884,18 +884,18 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 0.3rem;
   padding: 0 0.65rem;
-  color: #cbd5e1;
+  color: var(--nn-text-soft);
   font: inherit;
   font-size: 0.72rem;
   cursor: pointer;
-  background: rgb(255 255 255 / 6%);
+  background: var(--nn-fill);
   border: 0;
   border-radius: 8px;
 }
 
 .draft-banner-actions .draft-restore {
-  color: #eff6ff;
-  background: #2563eb;
+  color: var(--nn-ink);
+  background: var(--nn-brand);
 }
 
 .publish-form {
@@ -906,7 +906,7 @@ onBeforeUnmount(() => {
 
 .publish-editor {
   padding: 1rem;
-  background: rgb(15 23 42 / 56%);
+  background: var(--nn-panel);
   border: 1px solid rgb(148 163 184 / 14%);
   border-radius: 16px;
 }
@@ -922,7 +922,7 @@ onBeforeUnmount(() => {
   width: 40px;
   height: 40px;
   object-fit: cover;
-  background: rgb(255 255 255 / 6%);
+  background: var(--nn-fill);
   border-radius: 50%;
 }
 
@@ -932,18 +932,18 @@ onBeforeUnmount(() => {
 }
 
 .publish-editor > header strong {
-  color: #f8fafc;
+  color: var(--nn-text);
   font-size: 0.88rem;
 }
 
 .publish-editor > header span {
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.7rem;
 }
 
 .editor-input-shell {
   padding: 0.85rem 0.9rem;
-  background: rgb(2 6 23 / 24%);
+  background: var(--nn-field);
   border: 1px solid rgb(148 163 184 / 14%);
   border-radius: 12px;
   transition:
@@ -953,9 +953,9 @@ onBeforeUnmount(() => {
 }
 
 .editor-input-shell:focus-within {
-  background: rgb(2 6 23 / 34%);
-  border-color: rgb(96 165 250 / 32%);
-  box-shadow: 0 0 0 3px rgb(37 99 235 / 8%);
+  background: var(--nn-field);
+  border-color: rgb(91 206 250 / 32%);
+  box-shadow: 0 0 0 3px rgb(91 206 250 / 24%);
 }
 
 .publish-editor textarea {
@@ -963,7 +963,7 @@ onBeforeUnmount(() => {
   width: 100%;
   min-height: 150px;
   padding: 0;
-  color: #f8fafc;
+  color: var(--nn-text);
   font: inherit;
   font-size: 0.95rem;
   line-height: 1.7;
@@ -974,7 +974,7 @@ onBeforeUnmount(() => {
 }
 
 .publish-editor textarea::placeholder {
-  color: #475569;
+  color: var(--nn-text-muted);
 }
 
 .editor-meta {
@@ -984,7 +984,7 @@ onBeforeUnmount(() => {
   gap: 1rem;
   padding-top: 0.7rem;
   margin-top: 0.55rem;
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.72rem;
   border-top: 1px solid rgb(148 163 184 / 10%);
 }
@@ -1003,7 +1003,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   padding: 0;
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   cursor: pointer;
   background: rgb(148 163 184 / 7%);
   border: 1px solid rgb(148 163 184 / 12%);
@@ -1016,9 +1016,9 @@ onBeforeUnmount(() => {
 
 .editor-tools button:hover:not(:disabled),
 .editor-tools button.active {
-  color: #bfdbfe;
-  background: rgb(37 99 235 / 14%);
-  border-color: rgb(96 165 250 / 26%);
+  color: var(--nn-sky);
+  background: rgb(91 206 250 / 14%);
+  border-color: rgb(91 206 250 / 26%);
 }
 
 .editor-tools button:disabled {
@@ -1034,12 +1034,12 @@ onBeforeUnmount(() => {
   min-width: 16px;
   height: 16px;
   padding: 0 0.18rem;
-  color: #fff;
+  color: var(--nn-ink);
   font-size: 0.58rem;
   font-weight: 700;
   line-height: 1;
-  background: #2563eb;
-  border: 1px solid #0b1220;
+  background: var(--nn-brand);
+  border: 1px solid var(--nn-well);
   border-radius: 999px;
   place-items: center;
 }
@@ -1059,7 +1059,7 @@ onBeforeUnmount(() => {
   gap: 0.35rem;
   padding-top: 0.55rem;
   margin-top: 0.45rem;
-  color: #bae6fd;
+  color: var(--nn-sky);
   font-size: 0.72rem;
   border-top: 1px solid rgb(148 163 184 / 8%);
 }
@@ -1080,7 +1080,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   padding: 0;
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   cursor: pointer;
   background: transparent;
   border: 0;
@@ -1114,7 +1114,7 @@ onBeforeUnmount(() => {
   aspect-ratio: 1;
   margin: 0;
   overflow: hidden;
-  background: #0b1220;
+  background: var(--nn-well);
   border-radius: 10px;
 }
 
@@ -1139,9 +1139,9 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 0.55rem;
   padding: 0.75rem;
-  color: #eff6ff;
+  color: var(--nn-on-media);
   font-size: 0.72rem;
-  background: rgb(2 6 23 / 70%);
+  background: var(--nn-media);
   backdrop-filter: blur(2px);
 }
 
@@ -1159,8 +1159,8 @@ onBeforeUnmount(() => {
 .media-spinner {
   width: 16px;
   height: 16px;
-  border: 2px solid rgb(191 219 254 / 28%);
-  border-top-color: #bfdbfe;
+  border: 2px solid rgb(91 206 250 / 28%);
+  border-top-color: var(--nn-sky);
   border-radius: 50%;
   animation: media-spin 0.8s linear infinite;
 }
@@ -1176,7 +1176,7 @@ onBeforeUnmount(() => {
 .media-progress-track > span {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #60a5fa, #93c5fd);
+  background: var(--nn-brand-narrow);
   border-radius: inherit;
   transition: width 0.15s ease;
 }
@@ -1191,9 +1191,9 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   padding: 0;
-  color: #fff;
+  color: var(--nn-text);
   cursor: pointer;
-  background: rgb(15 23 42 / 78%);
+  background: var(--nn-panel);
   border: 0;
   border-radius: 50%;
 }
@@ -1212,9 +1212,9 @@ onBeforeUnmount(() => {
 .map-fallback {
   display: grid;
   min-height: 320px;
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.8rem;
-  background: rgb(15 23 42 / 36%);
+  background: var(--nn-panel);
   border: 1px dashed rgb(148 163 184 / 14%);
   border-radius: 12px;
   place-items: center;
@@ -1233,7 +1233,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 0.35rem;
   margin: 0;
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.76rem;
   overflow-wrap: anywhere;
 }
@@ -1247,12 +1247,12 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: 0.4rem;
   padding: 0 1rem;
-  color: #fff;
+  color: var(--nn-ink);
   font: inherit;
   font-size: 0.84rem;
   font-weight: 650;
   cursor: pointer;
-  background: #2563eb;
+  background: var(--nn-brand);
   border: 0;
   border-radius: 10px;
 }
@@ -1269,7 +1269,7 @@ onBeforeUnmount(() => {
   z-index: 2000;
   padding: 1rem;
   overflow-y: auto;
-  background: rgb(2 6 23 / 80%);
+  background: var(--nn-media);
   place-items: center;
 }
 
@@ -1278,7 +1278,7 @@ onBeforeUnmount(() => {
   max-height: 94dvh;
   padding: 1rem;
   overflow-y: auto;
-  background: #0b1220;
+  background: var(--nn-well);
   border: 1px solid rgb(148 163 184 / 20%);
   border-radius: 18px;
   box-shadow: 0 28px 80px rgb(0 0 0 / 50%);
@@ -1297,13 +1297,13 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 0.4rem;
   margin: 0;
-  color: #f8fafc;
+  color: var(--nn-text);
   font-size: 1rem;
 }
 
 .location-dialog-header p {
   margin: 0.3rem 0 0;
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.74rem;
 }
 
@@ -1315,9 +1315,9 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   padding: 0;
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   cursor: pointer;
-  background: rgb(255 255 255 / 5%);
+  background: var(--nn-fill);
   border: 0;
   border-radius: 9px;
 }
@@ -1339,12 +1339,12 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   padding: 0 0.8rem;
-  color: #e2e8f0;
+  color: var(--nn-text-soft);
   font: inherit;
   font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
-  background: rgb(255 255 255 / 7%);
+  background: var(--nn-fill);
   border: 0;
   border-radius: 8px;
 }
@@ -1360,8 +1360,8 @@ onBeforeUnmount(() => {
 }
 
 .location-dialog-actions .location-dialog-done {
-  color: #fff;
-  background: #2563eb;
+  color: var(--nn-ink);
+  background: var(--nn-brand);
 }
 
 .location-dialog-enter-active,

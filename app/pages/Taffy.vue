@@ -581,8 +581,8 @@ const handleGoogleLogin = () => {
   height: 100dvh;
   width: 100%;
   overflow: hidden;
-  color: #f8fafc;
-  background: #020617;
+  color: var(--nn-text);
+  background: var(--nn-canvas);
 }
 
 /* 左侧区域样式 */
@@ -591,8 +591,8 @@ const handleGoogleLogin = () => {
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(circle at 20% 20%, rgba(96, 165, 250, 0.18), transparent 36%),
-    linear-gradient(145deg, #070b18, #0d1426 60%, #111827);
+    radial-gradient(circle at 20% 20%, rgba(91, 206, 250, 0.18), transparent 36%),
+    linear-gradient(145deg, var(--nn-canvas), var(--nn-raised) 60%, var(--nn-surface));
 }
 
 .login-bg {
@@ -627,7 +627,7 @@ const handleGoogleLogin = () => {
 .placeholder-glow {
   width: 44%;
   aspect-ratio: 1;
-  background: radial-gradient(circle, rgba(244, 114, 182, 0.22), transparent 68%);
+  background: radial-gradient(circle, rgba(245, 169, 184, 0.22), transparent 68%);
   filter: blur(18px);
   animation: placeholder-pulse 1.8s ease-in-out infinite;
 }
@@ -644,7 +644,7 @@ const handleGoogleLogin = () => {
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  color: white;
+  color: var(--nn-text);
   opacity: 0;
   transition: opacity 0.5s ease;
 }
@@ -664,7 +664,7 @@ const handleGoogleLogin = () => {
 
 .typewriter-text {
   font-size: 2.2rem;
-  color: white;
+  color: var(--nn-text);
   text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
   white-space: nowrap;
 }
@@ -673,7 +673,7 @@ const handleGoogleLogin = () => {
   display: inline-block;
   width: 2px;
   margin-left: 2px;
-  background-color: white;
+  background-color: var(--nn-text);
   animation: blink 1s infinite;
 }
 
@@ -705,9 +705,9 @@ const handleGoogleLogin = () => {
   justify-content: center;
   align-items: center;
   background:
-    radial-gradient(circle at 82% 12%, rgba(236, 72, 153, 0.14), transparent 34%),
-    radial-gradient(circle at 12% 88%, rgba(59, 130, 246, 0.1), transparent 32%),
-    linear-gradient(145deg, #070b18 0%, #0d1426 58%, #111827 100%);
+    radial-gradient(circle at 82% 12%, rgba(245, 169, 184, 0.14), transparent 34%),
+    radial-gradient(circle at 12% 88%, rgba(91, 206, 250, 0.1), transparent 32%),
+    linear-gradient(145deg, var(--nn-canvas) 0%, var(--nn-raised) 58%, var(--nn-surface) 100%);
   padding: 2rem;
   position: relative;
   overflow: hidden;
@@ -760,7 +760,7 @@ const handleGoogleLogin = () => {
 
 .welcome-title {
   font-size: 3rem;
-  color: #f8fafc;
+  color: var(--nn-text);
   margin-bottom: 0.5rem;
   font-weight: 600;
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
@@ -786,11 +786,11 @@ const handleGoogleLogin = () => {
   min-height: 100vh;
   min-height: 100dvh;
   padding: 2rem;
-  color: #f8fafc;
+  color: var(--nn-text);
   text-align: center;
   background:
-    radial-gradient(circle at 50% 35%, rgb(96 165 250 / 16%), transparent 32rem),
-    #070b18;
+    radial-gradient(circle at 50% 35%, rgb(91 206 250 / 16%), transparent 32rem),
+    var(--nn-canvas);
   place-content: center;
 }
 
@@ -825,14 +825,14 @@ const handleGoogleLogin = () => {
 
 /* 登录按钮样式 */
 .login-btn {
-  background: #3b82f6;
-  color: white;
-  box-shadow: 0 4px 18px rgba(59, 130, 246, 0.28);
+  background: var(--nn-brand);
+  color: var(--nn-ink);
+  box-shadow: 0 4px 18px rgba(91, 206, 250, 0.28);
 }
 
 .login-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(59, 130, 246, 0.38);
+  box-shadow: 0 8px 24px rgba(91, 206, 250, 0.38);
 }
 
 .login-btn:active {
@@ -842,14 +842,14 @@ const handleGoogleLogin = () => {
 /* 注册按钮样式 */
 .register-btn {
   background: rgba(255, 255, 255, 0.04);
-  color: #f8fafc;
+  color: var(--nn-text);
   border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
 }
 
 .register-btn:hover {
-  background: rgba(236, 72, 153, 0.12);
-  border-color: #f472b6;
+  background: rgba(245, 169, 184, 0.12);
+  border-color: var(--nn-pink);
   transform: translateY(-2px);
 }
 
@@ -861,13 +861,13 @@ const handleGoogleLogin = () => {
   opacity: 0.6;
   cursor: not-allowed;
   background: rgba(255, 255, 255, 0.04);
-  color: #64748b;
-  border-color: #334155;
+  color: var(--nn-text-muted);
+  border-color: var(--nn-text-muted);
 }
 
 .disabled-btn:hover {
   background: rgba(255, 255, 255, 0.04);
-  border-color: #334155;
+  border-color: var(--nn-text-muted);
   transform: none;
 }
 
@@ -930,13 +930,13 @@ const handleGoogleLogin = () => {
 }
 
 .link {
-  color: #f472b6;
+  color: var(--nn-pink);
   text-decoration: none;
   transition: color 0.3s;
 }
 
 .link:hover {
-  color: #93c5fd;
+  color: var(--nn-sky);
   text-decoration: underline;
 }
 
@@ -1042,7 +1042,7 @@ const handleGoogleLogin = () => {
   gap: 8px;
   transition: all 0.3s ease;
   font-size: 1rem;
-  color: #e2e8f0;
+  color: var(--nn-text-soft);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
 }
 
@@ -1053,14 +1053,14 @@ const handleGoogleLogin = () => {
 }
 
 .github-btn {
-  color: #fff;
+  color: var(--nn-text);
   background: rgb(36 41 47 / 72%);
   border-color: rgb(255 255 255 / 28%);
 }
 
 .github-btn:hover {
   background: #24292f;
-  border-color: #fff;
+  border-color: var(--nn-text);
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgb(0 0 0 / 28%);
 }
@@ -1080,8 +1080,8 @@ const handleGoogleLogin = () => {
 
 .google-btn:hover {
   color: #111827;
-  background: #f8fafc;
-  border-color: #fff;
+  background: var(--nn-text);
+  border-color: var(--nn-text);
   transform: translateY(-1px);
   box-shadow: 0 4px 14px rgb(255 255 255 / 16%);
 }
@@ -1095,7 +1095,7 @@ const handleGoogleLogin = () => {
 /* 添加新的标题样式 */
 .section-title {
   font-size: 1.4rem;
-  color: #f8fafc;
+  color: var(--nn-text);
   margin: 3rem 0 -0.5rem;
   padding-left: 4px;
 }

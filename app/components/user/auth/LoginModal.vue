@@ -614,16 +614,17 @@ const handleCaptchaVerify = async (attempt: number, validation: GeetestResult) =
   place-items: center;
   padding: 1.5rem;
   overflow-y: auto;
-  background: rgb(2 6 23 / 68%);
+  background: var(--nn-overlay);
+  backdrop-filter: blur(6px);
 }
 
 .modal-content {
-  --accent-color: var(--ui-primary, #60a5fa);
-  --auth-surface: var(--ui-bg-elevated, #fff);
-  --auth-input: var(--ui-bg, #fff);
-  --auth-text: var(--ui-text, #0f172a);
-  --auth-muted: var(--ui-text-muted, #64748b);
-  --auth-border: var(--ui-border, #dbe3ec);
+  --accent-color: var(--nn-sky);
+  --auth-surface: var(--nn-surface);
+  --auth-input: var(--nn-canvas);
+  --auth-text: var(--nn-text);
+  --auth-muted: var(--nn-text-muted);
+  --auth-border: var(--nn-line);
   --card-bg: var(--auth-surface);
 
   position: relative;
@@ -697,7 +698,7 @@ const handleCaptchaVerify = async (attempt: number, validation: GeetestResult) =
 .close-btn:hover,
 .password-toggle:hover:not(:disabled) {
   color: var(--auth-text);
-  background: var(--ui-bg-accented, #f1f5f9);
+  background: var(--nn-surface);
 }
 
 .auth-mode-tabs {
@@ -706,7 +707,7 @@ const handleCaptchaVerify = async (attempt: number, validation: GeetestResult) =
   gap: 0.35rem;
   margin-bottom: 1.35rem;
   padding: 0.3rem;
-  background: var(--ui-bg-accented, #f1f5f9);
+  background: var(--nn-surface);
   border: 1px solid var(--auth-border);
   border-radius: 12px;
 }
@@ -781,7 +782,7 @@ const handleCaptchaVerify = async (attempt: number, validation: GeetestResult) =
 .styled-input:disabled {
   color: var(--auth-muted);
   cursor: not-allowed;
-  background: var(--ui-bg-accented, #f8fafc);
+  background: var(--nn-surface);
   opacity: 0.7;
 }
 
@@ -905,7 +906,7 @@ const handleCaptchaVerify = async (attempt: number, validation: GeetestResult) =
 }
 
 .remember-me > input:checked + .custom-checkbox {
-  color: #fff;
+  color: var(--nn-ink);
   background: var(--accent-color);
   border-color: var(--accent-color);
 }
@@ -954,7 +955,7 @@ const handleCaptchaVerify = async (attempt: number, validation: GeetestResult) =
 .agreement-link:hover,
 .forgot-password:hover,
 .register-link:hover {
-  color: var(--ui-secondary, #f472b6);
+  color: var(--ui-secondary, var(--nn-pink));
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -979,20 +980,20 @@ const handleCaptchaVerify = async (attempt: number, validation: GeetestResult) =
   width: 100%;
   min-height: 48px;
   padding: 0.75rem 1.25rem;
-  color: #fff;
+  color: var(--nn-ink);
   font: inherit;
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
-  background: linear-gradient(135deg, var(--ui-primary, #60a5fa), var(--ui-secondary, #ec4899));
+  background: var(--nn-brand);
   border: 0;
   border-radius: 12px;
-  box-shadow: 0 6px 18px rgb(99 102 241 / 28%);
+  box-shadow: 0 6px 18px rgb(91 206 250 / 28%);
   transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
 }
 
 .submit-btn:hover:not(:disabled) {
-  box-shadow: 0 9px 24px rgb(236 72 153 / 32%);
+  box-shadow: 0 9px 24px rgb(245 169 184 / 32%);
   transform: translateY(-1px);
 }
 
@@ -1027,10 +1028,10 @@ const handleCaptchaVerify = async (attempt: number, validation: GeetestResult) =
 
 :global(.dark) .modal-content {
   --auth-surface: var(--ui-bg-elevated, #1e293b);
-  --auth-input: var(--ui-bg, #0f172a);
-  --auth-text: var(--ui-text, #f8fafc);
-  --auth-muted: var(--ui-text-muted, #94a3b8);
-  --auth-border: var(--ui-border, #334155);
+  --auth-input: var(--ui-bg, var(--nn-ink));
+  --auth-text: var(--ui-text, var(--nn-text));
+  --auth-muted: var(--ui-text-muted, var(--nn-text-muted));
+  --auth-border: var(--ui-border, var(--nn-text-muted));
 }
 
 @media (max-width: 480px) {
@@ -1078,7 +1079,7 @@ const handleCaptchaVerify = async (attempt: number, validation: GeetestResult) =
   align-items: center;
   justify-content: center;
   pointer-events: none;
-  background: color-mix(in srgb, var(--card-bg, #fff) 88%, transparent);
+  background: color-mix(in srgb, var(--card-bg, var(--nn-surface)) 88%, transparent);
   border-radius: inherit;
   opacity: 0;
   transition: opacity 0.2s ease;
@@ -1101,7 +1102,7 @@ const handleCaptchaVerify = async (attempt: number, validation: GeetestResult) =
   width: 44px;
   height: 44px;
   border: 4px solid rgb(148 163 184 / 28%);
-  border-top-color: var(--accent-color, #60a5fa);
+  border-top-color: var(--accent-color, var(--nn-sky));
   border-radius: 50%;
   animation: auth-loading-spin 0.8s linear infinite;
 }

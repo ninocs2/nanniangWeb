@@ -281,11 +281,11 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
 }
 
 .space-dynamic-row-link:hover {
-  background: rgb(37 99 235 / 6%);
+  background: rgb(91 206 250 / 6%);
 }
 
 .space-dynamic-row-link:focus-visible {
-  outline: 2px solid #60a5fa;
+  outline: 2px solid var(--nn-sky);
   outline-offset: 2px;
 }
 
@@ -302,8 +302,8 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
   width: 38px;
   height: 38px;
   flex: 0 0 auto;
-  color: #93c5fd;
-  background: rgb(37 99 235 / 12%);
+  color: var(--nn-sky);
+  background: rgb(91 206 250 / 12%);
   border-radius: 10px;
   place-items: center;
 }
@@ -314,7 +314,7 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
 }
 
 .space-join-row strong {
-  color: #e2e8f0;
+  color: var(--nn-text-soft);
   font-size: 0.85rem;
 }
 
@@ -322,7 +322,7 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.68rem;
 }
 
@@ -418,7 +418,7 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
 }
 
 .space-dynamic-body > header strong {
-  color: #f8fafc;
+  color: var(--nn-text);
   font-size: 0.98rem;
 }
 
@@ -427,14 +427,14 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
   flex: 0 0 auto;
   align-items: center;
   gap: 0.25rem;
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.74rem;
 }
 
 .space-dynamic-content {
   display: block;
   margin-top: 0.65rem;
-  color: #cbd5e1;
+  color: var(--nn-text-soft);
   font-size: 0.98rem;
   line-height: 1.75;
   text-decoration: none;
@@ -444,7 +444,7 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
 
 .space-repost-thought {
   margin: 0.65rem 0 0;
-  color: #f8fafc;
+  color: var(--nn-text);
   font-size: 0.96rem;
   line-height: 1.72;
   overflow-wrap: anywhere;
@@ -454,20 +454,20 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
 .space-repost-original {
   padding: 0.75rem;
   margin-top: 0.65rem;
-  background: rgb(2 6 23 / 28%);
+  background: var(--nn-field);
   border: 1px solid rgb(148 163 184 / 12%);
   border-radius: 12px;
 }
 
 .space-repost-original > span {
-  color: #7dd3fc;
+  color: var(--nn-sky);
   font-size: 0.7rem;
   font-weight: 600;
 }
 
 .space-repost-original p {
   margin: 0.35rem 0 0;
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   font-size: 0.84rem;
   line-height: 1.65;
   overflow-wrap: anywhere;
@@ -475,7 +475,7 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
 }
 
 .space-dynamic-row-link:hover .space-dynamic-content {
-  color: #f8fafc;
+  color: var(--nn-text);
 }
 
 .space-dynamic-media {
@@ -495,7 +495,7 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
   height: auto;
   max-height: 400px;
   object-fit: contain;
-  background: #0b1220;
+  background: var(--nn-well);
   border-radius: 12px;
 }
 
@@ -510,9 +510,9 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
   bottom: 0.35rem;
   min-width: 28px;
   height: 22px;
-  color: #fff;
+  color: var(--nn-on-media);
   font-size: 0.68rem;
-  background: rgb(2 6 23 / 74%);
+  background: var(--nn-media);
   border-radius: 999px;
   place-items: center;
 }
@@ -523,7 +523,7 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
   justify-content: space-between;
   gap: 0.8rem;
   margin-top: 0.75rem;
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.76rem;
 }
 
@@ -540,12 +540,12 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
   flex: 0 0 auto;
   align-items: center;
   gap: 0.2rem;
-  color: #93c5fd;
+  color: var(--nn-sky);
   text-decoration: none;
 }
 
 .space-dynamic-row-link:hover .space-dynamic-detail {
-  color: #eff6ff;
+  color: var(--nn-text);
 }
 
 .dynamic-empty {
@@ -553,16 +553,16 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
   justify-items: center;
   gap: 0.4rem;
   padding: 3rem 1rem;
-  color: #64748b;
+  color: var(--nn-text-muted);
   text-align: center;
-  background: rgb(15 23 42 / 36%);
+  background: var(--nn-panel);
   border: 1px dashed rgb(148 163 184 / 16%);
   border-radius: 16px;
 }
 
 .dynamic-empty strong {
   margin-top: 0.3rem;
-  color: #cbd5e1;
+  color: var(--nn-text-soft);
 }
 
 .dynamic-empty p {

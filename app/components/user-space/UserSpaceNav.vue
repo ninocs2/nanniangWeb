@@ -82,7 +82,7 @@ const visibleSections = computed(() => sections.filter(section => (
   position: sticky;
   top: 0;
   z-index: 30;
-  background: rgb(7 11 24 / 88%);
+  background: color-mix(in srgb, var(--nn-raised) 88%, transparent);
   border-bottom: 1px solid rgb(148 163 184 / 14%);
   backdrop-filter: blur(18px);
 }
@@ -121,7 +121,7 @@ const visibleSections = computed(() => sections.filter(section => (
   align-items: center;
   gap: 0.4rem;
   padding: 0 0.8rem;
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   font: inherit;
   font-size: 0.9rem;
   font-weight: 600;
@@ -146,25 +146,25 @@ const visibleSections = computed(() => sections.filter(section => (
 
 .space-nav-link:hover,
 .space-nav-link.active {
-  color: #eff6ff;
-  background: rgb(59 130 246 / 14%);
+  color: var(--nn-text);
+  background: rgb(91 206 250 / 14%);
 }
 
 .space-nav-link.active {
-  box-shadow: inset 0 -2px #60a5fa;
+  box-shadow: inset 0 -2px var(--nn-sky);
 }
 
 .space-edit-link {
   align-self: center;
-  color: #bfdbfe;
-  background: rgb(59 130 246 / 12%);
-  border: 1px solid rgb(96 165 250 / 24%);
+  color: var(--nn-sky);
+  background: rgb(91 206 250 / 12%);
+  border: 1px solid rgb(91 206 250 / 24%);
   border-radius: 8px;
 }
 
 .space-edit-link:hover {
-  color: #fff;
-  background: rgb(59 130 246 / 22%);
+  color: var(--nn-text);
+  background: rgb(91 206 250 / 22%);
 }
 
 @media (max-width: 900px) {

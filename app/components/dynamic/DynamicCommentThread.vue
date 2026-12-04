@@ -135,28 +135,28 @@ const formatTime = (value: string) => {
 }
 
 .comment-body header strong {
-  color: #f8fafc;
+  color: var(--nn-text);
   font-size: 0.82rem;
 }
 
 .comment-body header a span {
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.68rem;
 }
 
 .comment-body header a:hover strong {
-  color: #93c5fd;
+  color: var(--nn-sky);
 }
 
 .comment-body header time {
   flex: 0 0 auto;
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.65rem;
 }
 
 .comment-body p {
   margin: 0.45rem 0 0;
-  color: #cbd5e1;
+  color: var(--nn-text-soft);
   font-size: 0.84rem;
   line-height: 1.65;
   white-space: pre-wrap;
@@ -164,7 +164,7 @@ const formatTime = (value: string) => {
 }
 
 .comment-body p span {
-  color: #93c5fd;
+  color: var(--nn-sky);
 }
 
 .comment-body button {
@@ -174,7 +174,7 @@ const formatTime = (value: string) => {
   gap: 0.25rem;
   padding: 0 0.4rem;
   margin-top: 0.3rem;
-  color: #64748b;
+  color: var(--nn-text-muted);
   font: inherit;
   font-size: 0.68rem;
   cursor: pointer;
@@ -184,14 +184,14 @@ const formatTime = (value: string) => {
 }
 
 .comment-body button:hover {
-  color: #bfdbfe;
-  background: rgb(37 99 235 / 10%);
+  color: var(--nn-sky);
+  background: rgb(91 206 250 / 10%);
 }
 
 .comment-replies {
   margin-left: 1rem;
   padding-left: 0.5rem;
-  border-left: 1px solid rgb(96 165 250 / 12%);
+  border-left: 1px solid rgb(91 206 250 / 12%);
 }
 
 @media (max-width: 620px) {

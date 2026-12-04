@@ -18,7 +18,7 @@ const currentYear = new Date().getFullYear()
   color: rgb(148 163 184 / 82%);
   font-size: 0.82rem;
   text-align: center;
-  background: #070b18;
+  background: var(--nn-canvas);
   border-top: 1px solid rgb(148 163 184 / 12%);
 }
 

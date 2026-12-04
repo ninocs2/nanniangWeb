@@ -475,8 +475,8 @@ const handleSubmit = async () => {
   min-height: 100dvh;
   touch-action: pan-y pinch-zoom;
   padding: 2rem;
-  color: #e2e8f0;
-  background: #070b18;
+  color: var(--nn-text-soft);
+  background: var(--nn-canvas);
 }
 
 .settings-card {
@@ -516,9 +516,9 @@ const handleSubmit = async () => {
   height: 50px;
   flex: 0 0 auto;
   place-items: center;
-  color: #93c5fd;
-  background: rgb(59 130 246 / 12%);
-  border: 1px solid rgb(96 165 250 / 20%);
+  color: var(--nn-sky);
+  background: rgb(91 206 250 / 12%);
+  border: 1px solid rgb(91 206 250 / 20%);
   border-radius: 14px;
 }
 
@@ -529,7 +529,7 @@ const handleSubmit = async () => {
 
 .settings-header p {
   margin: 0.3rem 0 0;
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   font-size: 0.9rem;
 }
 
@@ -545,7 +545,7 @@ const handleSubmit = async () => {
   padding: 1.4rem;
   overflow: hidden;
   text-align: center;
-  background: #0b1220;
+  background: var(--nn-well);
   border: 1px solid rgb(148 163 184 / 12%);
   border-radius: 16px;
 }
@@ -555,9 +555,9 @@ const handleSubmit = async () => {
   height: 112px;
   margin: -1.4rem -1.4rem 1rem;
   overflow: hidden;
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.78rem;
-  background: #111c31;
+  background: var(--nn-surface);
   border-radius: 16px 16px 0 0;
   place-items: center;
 }
@@ -574,9 +574,11 @@ const handleSubmit = async () => {
   height: 112px;
   margin: 0 auto;
   object-fit: cover;
-  background: #0f172a;
-  border: 2px solid rgb(96 165 250 / 48%);
+  border: 2px solid transparent;
   border-radius: 50%;
+  background-image: linear-gradient(var(--nn-canvas), var(--nn-canvas)), var(--nn-brand);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
   box-shadow: 0 12px 30px rgb(0 0 0 / 30%);
 }
 
@@ -587,13 +589,13 @@ const handleSubmit = async () => {
 
 .profile-account {
   margin: 0;
-  color: #93c5fd;
+  color: var(--nn-sky);
   font-size: 0.82rem;
 }
 
 .profile-bio {
   margin: 1rem 0;
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   font-size: 0.84rem;
   line-height: 1.6;
   white-space: pre-wrap;
@@ -614,14 +616,14 @@ const handleSubmit = async () => {
 }
 
 .profile-details dt {
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.72rem;
 }
 
 .profile-details dd {
   margin: 0;
   overflow: hidden;
-  color: #f8fafc;
+  color: var(--nn-text);
   font-size: 0.82rem;
   text-overflow: ellipsis;
 }
@@ -630,7 +632,7 @@ const handleSubmit = async () => {
   display: grid;
   gap: 1rem;
   padding: 1.4rem;
-  background: rgb(255 255 255 / 2.5%);
+  background: var(--nn-fill);
   border: 1px solid rgb(148 163 184 / 12%);
   border-radius: 16px;
 }
@@ -642,13 +644,13 @@ const handleSubmit = async () => {
 
 .form-heading p {
   margin: 0.3rem 0 0;
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.78rem;
 }
 
 .avatar-section {
   padding: 1rem;
-  background: rgb(255 255 255 / 3%);
+  background: var(--nn-fill);
   border: 1px solid rgb(148 163 184 / 12%);
   border-radius: 14px;
 }
@@ -672,9 +674,9 @@ const handleSubmit = async () => {
 }
 
 .profile-upload-btn {
-  color: #eff6ff;
-  background: #2563eb;
-  border: 1px solid #3b82f6;
+  color: var(--nn-ink);
+  background: var(--nn-brand);
+  border: 1px solid transparent;
 }
 
 .profile-upload-remove {
@@ -703,7 +705,7 @@ const handleSubmit = async () => {
 
 .avatar-copy p {
   margin: 0.3rem 0 0.7rem;
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   font-size: 0.8rem;
 }
 
@@ -724,7 +726,7 @@ const handleSubmit = async () => {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  color: #cbd5e1;
+  color: var(--nn-text-soft);
   font-size: 0.82rem;
   font-weight: 600;
 }
@@ -732,10 +734,10 @@ const handleSubmit = async () => {
 .text-input {
   width: 100%;
   padding: 0 0.9rem;
-  color: #f8fafc;
+  color: var(--nn-text);
   font: inherit;
   font-size: 0.9rem;
-  background: rgb(2 6 23 / 52%);
+  background: var(--nn-field);
   border: 1px solid rgb(148 163 184 / 18%);
   border-radius: 10px;
   outline: none;
@@ -753,8 +755,8 @@ select.text-input {
 }
 
 .text-input:focus {
-  border-color: #60a5fa;
-  box-shadow: 0 0 0 3px rgb(59 130 246 / 14%);
+  border-color: var(--nn-sky);
+  box-shadow: 0 0 0 3px rgb(91 206 250 / 24%);
 }
 
 .text-input:disabled {
@@ -771,7 +773,7 @@ select.text-input {
 }
 
 .form-field small {
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.72rem;
   text-align: right;
 }
@@ -790,7 +792,7 @@ select.text-input {
   align-items: center;
   gap: 0.4rem;
   margin: 0;
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.78rem;
 }
 
@@ -802,12 +804,12 @@ select.text-input {
   justify-content: center;
   gap: 0.45rem;
   padding: 0 1rem;
-  color: #fff;
+  color: var(--nn-ink);
   font: inherit;
   font-size: 0.88rem;
   font-weight: 600;
   cursor: pointer;
-  background: #2563eb;
+  background: var(--nn-brand);
   border: 0;
   border-radius: 10px;
 }

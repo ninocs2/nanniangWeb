@@ -435,8 +435,8 @@ onBeforeUnmount(() => {
   gap: 0.4rem;
   padding: 0 0.65rem;
   overflow: hidden;
-  color: #64748b;
-  background: rgb(2 6 23 / 46%);
+  color: var(--nn-text-muted);
+  background: var(--nn-field);
   border: 1px solid rgb(148 163 184 / 16%);
   border-radius: 9px;
   transition:
@@ -445,15 +445,15 @@ onBeforeUnmount(() => {
 }
 
 .search-input:focus-within {
-  border-color: #60a5fa;
-  box-shadow: 0 0 0 3px rgb(37 99 235 / 12%);
+  border-color: var(--nn-sky);
+  box-shadow: 0 0 0 3px rgb(91 206 250 / 24%);
 }
 
 .search-icon {
   width: 16px;
   height: 16px;
   flex: 0 0 auto;
-  color: #64748b;
+  color: var(--nn-text-muted);
 }
 
 .search-input input {
@@ -461,7 +461,7 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 38px;
   padding: 0;
-  color: #f8fafc;
+  color: var(--nn-text);
   font: inherit;
   font-size: 0.8rem;
   line-height: 1;
@@ -472,7 +472,7 @@ onBeforeUnmount(() => {
 }
 
 .search-input input::placeholder {
-  color: #475569;
+  color: var(--nn-text-muted);
 }
 
 .search-input input::-webkit-search-cancel-button {
@@ -487,7 +487,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: 0.3rem;
   padding: 0 0.7rem;
-  color: #bfdbfe;
+  color: var(--nn-sky);
   font: inherit;
   font-size: 0.74rem;
   font-weight: 600;
@@ -495,7 +495,7 @@ onBeforeUnmount(() => {
   white-space: nowrap;
   appearance: none;
   cursor: pointer;
-  background: rgb(37 99 235 / 14%);
+  background: rgb(91 206 250 / 14%);
   border: 0;
   border-radius: 8px;
   transition:
@@ -505,12 +505,12 @@ onBeforeUnmount(() => {
 }
 
 .location-search > button:hover:not(:disabled) {
-  color: #fff;
-  background: rgb(37 99 235 / 24%);
+  color: var(--nn-text);
+  background: rgb(91 206 250 / 24%);
 }
 
 .location-search > button:focus-visible {
-  outline: 2px solid #60a5fa;
+  outline: 2px solid var(--nn-sky);
   outline-offset: 2px;
 }
 
@@ -520,7 +520,7 @@ onBeforeUnmount(() => {
 }
 
 .location-search .locate-button {
-  color: #bae6fd;
+  color: var(--nn-sky);
   background: rgb(14 116 144 / 14%);
   border: 1px solid rgb(34 211 238 / 18%);
 }
@@ -552,7 +552,7 @@ onBeforeUnmount(() => {
   align-items: flex-start;
   gap: 0.4rem;
   padding: 0.6rem 0.45rem;
-  color: #bfdbfe;
+  color: var(--nn-sky);
   text-align: left;
   cursor: pointer;
   background: transparent;
@@ -561,7 +561,7 @@ onBeforeUnmount(() => {
 }
 
 .search-results > button:hover {
-  background: rgb(37 99 235 / 10%);
+  background: rgb(91 206 250 / 10%);
 }
 
 .search-results > button span {
@@ -571,18 +571,18 @@ onBeforeUnmount(() => {
 }
 
 .search-results strong {
-  color: #e2e8f0;
+  color: var(--nn-text-soft);
   font-size: 0.78rem;
 }
 
 .search-results small {
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.68rem;
   line-height: 1.4;
 }
 
 .search-results em {
-  color: #7dd3fc;
+  color: var(--nn-sky);
   font-size: 0.66rem;
   font-style: normal;
 }
@@ -602,16 +602,16 @@ onBeforeUnmount(() => {
 .location-map {
   width: 100%;
   height: 420px;
-  background: #0b1220;
+  background: var(--nn-well);
 }
 
 .map-overlay {
   display: grid;
   position: absolute;
   inset: 0;
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   font-size: 0.8rem;
-  background: rgb(7 11 24 / 82%);
+  background: color-mix(in srgb, var(--nn-raised) 82%, transparent);
   place-items: center;
 }
 
@@ -621,14 +621,14 @@ onBeforeUnmount(() => {
   gap: 0.35rem;
   margin: 0;
   padding: 0.7rem;
-  color: #bae6fd;
+  color: var(--nn-sky);
   font-size: 0.74rem;
   line-height: 1.5;
   border-top: 1px solid rgb(148 163 184 / 12%);
 }
 
 .selected-location--empty {
-  color: #64748b;
+  color: var(--nn-text-muted);
 }
 
 @media (max-width: 720px) {

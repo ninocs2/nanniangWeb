@@ -90,8 +90,8 @@ watch(isLoggedIn, (loggedIn) => {
 .settings-home {
   min-height: 100vh;
   padding: 2rem;
-  color: #e2e8f0;
-  background: #070b18;
+  color: var(--nn-text-soft);
+  background: var(--nn-canvas);
 }
 
 .settings-home-layout {
@@ -122,9 +122,9 @@ watch(isLoggedIn, (loggedIn) => {
   height: 50px;
   flex: 0 0 auto;
   place-items: center;
-  color: #93c5fd;
-  background: #172554;
-  border: 1px solid rgb(96 165 250 / 20%);
+  color: var(--nn-sky);
+  background: rgb(91 206 250 / 12%);
+  border: 1px solid rgb(91 206 250 / 20%);
   border-radius: 14px;
 }
 
@@ -135,7 +135,7 @@ watch(isLoggedIn, (loggedIn) => {
 
 .settings-home-header p {
   margin: 0.3rem 0 0;
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   font-size: 0.9rem;
 }
 
@@ -150,9 +150,9 @@ watch(isLoggedIn, (loggedIn) => {
   align-items: flex-start;
   gap: 0.9rem;
   padding: 1.2rem;
-  color: #e2e8f0;
+  color: var(--nn-text-soft);
   text-decoration: none;
-  background: #0b1220;
+  background: var(--nn-well);
   border: 1px solid rgb(148 163 184 / 14%);
   border-radius: 14px;
   transition:
@@ -161,8 +161,8 @@ watch(isLoggedIn, (loggedIn) => {
 }
 
 .settings-entry:hover {
-  background: #111c31;
-  border-color: rgb(96 165 250 / 28%);
+  background: var(--nn-surface-hover);
+  border-color: rgb(91 206 250 / 28%);
 }
 
 .entry-icon {
@@ -171,8 +171,8 @@ watch(isLoggedIn, (loggedIn) => {
   height: 42px;
   flex: 0 0 auto;
   place-items: center;
-  color: #bfdbfe;
-  background: #172554;
+  color: var(--nn-sky);
+  background: rgb(91 206 250 / 12%);
   border-radius: 11px;
 }
 
@@ -183,7 +183,7 @@ watch(isLoggedIn, (loggedIn) => {
 
 .settings-entry p {
   margin: 0.35rem 0 0;
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   font-size: 0.8rem;
   line-height: 1.6;
 }

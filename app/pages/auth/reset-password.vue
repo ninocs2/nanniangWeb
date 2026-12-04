@@ -133,8 +133,8 @@ const handleSubmit = async () => {
   display: grid;
   min-height: 100vh;
   padding: 1.5rem;
-  color: #e2e8f0;
-  background: #070b18;
+  color: var(--nn-text-soft);
+  background: var(--nn-canvas);
   place-items: center;
 }
 
@@ -142,7 +142,7 @@ const handleSubmit = async () => {
   width: min(100%, 430px);
   padding: 2rem;
   text-align: center;
-  background: #0f172a;
+  background: var(--nn-surface);
   border: 1px solid rgb(148 163 184 / 16%);
   border-radius: 18px;
 }
@@ -152,7 +152,7 @@ const handleSubmit = async () => {
   align-items: center;
   gap: 0.35rem;
   float: left;
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   font-size: 0.8rem;
   text-decoration: none;
 }
@@ -162,8 +162,8 @@ const handleSubmit = async () => {
   width: 54px;
   height: 54px;
   margin: 1.8rem auto 1rem;
-  color: #93c5fd;
-  background: #172554;
+  color: var(--nn-sky);
+  background: rgb(91 206 250 / 12%);
   border-radius: 15px;
   place-items: center;
 }
@@ -175,7 +175,7 @@ h1 {
 
 .password-card > p {
   margin: 0.6rem 0 1.4rem;
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   font-size: 0.88rem;
   line-height: 1.65;
 }
@@ -187,7 +187,7 @@ h1 {
 }
 
 .password-form label {
-  color: #cbd5e1;
+  color: var(--nn-text-soft);
   font-size: 0.8rem;
   font-weight: 600;
 }
@@ -196,17 +196,17 @@ h1 {
   width: 100%;
   height: 46px;
   padding: 0 0.9rem;
-  color: #f8fafc;
+  color: var(--nn-text);
   font: inherit;
-  background: #111c31;
-  border: 1px solid rgb(148 163 184 / 18%);
+  background: var(--nn-field);
+  border: 1px solid var(--nn-line);
   border-radius: 10px;
   outline: none;
 }
 
 .text-input:focus {
-  border-color: #60a5fa;
-  box-shadow: 0 0 0 3px rgb(59 130 246 / 14%);
+  border-color: var(--nn-sky);
+  box-shadow: 0 0 0 3px rgb(91 206 250 / 24%);
 }
 
 .password-form button,
@@ -216,12 +216,12 @@ h1 {
   align-items: center;
   justify-content: center;
   margin-top: 0.5rem;
-  color: #fff;
+  color: var(--nn-ink);
   font: inherit;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-  background: #2563eb;
+  background: var(--nn-brand);
   border: 0;
   border-radius: 10px;
 }

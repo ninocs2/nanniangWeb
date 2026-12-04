@@ -135,10 +135,10 @@ onMounted(() => {
   min-height: 100vh;
   min-height: 100dvh;
   padding: 2rem;
-  color: #f8fafc;
+  color: var(--nn-text);
   background:
-    radial-gradient(circle at 50% 20%, rgb(59 130 246 / 16%), transparent 32rem),
-    #070b18;
+    radial-gradient(circle at 50% 20%, rgb(91 206 250 / 16%), transparent 32rem),
+    var(--nn-canvas);
   place-items: center;
 }
 
@@ -146,7 +146,7 @@ onMounted(() => {
   width: min(100%, 460px);
   padding: 2.5rem;
   text-align: center;
-  background: #0f172a;
+  background: var(--nn-surface);
   border: 1px solid rgb(148 163 184 / 20%);
   border-radius: 20px;
   box-shadow: 0 24px 70px rgb(0 0 0 / 38%);
@@ -163,9 +163,9 @@ onMounted(() => {
 }
 
 .activation-icon--loading {
-  color: #60a5fa;
-  background: rgb(59 130 246 / 12%);
-  border-color: rgb(96 165 250 / 24%);
+  color: var(--nn-sky);
+  background: rgb(91 206 250 / 12%);
+  border-color: rgb(91 206 250 / 24%);
 }
 
 .activation-icon--success {
@@ -191,13 +191,13 @@ onMounted(() => {
 
 .activation-message {
   margin: 0.75rem 0 0;
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   line-height: 1.7;
 }
 
 .activation-account {
   margin: 0.8rem 0 0;
-  color: #60a5fa;
+  color: var(--nn-sky);
   font-weight: 600;
 }
 
@@ -211,26 +211,26 @@ onMounted(() => {
   min-height: 42px;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  color: var(--nn-ink);
   font-weight: 600;
   text-decoration: none;
-  background: #3b82f6;
+  background: var(--nn-brand);
   border-radius: 10px;
   transition: background-color 0.2s ease, transform 0.2s ease;
 }
 
 .activation-button:hover {
-  background: #2563eb;
+  background: var(--nn-brand);
   transform: translateY(-1px);
 }
 
 .activation-button--secondary {
-  background: rgb(255 255 255 / 8%);
-  border: 1px solid rgb(255 255 255 / 12%);
+  background: var(--nn-fill);
+  border: 1px solid var(--nn-line);
 }
 
 .activation-button--secondary:hover {
-  background: rgb(255 255 255 / 13%);
+  background: var(--nn-fill-hover);
 }
 
 @keyframes activation-spin {

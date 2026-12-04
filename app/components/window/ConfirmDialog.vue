@@ -163,7 +163,7 @@ onBeforeUnmount(unlockPage)
   padding: 1.5rem;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: rgb(2 6 23 / 78%);
+  background: var(--nn-media);
   place-items: center;
 }
 
@@ -171,12 +171,12 @@ onBeforeUnmount(unlockPage)
   position: relative;
   width: min(100%, 400px);
   padding: 2rem;
-  color: #f8fafc;
+  color: var(--nn-text);
   text-align: center;
-  background: #0f172a;
+  background: var(--nn-surface);
   border: 1px solid rgb(148 163 184 / 20%);
   border-radius: 18px;
-  box-shadow: 0 24px 70px rgb(0 0 0 / 42%);
+  box-shadow: var(--nn-shadow);
 }
 
 .confirm-close {
@@ -189,7 +189,7 @@ onBeforeUnmount(unlockPage)
   align-items: center;
   justify-content: center;
   padding: 0;
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   cursor: pointer;
   background: transparent;
   border: 0;
@@ -197,8 +197,8 @@ onBeforeUnmount(unlockPage)
 }
 
 .confirm-close:hover {
-  color: #f8fafc;
-  background: rgb(255 255 255 / 8%);
+  color: var(--nn-text);
+  background: var(--nn-fill);
 }
 
 .confirm-icon {
@@ -206,9 +206,9 @@ onBeforeUnmount(unlockPage)
   width: 52px;
   height: 52px;
   margin: 0 auto 1rem;
-  color: #60a5fa;
-  background: rgb(96 165 250 / 12%);
-  border: 1px solid rgb(96 165 250 / 24%);
+  color: var(--nn-sky);
+  background: rgb(91 206 250 / 12%);
+  border: 1px solid rgb(91 206 250 / 24%);
   border-radius: 15px;
   place-items: center;
 }
@@ -221,14 +221,14 @@ onBeforeUnmount(unlockPage)
 
 .confirm-dialog h2 {
   margin: 0;
-  color: #f8fafc;
+  color: var(--nn-text);
   font-size: 1.35rem;
   font-weight: 700;
 }
 
 .confirm-dialog p {
   margin: 0.7rem 0 0;
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   font-size: 0.92rem;
   line-height: 1.65;
 }
@@ -258,26 +258,26 @@ onBeforeUnmount(unlockPage)
 .confirm-button {
   min-height: 42px;
   padding: 0.65rem 1rem;
-  color: #e2e8f0;
+  color: var(--nn-text-soft);
   font: inherit;
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
-  background: rgb(255 255 255 / 7%);
-  border: 1px solid rgb(255 255 255 / 10%);
+  background: var(--nn-fill);
+  border: 1px solid var(--nn-line);
   border-radius: 10px;
   transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
 
 .confirm-button:hover {
-  background: rgb(255 255 255 / 12%);
+  background: var(--nn-fill-hover);
   transform: translateY(-1px);
 }
 
 .confirm-button--primary {
-  color: #fff;
-  background: #3b82f6;
-  border-color: #3b82f6;
+  color: var(--nn-ink);
+  background: var(--nn-brand);
+  border-color: transparent;
 }
 
 .confirm-button--danger {
@@ -293,7 +293,7 @@ onBeforeUnmount(unlockPage)
 
 .confirm-button:focus-visible,
 .confirm-close:focus-visible {
-  outline: 2px solid #60a5fa;
+  outline: 2px solid var(--nn-sky);
   outline-offset: 2px;
 }
 

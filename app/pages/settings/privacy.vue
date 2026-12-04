@@ -152,8 +152,8 @@ const handleSave = async () => {
 .privacy-page {
   min-height: 100vh;
   padding: 2rem;
-  color: #e2e8f0;
-  background: #070b18;
+  color: var(--nn-text-soft);
+  background: var(--nn-canvas);
 }
 
 .privacy-layout {
@@ -182,9 +182,9 @@ const handleSave = async () => {
   width: 50px;
   height: 50px;
   flex: 0 0 auto;
-  color: #bfdbfe;
-  background: rgb(37 99 235 / 14%);
-  border: 1px solid rgb(96 165 250 / 22%);
+  color: var(--nn-sky);
+  background: rgb(91 206 250 / 14%);
+  border: 1px solid rgb(91 206 250 / 22%);
   border-radius: 14px;
   place-items: center;
 }
@@ -196,7 +196,7 @@ const handleSave = async () => {
 
 .privacy-header p {
   margin: 0.3rem 0 0;
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   font-size: 0.9rem;
 }
 
@@ -212,7 +212,7 @@ const handleSave = async () => {
   align-items: center;
   gap: 0.9rem;
   padding: 1.15rem;
-  background: #0b1220;
+  background: var(--nn-well);
   border: 1px solid rgb(148 163 184 / 14%);
   border-radius: 15px;
 }
@@ -221,8 +221,8 @@ const handleSave = async () => {
   display: grid;
   width: 42px;
   height: 42px;
-  color: #f9a8d4;
-  background: rgb(236 72 153 / 10%);
+  color: var(--nn-pink);
+  background: rgb(245 169 184 / 10%);
   border-radius: 11px;
   place-items: center;
 }
@@ -239,7 +239,7 @@ const handleSave = async () => {
 
 .option-copy p {
   margin: 0.35rem 0 0;
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.78rem;
   line-height: 1.6;
 }
@@ -251,7 +251,7 @@ const handleSave = async () => {
   align-items: center;
   padding: 3px;
   cursor: pointer;
-  background: #293449;
+  background: var(--nn-surface-hover);
   border: 0;
   border-radius: 999px;
   transition: background-color 0.18s ease;
@@ -261,14 +261,14 @@ const handleSave = async () => {
   display: block;
   width: 20px;
   height: 20px;
-  background: #cbd5e1;
+  background: var(--nn-white);
   border-radius: 50%;
   box-shadow: 0 1px 4px rgb(0 0 0 / 28%);
   transition: transform 0.18s ease;
 }
 
 .privacy-switch.active {
-  background: #2563eb;
+  background: var(--nn-brand);
 }
 
 .privacy-switch.active span {
@@ -292,7 +292,7 @@ const handleSave = async () => {
 
 .privacy-actions p {
   margin: 0;
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.78rem;
 }
 
@@ -304,12 +304,12 @@ const handleSave = async () => {
   justify-content: center;
   gap: 0.45rem;
   padding: 0 1rem;
-  color: #fff;
+  color: var(--nn-ink);
   font: inherit;
   font-size: 0.86rem;
   font-weight: 650;
   cursor: pointer;
-  background: #2563eb;
+  background: var(--nn-brand);
   border: 0;
   border-radius: 10px;
 }

@@ -156,11 +156,12 @@ const badgeText = computed(() => (
 }
 
 .side-menu-row:hover {
-  background: rgb(255 255 255 / 6%);
+  background: var(--nn-fill);
 }
 
 .side-menu-row--active {
-  background: rgb(59 130 246 / 16%);
+  background: rgb(91 206 250 / 14%);
+  box-shadow: inset 0 0 0 1px var(--nn-line-sky);
 }
 
 .side-menu-link {
@@ -171,7 +172,7 @@ const badgeText = computed(() => (
   gap: 0.65rem;
   padding: 0.6rem 0.5rem;
   overflow: hidden;
-  color: #cbd5e1;
+  color: var(--nn-text-soft);
   font-size: 0.88rem;
   text-decoration: none;
   text-overflow: ellipsis;
@@ -188,7 +189,7 @@ const badgeText = computed(() => (
 }
 
 .side-menu-row--active .side-menu-link {
-  color: #93c5fd;
+  color: var(--nn-text);
   font-weight: 600;
 }
 
@@ -212,15 +213,15 @@ const badgeText = computed(() => (
   flex: 0 0 auto;
   padding: 0 0.28rem;
   margin-left: auto;
-  color: #eff6ff;
+  color: var(--nn-ink);
   font-size: 0.68rem;
   font-weight: 700;
   line-height: 1;
   place-items: center;
-  background: #2563eb;
-  border: 1px solid rgb(191 219 254 / 42%);
+  background: var(--nn-brand);
+  border: 1px solid rgb(91 206 250 / 42%);
   border-radius: 999px;
-  box-shadow: 0 3px 12px rgb(37 99 235 / 38%);
+  box-shadow: 0 3px 12px rgb(91 206 250 / 38%);
 }
 
 .side-menu-chevron {
@@ -232,7 +233,7 @@ const badgeText = computed(() => (
   justify-content: center;
   margin-right: 4px;
   padding: 0;
-  color: #64748b;
+  color: var(--nn-text-muted);
   cursor: pointer;
   background: transparent;
   border: 0;
@@ -240,8 +241,8 @@ const badgeText = computed(() => (
 }
 
 .side-menu-chevron:hover {
-  color: #f8fafc;
-  background: rgb(255 255 255 / 8%);
+  color: var(--nn-text);
+  background: var(--nn-fill);
 }
 
 .side-menu-chevron svg {

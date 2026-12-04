@@ -157,7 +157,7 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
   min-height: clamp(300px, 38vh, 430px);
   overflow: hidden;
   isolation: isolate;
-  background: #0b1220;
+  background: var(--nn-well);
   border-bottom: 1px solid rgb(148 163 184 / 16%);
 }
 
@@ -176,9 +176,9 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
 
 .space-banner-fallback {
   background:
-    radial-gradient(circle at 18% 18%, rgb(56 189 248 / 34%), transparent 34%),
-    radial-gradient(circle at 82% 20%, rgb(244 114 182 / 28%), transparent 30%),
-    linear-gradient(145deg, #111827 0%, #172554 48%, #500724 100%);
+    radial-gradient(circle at 18% 18%, rgb(91 206 250 / 34%), transparent 34%),
+    radial-gradient(circle at 82% 20%, rgb(245 169 184 / 28%), transparent 30%),
+    var(--nn-canvas);
 }
 
 .space-banner-shade {
@@ -198,7 +198,7 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
   gap: 1rem;
   margin: 0 auto;
   padding: clamp(4.5rem, 10vh, 7rem) clamp(1.2rem, 5vw, 4rem) clamp(1.5rem, 3vh, 2.2rem);
-  color: #fff;
+  color: var(--nn-on-media);
 }
 
 .space-identity {
@@ -212,9 +212,11 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
   height: clamp(92px, 11vw, 128px);
   flex: 0 0 auto;
   object-fit: cover;
-  background: #0f172a;
-  border: 4px solid rgb(255 255 255 / 84%);
+  border: 2px solid transparent;
   border-radius: 50%;
+  background-image: linear-gradient(var(--nn-canvas), var(--nn-canvas)), var(--nn-brand);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
   box-shadow: 0 18px 46px rgb(0 0 0 / 42%);
 }
 
@@ -227,7 +229,7 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
   align-items: center;
   gap: 0.35rem;
   margin: 0 0 0.35rem;
-  color: #bae6fd;
+  color: var(--nn-sky);
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -273,25 +275,25 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
   align-items: center;
   gap: 0.35rem;
   padding: 0.42rem 0.7rem;
-  color: #e2e8f0;
+  color: var(--nn-text-soft);
   font-size: 0.78rem;
-  background: rgb(15 23 42 / 52%);
-  border: 1px solid rgb(255 255 255 / 14%);
+  background: var(--nn-panel);
+  border: 1px solid var(--nn-line);
   border-radius: 999px;
   backdrop-filter: blur(10px);
 }
 
 .space-stat {
-  color: #dbeafe;
+  color: var(--nn-sky);
 }
 
 .space-stat strong {
-  color: #fff;
+  color: var(--nn-text);
   font-size: 0.86rem;
 }
 
 .space-location {
-  color: #bae6fd;
+  color: var(--nn-sky);
 }
 
 @media (max-width: 720px) {

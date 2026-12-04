@@ -48,7 +48,7 @@ import { KeyRound, LockKeyhole, UserRoundCog } from 'lucide-vue-next'
   align-content: start;
   gap: 0.3rem;
   padding: 0.3rem;
-  background: #0b1220;
+  background: var(--nn-well);
   border: 1px solid rgb(148 163 184 / 14%);
   border-radius: 11px;
 }
@@ -60,7 +60,7 @@ import { KeyRound, LockKeyhole, UserRoundCog } from 'lucide-vue-next'
   justify-content: flex-start;
   gap: 0.55rem;
   padding: 0 1rem;
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   font-size: 0.9rem;
   font-weight: 600;
   text-decoration: none;
@@ -72,13 +72,14 @@ import { KeyRound, LockKeyhole, UserRoundCog } from 'lucide-vue-next'
 }
 
 .settings-nav-link:hover {
-  color: #e2e8f0;
-  background: #172033;
+  color: var(--nn-text-soft);
+  background: var(--nn-surface-hover);
 }
 
 .settings-nav-link.active {
-  color: #eff6ff;
-  background: #1d4ed8;
+  color: var(--nn-text);
+  background: rgb(91 206 250 / 14%);
+  box-shadow: inset 0 0 0 1px var(--nn-line-sky);
 }
 
 @media (max-width: 720px) {

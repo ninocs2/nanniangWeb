@@ -1,6 +1,6 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
-import { Bell, LogOut, MoreHorizontal, Settings, SquarePen } from 'lucide-vue-next'
+import { Bell, LogOut, Moon, MoreHorizontal, Settings, SquarePen, Sun } from 'lucide-vue-next'
 import { sideMenuItems } from '@/utils/side-menu'
 import type { SideMenuItem } from '@/utils/side-menu'
 import { useSystemConfig } from '@/api/system'
@@ -15,8 +15,14 @@ const { data: systemConfig } = useSystemConfig()
 const { unread, refresh: refreshNotificationUnread } = useNotificationUnread()
 const route = useRoute()
 const router = useRouter()
+const colorMode = useColorMode()
+const isDark = computed(() => colorMode.value !== 'light')
+const toggleColorMode = () => {
+  colorMode.preference = isDark.value ? 'light' : 'dark'
+}
 const mobileMoreOpen = ref(false)
 const mobileMoreWrap = ref<HTMLElement | null>(null)
+const desktopMoreWrap = ref<HTMLElement | null>(null)
 const userInfo = computed(() => session.value?.user ?? null)
 const userDisplayName = computed(() => (
   isLoggedIn.value ? userInfo.value?.userName || '用户' : '未登录'
@@ -59,9 +65,14 @@ const requestLogout = () => {
   mobileMoreOpen.value = false
   emit('logout')
 }
+const toggleColorModeFromMenu = () => {
+  toggleColorMode()
+  mobileMoreOpen.value = false
+}
 const handleMobileMoreOutside = (event: PointerEvent) => {
   if (!mobileMoreOpen.value) return
-  if (mobileMoreWrap.value?.contains(event.target as Node)) return
+  const target = event.target as Node
+  if (mobileMoreWrap.value?.contains(target) || desktopMoreWrap.value?.contains(target)) return
   mobileMoreOpen.value = false
 }
 const handleMobileMoreKeydown = (event: KeyboardEvent) => {
@@ -161,35 +172,78 @@ if (import.meta.client) {
           </div>
         </NuxtLink>
 
-        <div
-          v-if="isLoggedIn"
-          class="side-menu-user-actions"
-        >
+        <div class="side-menu-user-actions">
+          <div
+            ref="desktopMoreWrap"
+            class="mobile-more-wrap"
+          >
+            <button
+              type="button"
+              class="mobile-more"
+              :class="{ active: mobileMoreOpen }"
+              aria-label="更多"
+              title="更多"
+              :aria-expanded="mobileMoreOpen"
+              aria-haspopup="menu"
+              @click="mobileMoreOpen = !mobileMoreOpen"
+            >
+              <MoreHorizontal :size="18" />
+            </button>
+
+            <Transition name="mobile-more">
+              <div
+                v-if="mobileMoreOpen"
+                class="mobile-more-menu side-menu-more-menu"
+                role="menu"
+                aria-label="账户菜单"
+              >
+                <button
+                  type="button"
+                  class="mobile-more-item"
+                  role="menuitem"
+                  @click="toggleColorModeFromMenu"
+                >
+                  <Sun
+                    v-if="isDark"
+                    :size="17"
+                  />
+                  <Moon
+                    v-else
+                    :size="17"
+                  />
+                  {{ isDark ? '浅色模式' : '深色模式' }}
+                </button>
+                <NuxtLink
+                  v-if="isLoggedIn"
+                  to="/settings"
+                  class="mobile-more-item"
+                  role="menuitem"
+                  @click="mobileMoreOpen = false"
+                >
+                  <Settings :size="17" />
+                  设置
+                </NuxtLink>
+                <button
+                  v-if="isLoggedIn"
+                  type="button"
+                  class="mobile-more-item mobile-more-logout"
+                  role="menuitem"
+                  @click="requestLogout"
+                >
+                  <LogOut :size="17" />
+                  登出
+                </button>
+              </div>
+            </Transition>
+          </div>
           <NuxtLink
-            to="/settings"
-            class="side-menu-settings"
-            aria-label="设置"
-            title="设置"
+            v-if="!isLoggedIn"
+            to="/taffy"
+            class="side-menu-login"
           >
-            <Settings :size="17" />
+            登录
           </NuxtLink>
-          <button
-            type="button"
-            class="side-menu-logout"
-            aria-label="退出登录"
-            title="退出登录"
-            @click="requestLogout"
-          >
-            <LogOut :size="17" />
-          </button>
         </div>
-        <NuxtLink
-          v-else
-          to="/taffy"
-          class="side-menu-login"
-        >
-          登录
-        </NuxtLink>
       </div>
     </aside>
 
@@ -226,7 +280,6 @@ if (import.meta.client) {
           >{{ unreadBadge }}</span>
         </NuxtLink>
         <div
-          v-if="isLoggedIn"
           ref="mobileMoreWrap"
           class="mobile-more-wrap"
         >
@@ -250,7 +303,24 @@ if (import.meta.client) {
               role="menu"
               aria-label="账户菜单"
             >
+              <button
+                type="button"
+                class="mobile-more-item"
+                role="menuitem"
+                @click="toggleColorModeFromMenu"
+              >
+                <Sun
+                  v-if="isDark"
+                  :size="17"
+                />
+                <Moon
+                  v-else
+                  :size="17"
+                />
+                {{ isDark ? '浅色模式' : '深色模式' }}
+              </button>
               <NuxtLink
+                v-if="isLoggedIn"
                 to="/settings"
                 class="mobile-more-item"
                 role="menuitem"
@@ -260,6 +330,7 @@ if (import.meta.client) {
                 设置
               </NuxtLink>
               <button
+                v-if="isLoggedIn"
                 type="button"
                 class="mobile-more-item mobile-more-logout"
                 role="menuitem"
@@ -272,7 +343,7 @@ if (import.meta.client) {
           </Transition>
         </div>
         <NuxtLink
-          v-else
+          v-if="!isLoggedIn"
           to="/taffy"
           class="mobile-login"
         >
@@ -325,22 +396,34 @@ if (import.meta.client) {
   flex-direction: column;
   pointer-events: auto;
   overflow: hidden;
-  background: rgb(7 11 24 / 96%);
+  background: color-mix(in srgb, var(--nn-raised) 96%, transparent);
   border-right: 1px solid rgb(148 163 184 / 14%);
   box-shadow: 12px 0 30px rgb(0 0 0 / 14%);
 }
 
 .side-menu-brand {
   display: flex;
-  height: 64px;
+  position: relative;
+  height: 76px;
   flex: 0 0 auto;
   align-items: center;
-  padding: 0 1.25rem;
+  padding: 0 1.25rem 12px;
+}
+
+.side-menu-brand::after {
+  content: "";
+  position: absolute;
+  right: 1.25rem;
+  bottom: 8px;
+  left: 1.25rem;
+  height: 3px;
+  background: var(--nn-brand);
+  border-radius: 999px;
 }
 
 .side-menu-brand img {
   width: auto;
-  height: 50px;
+  height: 44px;
   transition: transform 0.3s ease;
 }
 
@@ -368,12 +451,12 @@ if (import.meta.client) {
   gap: 0.5rem;
   padding: 0 1rem;
   margin: 0.25rem 0.8rem 0.75rem;
-  color: #0f172a;
+  color: var(--nn-ink);
   font-size: 0.88rem;
   font-weight: 700;
   text-decoration: none;
-  background: #e2e8f0;
-  border: 1px solid rgb(203 213 225 / 72%);
+  background: var(--nn-brand);
+  border: 0;
   border-radius: 11px;
   box-shadow: 0 8px 22px rgb(0 0 0 / 16%);
   transition:
@@ -383,7 +466,7 @@ if (import.meta.client) {
 
 .side-menu-publish:hover,
 .side-menu-publish.active {
-  background: #f1f5f9;
+  filter: brightness(1.06);
   transform: translateY(-1px);
 }
 
@@ -413,9 +496,11 @@ if (import.meta.client) {
   height: 42px;
   flex: 0 0 auto;
   object-fit: cover;
-  background: rgb(255 255 255 / 8%);
-  border: 1px solid rgb(96 165 250 / 45%);
+  border: 1.5px solid transparent;
   border-radius: 50%;
+  background-image: linear-gradient(var(--nn-canvas), var(--nn-canvas)), var(--nn-brand);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
 }
 
 .side-menu-user-details {
@@ -432,33 +517,14 @@ if (import.meta.client) {
 }
 
 .side-menu-user-name {
-  color: #f8fafc;
+  color: var(--nn-text);
   font-size: 0.86rem;
   font-weight: 600;
 }
 
 .side-menu-user-account {
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   font-size: 0.72rem;
-}
-
-.side-menu-logout {
-  display: inline-flex;
-  width: 34px;
-  height: 34px;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  color: #fca5a5;
-  cursor: pointer;
-  background: rgb(239 68 68 / 8%);
-  border: 1px solid rgb(248 113 113 / 22%);
-  border-radius: 9px;
-  transition:
-    color 0.18s ease,
-    background-color 0.18s ease,
-    border-color 0.18s ease;
 }
 
 .side-menu-user-actions {
@@ -468,32 +534,9 @@ if (import.meta.client) {
   gap: 0.35rem;
 }
 
-.side-menu-settings {
-  display: inline-flex;
+.side-menu-user .mobile-more {
   width: 34px;
   height: 34px;
-  align-items: center;
-  justify-content: center;
-  color: #cbd5e1;
-  background: rgb(148 163 184 / 8%);
-  border: 1px solid rgb(148 163 184 / 18%);
-  border-radius: 9px;
-  transition:
-    color 0.18s ease,
-    background-color 0.18s ease,
-    border-color 0.18s ease;
-}
-
-.side-menu-settings:hover {
-  color: #eff6ff;
-  background: rgb(59 130 246 / 16%);
-  border-color: rgb(96 165 250 / 36%);
-}
-
-.side-menu-logout:hover {
-  color: #fecaca;
-  background: rgb(239 68 68 / 16%);
-  border-color: rgb(248 113 113 / 42%);
 }
 
 .side-menu-login {
@@ -503,12 +546,12 @@ if (import.meta.client) {
   align-items: center;
   justify-content: center;
   padding: 0 0.8rem;
-  color: #bfdbfe;
+  color: var(--nn-sky);
   font-size: 0.78rem;
   font-weight: 600;
   text-decoration: none;
-  background: rgb(59 130 246 / 12%);
-  border: 1px solid rgb(96 165 250 / 28%);
+  background: rgb(91 206 250 / 12%);
+  border: 1px solid rgb(91 206 250 / 28%);
   border-radius: 9px;
   transition:
     color 0.18s ease,
@@ -517,9 +560,110 @@ if (import.meta.client) {
 }
 
 .side-menu-login:hover {
-  color: #eff6ff;
-  background: rgb(59 130 246 / 22%);
-  border-color: rgb(96 165 250 / 48%);
+  color: var(--nn-text);
+  background: rgb(91 206 250 / 22%);
+  border-color: rgb(91 206 250 / 48%);
+}
+
+.mobile-more-wrap {
+  position: relative;
+}
+
+.mobile-more {
+  display: inline-flex;
+  width: 38px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--nn-text-soft);
+  cursor: pointer;
+  background: rgb(148 163 184 / 8%);
+  border: 1px solid rgb(148 163 184 / 18%);
+  border-radius: 10px;
+}
+
+.mobile-more:hover,
+.mobile-more.active {
+  color: var(--nn-text);
+  background: rgb(91 206 250 / 16%);
+  border-color: rgb(91 206 250 / 36%);
+}
+
+.mobile-more-menu {
+  display: grid;
+  position: absolute;
+  top: calc(100% + 0.55rem);
+  right: 0;
+  z-index: 70;
+  width: 168px;
+  gap: 0.2rem;
+  padding: 0.35rem;
+  background: var(--nn-well);
+  border: 1px solid rgb(148 163 184 / 18%);
+  border-radius: 11px;
+  box-shadow: 0 16px 40px rgb(0 0 0 / 42%);
+}
+
+.mobile-more-item {
+  display: flex;
+  width: 100%;
+  min-height: 40px;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0 0.7rem;
+  color: var(--nn-text-soft);
+  font: inherit;
+  font-size: 0.8rem;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+}
+
+.mobile-more-item:hover {
+  color: var(--nn-text);
+  background: rgb(91 206 250 / 14%);
+}
+
+.mobile-more-logout {
+  color: #fca5a5;
+}
+
+.mobile-more-logout:hover {
+  color: #fecaca;
+  background: rgb(239 68 68 / 12%);
+}
+
+.mobile-more-enter-active,
+.mobile-more-leave-active {
+  transition:
+    opacity 0.16s ease,
+    transform 0.16s ease;
+  transform-origin: top right;
+}
+
+.mobile-more-enter-from,
+.mobile-more-leave-to {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.97);
+}
+
+.side-menu-user .side-menu-more-menu {
+  top: auto;
+  bottom: calc(100% + 0.45rem);
+}
+
+.side-menu-user .mobile-more-enter-active,
+.side-menu-user .mobile-more-leave-active {
+  transform-origin: bottom right;
+}
+
+.side-menu-user .mobile-more-enter-from,
+.side-menu-user .mobile-more-leave-to {
+  transform: translateY(4px) scale(0.97);
 }
 
 .mobile-header,
@@ -544,7 +688,7 @@ if (import.meta.client) {
     justify-content: space-between;
     padding: env(safe-area-inset-top) 0.9rem 0;
     pointer-events: auto;
-    background: rgb(7 11 24 / 94%);
+    background: color-mix(in srgb, var(--nn-raised) 94%, transparent);
     border-bottom: 1px solid rgb(148 163 184 / 14%);
     box-shadow: 0 8px 24px rgb(0 0 0 / 16%);
     backdrop-filter: blur(16px);
@@ -564,9 +708,11 @@ if (import.meta.client) {
     height: 38px;
     flex: 0 0 auto;
     object-fit: cover;
-    background: rgb(255 255 255 / 8%);
-    border: 1px solid rgb(96 165 250 / 45%);
+    border: 1.5px solid transparent;
     border-radius: 50%;
+    background-image: linear-gradient(var(--nn-canvas), var(--nn-canvas)), var(--nn-brand);
+    background-origin: border-box;
+    background-clip: padding-box, border-box;
   }
 
   .mobile-user-copy {
@@ -584,13 +730,13 @@ if (import.meta.client) {
   }
 
   .mobile-user-copy strong {
-    color: #f8fafc;
+    color: var(--nn-text);
     font-size: 0.86rem;
     font-weight: 650;
   }
 
   .mobile-user-copy small {
-    color: #94a3b8;
+    color: var(--nn-text-muted);
     font-size: 0.7rem;
   }
 
@@ -598,6 +744,7 @@ if (import.meta.client) {
     display: flex;
     flex: 0 0 auto;
     align-items: center;
+    gap: 0.35rem;
   }
 
   .mobile-notification {
@@ -607,11 +754,10 @@ if (import.meta.client) {
     height: 38px;
     align-items: center;
     justify-content: center;
-    margin-right: 0.35rem;
-    color: #bfdbfe;
+    color: var(--nn-sky);
     text-decoration: none;
-    background: rgb(59 130 246 / 10%);
-    border: 1px solid rgb(96 165 250 / 22%);
+    background: rgb(91 206 250 / 10%);
+    border: 1px solid rgb(91 206 250 / 22%);
     border-radius: 10px;
   }
 
@@ -623,100 +769,14 @@ if (import.meta.client) {
     min-width: 18px;
     height: 18px;
     padding: 0 0.25rem;
-    color: #fff;
+    color: var(--nn-ink);
     font-size: 0.62rem;
     font-weight: 750;
     line-height: 1;
     place-items: center;
-    background: #2563eb;
-    border: 2px solid #070b18;
+    background: var(--nn-brand);
+    border: 2px solid var(--nn-canvas);
     border-radius: 999px;
-  }
-
-  .mobile-more-wrap {
-    position: relative;
-  }
-
-  .mobile-more {
-    display: inline-flex;
-    width: 38px;
-    height: 38px;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    color: #cbd5e1;
-    cursor: pointer;
-    background: rgb(148 163 184 / 8%);
-    border: 1px solid rgb(148 163 184 / 18%);
-    border-radius: 10px;
-  }
-
-  .mobile-more:hover,
-  .mobile-more.active {
-    color: #eff6ff;
-    background: rgb(59 130 246 / 16%);
-    border-color: rgb(96 165 250 / 36%);
-  }
-
-  .mobile-more-menu {
-    display: grid;
-    position: absolute;
-    top: calc(100% + 0.55rem);
-    right: 0;
-    z-index: 70;
-    width: 156px;
-    gap: 0.2rem;
-    padding: 0.35rem;
-    background: #0b1220;
-    border: 1px solid rgb(148 163 184 / 18%);
-    border-radius: 11px;
-    box-shadow: 0 16px 40px rgb(0 0 0 / 42%);
-  }
-
-  .mobile-more-item {
-    display: flex;
-    width: 100%;
-    min-height: 40px;
-    align-items: center;
-    gap: 0.55rem;
-    padding: 0 0.7rem;
-    color: #cbd5e1;
-    font: inherit;
-    font-size: 0.8rem;
-    text-align: left;
-    text-decoration: none;
-    cursor: pointer;
-    background: transparent;
-    border: 0;
-    border-radius: 8px;
-  }
-
-  .mobile-more-item:hover {
-    color: #eff6ff;
-    background: rgb(59 130 246 / 14%);
-  }
-
-  .mobile-more-logout {
-    color: #fca5a5;
-  }
-
-  .mobile-more-logout:hover {
-    color: #fecaca;
-    background: rgb(239 68 68 / 12%);
-  }
-
-  .mobile-more-enter-active,
-  .mobile-more-leave-active {
-    transition:
-      opacity 0.16s ease,
-      transform 0.16s ease;
-    transform-origin: top right;
-  }
-
-  .mobile-more-enter-from,
-  .mobile-more-leave-to {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.97);
   }
 
   .mobile-login {
@@ -725,12 +785,12 @@ if (import.meta.client) {
     align-items: center;
     justify-content: center;
     padding: 0 0.9rem;
-    color: #bfdbfe;
+    color: var(--nn-sky);
     font-size: 0.8rem;
     font-weight: 600;
     text-decoration: none;
-    background: rgb(59 130 246 / 12%);
-    border: 1px solid rgb(96 165 250 / 28%);
+    background: rgb(91 206 250 / 12%);
+    border: 1px solid rgb(91 206 250 / 28%);
     border-radius: 10px;
   }
 
@@ -746,7 +806,7 @@ if (import.meta.client) {
     grid-auto-flow: column;
     padding: 0.25rem 0.55rem env(safe-area-inset-bottom);
     pointer-events: auto;
-    background: rgb(7 11 24 / 96%);
+    background: color-mix(in srgb, var(--nn-raised) 96%, transparent);
     border-top: 1px solid rgb(148 163 184 / 14%);
     box-shadow: 0 -8px 24px rgb(0 0 0 / 18%);
     backdrop-filter: blur(16px);
@@ -761,7 +821,7 @@ if (import.meta.client) {
     justify-content: center;
     gap: 1px;
     padding: 0.25rem;
-    color: #94a3b8;
+    color: var(--nn-text-muted);
     font-size: 0.68rem;
     text-decoration: none;
     border-radius: 11px;
@@ -783,8 +843,8 @@ if (import.meta.client) {
   }
 
   .mobile-nav-item.active {
-    color: #93c5fd;
-    background: rgb(59 130 246 / 14%);
+    color: var(--nn-sky);
+    background: rgb(91 206 250 / 14%);
   }
 
   .mobile-nav-badge {
@@ -794,13 +854,13 @@ if (import.meta.client) {
     min-width: 16px;
     height: 16px;
     padding: 0 0.2rem;
-    color: #fff;
+    color: var(--nn-ink);
     font-size: 0.56rem;
     font-weight: 750;
     line-height: 16px;
     text-align: center;
-    background: #2563eb;
-    border: 1px solid #070b18;
+    background: var(--nn-brand);
+    border: 1px solid var(--nn-canvas);
     border-radius: 999px;
   }
 }

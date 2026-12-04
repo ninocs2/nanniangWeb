@@ -1,3 +1,4 @@
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
 import type { PropType } from 'vue'
 
@@ -23,13 +24,14 @@ onMounted(() => {
 })
 </script>
 
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
   <section
     aria-label="首页横幅"
     class="relative z-10 px-4 pt-24 sm:px-6"
     style="--banner-height: clamp(180px, 40dvh, 350px)"
   >
-    <div class="relative mx-auto w-full max-w-[1600px] overflow-hidden rounded-2xl bg-gray-100 shadow-lg dark:bg-gray-800">
+    <div class="relative mx-auto w-full max-w-[1600px] overflow-hidden rounded-2xl bg-(--nn-surface) shadow-lg">
       <UCarousel
         v-if="images.length"
         :key="JSON.stringify(images)"
@@ -58,7 +60,7 @@ onMounted(() => {
           >
           <div
             v-else
-            class="flex size-full flex-col items-center justify-center gap-2 text-gray-500 dark:text-gray-300"
+            class="flex size-full flex-col items-center justify-center gap-2 text-(--nn-text-muted)"
           >
             <p role="status">
               横幅图片加载失败
@@ -74,7 +76,7 @@ onMounted(() => {
       </UCarousel>
       <div
         v-else
-        class="flex h-[var(--banner-height)] items-center justify-center text-gray-500 dark:text-gray-300"
+        class="flex h-[var(--banner-height)] items-center justify-center text-(--nn-text-muted)"
       >
         <p role="status">
           暂无横幅图片

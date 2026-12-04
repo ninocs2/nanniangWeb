@@ -683,7 +683,7 @@ useSeoMeta({
   min-height: 100dvh;
   touch-action: pan-y pinch-zoom;
   padding: 2rem;
-  color: #e2e8f0;
+  color: var(--nn-text-soft);
 }
 
 .dynamic-detail {
@@ -701,17 +701,17 @@ useSeoMeta({
   align-items: center;
   gap: 0.4rem;
   padding: 0 0.7rem;
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   font-size: 0.8rem;
   text-decoration: none;
-  background: rgb(15 23 42 / 54%);
+  background: var(--nn-panel);
   border: 1px solid rgb(148 163 184 / 12%);
   border-radius: 9px;
 }
 
 .detail-back:hover {
-  color: #eff6ff;
-  background: rgb(37 99 235 / 12%);
+  color: var(--nn-text);
+  background: rgb(91 206 250 / 12%);
 }
 
 .detail-author {
@@ -737,7 +737,7 @@ useSeoMeta({
   height: 48px;
   flex: 0 0 auto;
   object-fit: cover;
-  background: rgb(255 255 255 / 6%);
+  background: var(--nn-fill);
   border-radius: 50%;
 }
 
@@ -748,22 +748,22 @@ useSeoMeta({
 }
 
 .detail-author-link strong {
-  color: #f8fafc;
+  color: var(--nn-text);
   font-size: 1rem;
 }
 
 .detail-author-link small {
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.74rem;
 }
 
 .detail-author-link:hover strong {
-  color: #93c5fd;
+  color: var(--nn-sky);
 }
 
 .detail-author time {
   flex: 0 0 auto;
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.72rem;
 }
 
@@ -780,26 +780,26 @@ useSeoMeta({
   align-items: center;
   gap: 0.35rem;
   padding: 0 0.75rem;
-  color: #eff6ff;
+  color: var(--nn-ink);
   font: inherit;
   font-size: 0.76rem;
   font-weight: 650;
   cursor: pointer;
-  background: #2563eb;
-  border: 1px solid rgb(96 165 250 / 34%);
+  background: var(--nn-brand);
+  border: 1px solid rgb(91 206 250 / 34%);
   border-radius: 999px;
 }
 
 .detail-follow span {
-  color: rgb(239 246 255 / 72%);
+  color: var(--nn-ink);
   font-size: 0.68rem;
   font-weight: 550;
 }
 
 .detail-follow.active {
-  color: #bfdbfe;
-  background: rgb(37 99 235 / 12%);
-  border-color: rgb(96 165 250 / 26%);
+  color: var(--nn-sky);
+  background: rgb(91 206 250 / 12%);
+  border-color: rgb(91 206 250 / 26%);
 }
 
 .detail-follow:disabled,
@@ -811,7 +811,7 @@ useSeoMeta({
 .detail-content {
   min-height: 180px;
   padding: 1.7rem 0.2rem;
-  color: #e2e8f0;
+  color: var(--nn-text-soft);
   font-size: 1rem;
   line-height: 1.9;
   white-space: pre-wrap;
@@ -834,7 +834,7 @@ useSeoMeta({
   width: 100%;
   aspect-ratio: 1;
   object-fit: cover;
-  background: #0b1220;
+  background: var(--nn-well);
   border-radius: 10px;
 }
 
@@ -850,15 +850,15 @@ useSeoMeta({
   align-items: flex-start;
   gap: 0.55rem;
   padding: 0.85rem 1rem;
-  color: #bae6fd;
+  color: var(--nn-sky);
   text-decoration: none;
-  background: rgb(37 99 235 / 10%);
-  border: 1px solid rgb(96 165 250 / 18%);
+  background: rgb(91 206 250 / 10%);
+  border: 1px solid rgb(91 206 250 / 18%);
   border-radius: 12px;
 }
 
 .detail-location:hover {
-  background: rgb(37 99 235 / 16%);
+  background: rgb(91 206 250 / 16%);
 }
 
 .detail-location span {
@@ -867,12 +867,12 @@ useSeoMeta({
 }
 
 .detail-location small {
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.68rem;
 }
 
 .detail-location strong {
-  color: #dbeafe;
+  color: var(--nn-sky);
   font-size: 0.82rem;
   font-weight: 550;
   line-height: 1.55;
@@ -880,7 +880,7 @@ useSeoMeta({
 }
 
 .detail-location--static {
-  color: #94a3b8;
+  color: var(--nn-text-muted);
 }
 
 .detail-interactions {
@@ -889,7 +889,7 @@ useSeoMeta({
   gap: 0.45rem;
   padding: 0.55rem;
   margin-top: 0.9rem;
-  background: rgb(15 23 42 / 38%);
+  background: var(--nn-panel);
   border: 1px solid rgb(148 163 184 / 12%);
   border-radius: 12px;
 }
@@ -902,7 +902,7 @@ useSeoMeta({
   justify-content: center;
   gap: 0.35rem;
   padding: 0 0.75rem;
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   font: inherit;
   font-size: 0.76rem;
   cursor: pointer;
@@ -916,18 +916,18 @@ useSeoMeta({
 }
 
 .detail-interactions button:hover {
-  color: #e2e8f0;
+  color: var(--nn-text-soft);
   background: rgb(148 163 184 / 8%);
 }
 
 .detail-interactions button.active {
-  color: #bfdbfe;
-  background: rgb(37 99 235 / 12%);
-  border-color: rgb(96 165 250 / 22%);
+  color: var(--nn-sky);
+  background: rgb(91 206 250 / 12%);
+  border-color: rgb(91 206 250 / 22%);
 }
 
 .detail-interactions strong {
-  color: #cbd5e1;
+  color: var(--nn-text-soft);
   font-size: 0.7rem;
   font-weight: 650;
 }
@@ -940,14 +940,14 @@ useSeoMeta({
   padding: 1rem;
   overflow-y: auto;
   touch-action: pan-y pinch-zoom;
-  background: rgb(2 6 23 / 82%);
+  background: var(--nn-media);
   place-items: center;
 }
 
 .repost-dialog-panel {
   width: min(100%, 600px);
   padding: 1rem;
-  background: #0b1220;
+  background: var(--nn-well);
   border: 1px solid rgb(148 163 184 / 20%);
   border-radius: 18px;
   box-shadow: 0 28px 80px rgb(0 0 0 / 52%);
@@ -964,13 +964,13 @@ useSeoMeta({
 
 .repost-dialog-header h2 {
   margin: 0;
-  color: #f8fafc;
+  color: var(--nn-text);
   font-size: 1.05rem;
 }
 
 .repost-dialog-header p {
   margin: 0.3rem 0 0;
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.76rem;
 }
 
@@ -982,9 +982,9 @@ useSeoMeta({
   align-items: center;
   justify-content: center;
   padding: 0;
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   cursor: pointer;
-  background: rgb(255 255 255 / 5%);
+  background: var(--nn-fill);
   border: 0;
   border-radius: 8px;
 }
@@ -995,7 +995,7 @@ useSeoMeta({
   gap: 0.65rem;
   padding: 0.8rem;
   margin-top: 0.8rem;
-  background: rgb(2 6 23 / 38%);
+  background: var(--nn-field);
   border: 1px solid rgb(148 163 184 / 12%);
   border-radius: 12px;
 }
@@ -1018,12 +1018,12 @@ useSeoMeta({
 }
 
 .repost-quote-preview strong {
-  color: #f8fafc;
+  color: var(--nn-text);
   font-size: 0.82rem;
 }
 
 .repost-quote-preview small {
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.7rem;
 }
 
@@ -1031,7 +1031,7 @@ useSeoMeta({
   display: -webkit-box;
   margin: 0.35rem 0 0;
   overflow: hidden;
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   font-size: 0.8rem;
   line-height: 1.55;
   -webkit-box-orient: vertical;
@@ -1043,20 +1043,20 @@ useSeoMeta({
   min-height: 120px;
   padding: 0.8rem;
   margin-top: 0.8rem;
-  color: #f8fafc;
+  color: var(--nn-text);
   font: inherit;
   font-size: 0.9rem;
   line-height: 1.65;
   resize: vertical;
-  background: rgb(2 6 23 / 46%);
+  background: var(--nn-field);
   border: 1px solid rgb(148 163 184 / 16%);
   border-radius: 11px;
   outline: none;
 }
 
 .repost-dialog-panel textarea:focus {
-  border-color: #60a5fa;
-  box-shadow: 0 0 0 3px rgb(37 99 235 / 10%);
+  border-color: var(--nn-sky);
+  box-shadow: 0 0 0 3px rgb(91 206 250 / 24%);
 }
 
 .repost-dialog-footer {
@@ -1068,7 +1068,7 @@ useSeoMeta({
 
 .repost-dialog-footer > span {
   flex: 1 1 auto;
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.7rem;
   text-align: right;
 }
@@ -1080,12 +1080,12 @@ useSeoMeta({
   justify-content: center;
   gap: 0.35rem;
   padding: 0 0.8rem;
-  color: #e2e8f0;
+  color: var(--nn-text-soft);
   font: inherit;
   font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
-  background: rgb(255 255 255 / 7%);
+  background: var(--nn-fill);
   border: 0;
   border-radius: 9px;
 }
@@ -1096,8 +1096,8 @@ useSeoMeta({
 }
 
 .repost-dialog-footer .repost-submit {
-  color: #fff;
-  background: #2563eb;
+  color: var(--nn-ink);
+  background: var(--nn-brand);
 }
 
 .repost-dialog-footer button:disabled,
@@ -1137,19 +1137,19 @@ useSeoMeta({
   align-items: center;
   gap: 0.4rem;
   margin: 0;
-  color: #f8fafc;
+  color: var(--nn-text);
   font-size: 1rem;
 }
 
 .comments-header h2 span {
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.74rem;
 }
 
 .comment-composer {
   margin-top: 0.9rem;
   padding: 0.75rem;
-  background: rgb(15 23 42 / 46%);
+  background: var(--nn-panel);
   border: 1px solid rgb(148 163 184 / 14%);
   border-radius: 12px;
 }
@@ -1160,7 +1160,7 @@ useSeoMeta({
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.2rem 0.25rem 0.5rem;
-  color: #93c5fd;
+  color: var(--nn-sky);
   font-size: 0.72rem;
 }
 
@@ -1171,7 +1171,7 @@ useSeoMeta({
   align-items: center;
   justify-content: center;
   padding: 0;
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   cursor: pointer;
   background: transparent;
   border: 0;
@@ -1182,19 +1182,19 @@ useSeoMeta({
   width: 100%;
   min-height: 78px;
   padding: 0.65rem 0.75rem;
-  color: #f8fafc;
+  color: var(--nn-text);
   font: inherit;
   font-size: 0.84rem;
   line-height: 1.6;
   resize: vertical;
-  background: rgb(2 6 23 / 48%);
+  background: var(--nn-field);
   border: 1px solid rgb(148 163 184 / 15%);
   border-radius: 9px;
   outline: none;
 }
 
 .comment-composer textarea:focus {
-  border-color: #60a5fa;
+  border-color: var(--nn-sky);
 }
 
 .comment-composer-actions {
@@ -1203,7 +1203,7 @@ useSeoMeta({
   justify-content: space-between;
   gap: 0.7rem;
   margin-top: 0.55rem;
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.68rem;
 }
 
@@ -1213,12 +1213,12 @@ useSeoMeta({
   align-items: center;
   gap: 0.3rem;
   padding: 0 0.7rem;
-  color: #fff;
+  color: var(--nn-ink);
   font: inherit;
   font-size: 0.74rem;
   font-weight: 650;
   cursor: pointer;
-  background: #2563eb;
+  background: var(--nn-brand);
   border: 0;
   border-radius: 8px;
 }
@@ -1231,14 +1231,14 @@ useSeoMeta({
 .comment-login-tip {
   margin: 0.9rem 0 0;
   padding: 0.75rem;
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.78rem;
-  background: rgb(15 23 42 / 40%);
+  background: var(--nn-panel);
   border-radius: 10px;
 }
 
 .comment-login-tip a {
-  color: #93c5fd;
+  color: var(--nn-sky);
   text-decoration: none;
 }
 
@@ -1252,7 +1252,7 @@ useSeoMeta({
 
 .comments-empty {
   margin: 0.9rem 0 0;
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.78rem;
   text-align: center;
 }
@@ -1286,7 +1286,7 @@ useSeoMeta({
   gap: 1rem;
   padding-top: 1.2rem;
   margin-top: 1.2rem;
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.72rem;
   border-top: 1px solid rgb(148 163 184 / 14%);
 }
@@ -1295,12 +1295,12 @@ useSeoMeta({
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  color: #bfdbfe;
+  color: var(--nn-sky);
   text-decoration: none;
 }
 
 .detail-footer a:hover {
-  color: #eff6ff;
+  color: var(--nn-text);
 }
 
 @media (max-width: 720px) {

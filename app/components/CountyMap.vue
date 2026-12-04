@@ -1,3 +1,4 @@
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
 import type { EChartsType } from 'echarts/core'
 import { fetchRegionStatistics, type RegionCount } from '~/api/users'
@@ -29,12 +30,12 @@ const statsLoading = ref(false)
 const statsReady = ref(false)
 const statsError = ref('')
 const legend = [
-  { text: '暂无数据', color: '#e2e8f0' },
-  { text: '<10人', color: '#dbeafe' },
-  { text: '10–99人', color: '#93c5fd' },
-  { text: '100–999人', color: '#60a5fa' },
-  { text: '1,000–9,999人', color: '#3b82f6' },
-  { text: '≥10,000人', color: '#1d4ed8' }
+  { text: '暂无数据', color: '#17243d' },
+  { text: '<10人', color: '#1f8fbf' },
+  { text: '10–99人', color: '#5bcefa' },
+  { text: '100–999人', color: '#f7fbff' },
+  { text: '1,000–9,999人', color: '#f5a9b8' },
+  { text: '≥10,000人', color: '#c9788a' }
 ]
 const currentLevel = ref<Level>('province')
 const targetLevel = ref<Level>('province')
@@ -66,14 +67,14 @@ function regionOptions(level: Level) {
     const count = counts.value.get(code.replace(/^156/, ''))
     const amount = count?.amount
     const color = count?.belowThreshold
-      ? '#dbeafe'
+      ? '#1f8fbf'
       : amount == null
-        ? '#e2e8f0'
+        ? '#17243d'
         : amount < 100
-          ? '#93c5fd'
+          ? '#5bcefa'
           : amount < 1000
-            ? '#60a5fa'
-            : amount < 10000 ? '#3b82f6' : '#1d4ed8'
+            ? '#f7fbff'
+            : amount < 10000 ? '#f5a9b8' : '#c9788a'
     const text = `${name}\n${countText(code)}`
     return {
       name: code,
@@ -229,22 +230,22 @@ async function loadMap(level: Level = targetLevel.value) {
           show: level !== 'county',
           formatter: regionName,
           fontSize: level === 'province' ? 12 : 10,
-          color: '#334155',
-          textBorderColor: '#ffffff',
+          color: '#f7fbff',
+          textBorderColor: '#070b18',
           textBorderWidth: 2
         },
-        itemStyle: { areaColor: '#dbeafe', borderColor: '#64748b', borderWidth: 0.4 },
+        itemStyle: { areaColor: '#17243d', borderColor: '#8ea0b8', borderWidth: 0.4 },
         emphasis: {
           label: {
             show: true,
             formatter: regionName,
             fontSize: 14,
             fontWeight: 'bold',
-            color: '#0f172a',
-            textBorderColor: '#ffffff',
+            color: '#062033',
+            textBorderColor: '#f7fbff',
             textBorderWidth: 3
           },
-          itemStyle: { areaColor: '#f472b6' }
+          itemStyle: { areaColor: '#f5a9b8' }
         }
       },
       series: [{
@@ -253,7 +254,7 @@ async function loadMap(level: Level = targetLevel.value) {
         polyline: true,
         silent: true,
         data: cache.get(level)?.lines ?? [],
-        lineStyle: { color: '#64748b', width: 1, opacity: 1 }
+        lineStyle: { color: '#8ea0b8', width: 1, opacity: 1 }
       }]
     }, { lazyUpdate: true })
     currentLevel.value = level
@@ -290,12 +291,13 @@ onBeforeUnmount(() => {
 })
 </script>
 
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
   <section
     aria-labelledby="county-map-title"
     class="px-4 py-12 sm:px-6"
   >
-    <div class="mx-auto max-w-[1600px] overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
+    <div class="mx-auto max-w-[1600px] overflow-hidden rounded-2xl border border-(--nn-line) bg-(--nn-surface)">
       <div class="flex flex-wrap items-center justify-between gap-4 p-5">
         <div>
           <h2
@@ -304,7 +306,7 @@ onBeforeUnmount(() => {
           >
             用户人数分布 · {{ levels[currentLevel].label }}
           </h2>
-          <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          <p class="mt-1 text-sm text-(--nn-text-muted)">
             放大依次显示省、市、县；各级人数直接读取地区统计，不重复累加，不足 10 人隐藏具体数值。
           </p>
         </div>
@@ -316,7 +318,7 @@ onBeforeUnmount(() => {
           @click="resetView"
         />
       </div>
-      <div class="flex flex-wrap gap-x-4 gap-y-2 px-5 pb-3 text-xs text-gray-600 dark:text-gray-300">
+      <div class="flex flex-wrap gap-x-4 gap-y-2 px-5 pb-3 text-xs text-(--nn-text-soft)">
         <span
           v-for="item in legend"
           :key="item.text"
@@ -336,7 +338,7 @@ onBeforeUnmount(() => {
       >
         <p
           role="status"
-          class="text-sm text-gray-500 dark:text-gray-400"
+          class="text-sm text-(--nn-text-muted)"
         >
           {{ statsError || (statsLoading ? '正在加载地区人数…' : '暂未提供地区人数数据') }}
         </p>
@@ -360,7 +362,7 @@ onBeforeUnmount(() => {
         >
           <p
             role="status"
-            class="text-sm text-gray-500 dark:text-gray-400"
+            class="text-sm text-(--nn-text-muted)"
           >
             {{ error || (loading ? `正在加载${levels[targetLevel].label}地图…` : '地图即将加载') }}
           </p>
@@ -378,7 +380,7 @@ onBeforeUnmount(() => {
       >
         <p
           role="status"
-          class="text-sm text-gray-500 dark:text-gray-400"
+          class="text-sm text-(--nn-text-muted)"
         >
           {{ error || `正在加载${levels[targetLevel].label}地图，暂时保留当前地图…` }}
         </p>
@@ -389,7 +391,7 @@ onBeforeUnmount(() => {
           @click="loadMap()"
         />
       </div>
-      <p class="min-h-12 px-5 py-3 text-sm text-gray-600 dark:text-gray-300">
+      <p class="min-h-12 px-5 py-3 text-sm text-(--nn-text-soft)">
         {{ selected || '悬停或点击地区可查看名称、人数与行政区编码' }}
       </p>
     </div>

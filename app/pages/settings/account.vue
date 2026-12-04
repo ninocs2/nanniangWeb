@@ -510,8 +510,8 @@ watch(isLoggedIn, (loggedIn) => {
 .account-page {
   min-height: 100vh;
   padding: 2rem;
-  color: #e2e8f0;
-  background: #070b18;
+  color: var(--nn-text-soft);
+  background: var(--nn-canvas);
 }
 
 .account-card {
@@ -546,9 +546,9 @@ watch(isLoggedIn, (loggedIn) => {
   width: 50px;
   height: 50px;
   place-items: center;
-  color: #93c5fd;
-  background: #172554;
-  border: 1px solid rgb(96 165 250 / 20%);
+  color: var(--nn-sky);
+  background: rgb(91 206 250 / 12%);
+  border: 1px solid rgb(91 206 250 / 20%);
   border-radius: 14px;
 }
 
@@ -559,7 +559,7 @@ watch(isLoggedIn, (loggedIn) => {
 
 .account-header p {
   margin: 0.3rem 0 0;
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   font-size: 0.9rem;
 }
 
@@ -567,7 +567,7 @@ watch(isLoggedIn, (loggedIn) => {
 .settings-section {
   margin-top: 1.2rem;
   padding: 1.4rem;
-  background: #0b1220;
+  background: var(--nn-well);
   border: 1px solid rgb(148 163 184 / 14%);
   border-radius: 16px;
 }
@@ -583,7 +583,7 @@ watch(isLoggedIn, (loggedIn) => {
 
 .section-heading p {
   margin: 0.3rem 0 0;
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.78rem;
 }
 
@@ -614,7 +614,7 @@ watch(isLoggedIn, (loggedIn) => {
   justify-content: space-between;
   gap: 1rem;
   padding: 0.85rem 0.9rem;
-  background: #111c31;
+  background: var(--nn-surface);
   border: 1px solid rgb(148 163 184 / 10%);
   border-radius: 10px;
 }
@@ -623,14 +623,14 @@ watch(isLoggedIn, (loggedIn) => {
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  color: #94a3b8;
+  color: var(--nn-text-muted);
   font-size: 0.8rem;
 }
 
 .account-details dd {
   margin: 0;
   overflow: hidden;
-  color: #f8fafc;
+  color: var(--nn-text);
   font-size: 0.86rem;
   text-align: right;
   text-overflow: ellipsis;
@@ -664,7 +664,7 @@ watch(isLoggedIn, (loggedIn) => {
 
 .binding-provider-icon {
   flex: 0 0 auto;
-  color: #e2e8f0;
+  color: var(--nn-text-soft);
 }
 
 .binding-main strong {
@@ -673,7 +673,7 @@ watch(isLoggedIn, (loggedIn) => {
 
 .binding-main span {
   overflow: hidden;
-  color: #64748b;
+  color: var(--nn-text-muted);
   font-size: 0.76rem;
   text-overflow: ellipsis;
 }
@@ -694,7 +694,7 @@ watch(isLoggedIn, (loggedIn) => {
 }
 
 .form-field > span {
-  color: #cbd5e1;
+  color: var(--nn-text-soft);
   font-size: 0.8rem;
   font-weight: 600;
 }
@@ -703,18 +703,18 @@ watch(isLoggedIn, (loggedIn) => {
   width: 100%;
   height: 42px;
   padding: 0 0.8rem;
-  color: #f8fafc;
+  color: var(--nn-text);
   font: inherit;
   font-size: 0.88rem;
-  background: #111c31;
+  background: var(--nn-surface);
   border: 1px solid rgb(148 163 184 / 18%);
   border-radius: 9px;
   outline: none;
 }
 
 .text-input:focus {
-  border-color: #60a5fa;
-  box-shadow: 0 0 0 3px rgb(59 130 246 / 14%);
+  border-color: var(--nn-sky);
+  box-shadow: 0 0 0 3px rgb(91 206 250 / 24%);
 }
 
 .code-row {
@@ -740,15 +740,15 @@ watch(isLoggedIn, (loggedIn) => {
 .primary-btn {
   width: fit-content;
   min-width: 120px;
-  color: #fff;
-  background: #2563eb;
-  border: 1px solid #3b82f6;
+  color: var(--nn-ink);
+  background: var(--nn-brand);
+  border: 1px solid transparent;
 }
 
 .secondary-btn {
-  color: #bfdbfe;
-  background: #172554;
-  border: 1px solid rgb(96 165 250 / 24%);
+  color: var(--nn-sky);
+  background: rgb(91 206 250 / 12%);
+  border: 1px solid rgb(91 206 250 / 24%);
 }
 
 .secondary-btn.danger {
