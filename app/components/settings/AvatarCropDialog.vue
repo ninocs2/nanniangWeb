@@ -1,0 +1,351 @@
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { CircleStencil, Cropper } from 'vue-advanced-cropper'
+import type { CropperResult } from 'vue-advanced-cropper'
+import { alertService } from '@/utils/alertService'
+import 'vue-advanced-cropper/dist/style.css'
+
+const MAX_AVATAR_BYTES = 2 * 1024 * 1024
+
+defineProps<{
+  src: string
+}>()
+
+const emit = defineEmits<{
+  confirm: [file: File]
+  cancel: []
+}>()
+
+type AvatarCropper = {
+  getResult: () => CropperResult
+}
+
+const cropperRef = ref<AvatarCropper | null>(null)
+const ready = ref(false)
+const exporting = ref(false)
+
+const stencilSize = ({ boundaries }: { boundaries: { width: number, height: number } }) => {
+  const size = Math.floor(Math.min(boundaries.width, boundaries.height))
+  return { width: size, height: size }
+}
+
+const defaultSize = ({ imageSize }: { imageSize: { width: number, height: number } }) => {
+  const size = Math.min(imageSize.width, imageSize.height)
+  return { width: size, height: size }
+}
+
+const onChange = () => {
+  ready.value = true
+}
+
+const requestClose = () => {
+  if (exporting.value) return
+  emit('cancel')
+}
+
+const onKeydown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape') requestClose()
+}
+
+onMounted(() => {
+  document.body.style.overflow = 'hidden'
+  window.addEventListener('keydown', onKeydown)
+})
+
+onBeforeUnmount(() => {
+  document.body.style.overflow = ''
+  window.removeEventListener('keydown', onKeydown)
+})
+
+const canvasToBlob = (canvas: HTMLCanvasElement, quality: number) => new Promise<Blob | null>((resolve) => {
+  canvas.toBlob(blob => resolve(blob), 'image/jpeg', quality)
+})
+
+const scaleCanvas = (source: HTMLCanvasElement, size: number) => {
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const context = canvas.getContext('2d')
+  if (!context) return null
+  context.fillStyle = '#ffffff'
+  context.fillRect(0, 0, size, size)
+  context.imageSmoothingEnabled = true
+  context.imageSmoothingQuality = 'high'
+  context.drawImage(source, 0, 0, size, size)
+  return canvas
+}
+
+const exportAvatarFile = async (source: HTMLCanvasElement) => {
+  let size = Math.min(source.width, source.height, 1024)
+  let quality = 0.92
+  let canvas = size === source.width && size === source.height
+    ? source
+    : scaleCanvas(source, size)
+  if (!canvas) throw new Error('无法导出图片')
+  let blob = await canvasToBlob(canvas, quality)
+  while (blob && blob.size > MAX_AVATAR_BYTES && (quality > 0.5 || size > 256)) {
+    if (quality > 0.5) {
+      quality = Math.round((quality - 0.08) * 100) / 100
+    } else {
+      size = Math.max(256, Math.round(size * 0.8))
+      quality = 0.86
+      const scaled = scaleCanvas(source, size)
+      if (!scaled) break
+      canvas = scaled
+    }
+    blob = await canvasToBlob(canvas, quality)
+  }
+  if (!blob || blob.size > MAX_AVATAR_BYTES) {
+    throw new Error('图片压缩后仍超过 2MB')
+  }
+  return new File([blob], 'avatar.jpg', { type: 'image/jpeg' })
+}
+
+const confirmCrop = async () => {
+  if (exporting.value) return
+  const canvas = cropperRef.value?.getResult().canvas
+  if (!canvas) {
+    alertService.warning('图片还没准备好，请稍后再试')
+    return
+  }
+  exporting.value = true
+  try {
+    emit('confirm', await exportAvatarFile(canvas))
+  } catch {
+    exporting.value = false
+    alertService.warning('无法把图片压到 2MB 以内，请换一张再试')
+  }
+}
+</script>
+
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
+<template>
+  <Teleport to="body">
+    <div
+      class="avatar-crop-overlay"
+      @mousedown.self="requestClose"
+      @wheel.prevent
+    >
+      <section
+        class="avatar-crop-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="avatar-crop-title"
+        @click.stop
+      >
+        <header class="avatar-crop-header">
+          <p class="avatar-crop-eyebrow">
+            Avatar
+          </p>
+          <h2 id="avatar-crop-title">
+            裁剪头像
+          </h2>
+          <p>按住左键拖动，滚轮缩放。圆形区域就是头像，导出为 1:1，不超过 2MB。</p>
+        </header>
+
+        <div class="avatar-crop-stage">
+          <Cropper
+            ref="cropperRef"
+            class="avatar-cropper"
+            :src="src"
+            :stencil-component="CircleStencil"
+            :stencil-props="{
+              aspectRatio: 1,
+              movable: false,
+              resizable: false,
+              handlers: {},
+              lines: {}
+            }"
+            :stencil-size="stencilSize"
+            :default-size="defaultSize"
+            :resize-image="{
+              touch: true,
+              wheel: { ratio: 0.1 },
+              adjustStencil: false
+            }"
+            :move-image="{ mouse: true, touch: true }"
+            :canvas="{
+              maxWidth: 1024,
+              maxHeight: 1024,
+              fillColor: '#ffffff'
+            }"
+            image-restriction="stencil"
+            :transitions="false"
+            @change="onChange"
+            @wheel.prevent
+          />
+        </div>
+
+        <footer class="avatar-crop-actions">
+          <button
+            type="button"
+            class="avatar-crop-cancel"
+            :disabled="exporting"
+            @click="requestClose"
+          >
+            取消
+          </button>
+          <button
+            type="button"
+            class="avatar-crop-confirm"
+            :disabled="exporting || !ready"
+            @click="confirmCrop"
+          >
+            {{ exporting ? '处理中…' : '使用此头像' }}
+          </button>
+        </footer>
+      </section>
+    </div>
+  </Teleport>
+</template>
+
+<style scoped>
+.avatar-crop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2200;
+  display: grid;
+  padding: 1.25rem;
+  background: var(--nn-overlay);
+  backdrop-filter: blur(6px);
+  place-items: center;
+  animation: avatar-crop-overlay-in 0.18s ease;
+}
+
+.avatar-crop-panel {
+  width: min(100%, 640px);
+  padding: 1.25rem;
+  background: var(--nn-surface);
+  border: 1px solid var(--nn-line);
+  border-radius: var(--nn-radius-lg);
+  box-shadow: var(--nn-shadow);
+  animation: avatar-crop-panel-in 0.18s ease;
+}
+
+.avatar-crop-header h2 {
+  margin: 0.2rem 0 0.35rem;
+  color: var(--nn-text);
+  font-size: 1.35rem;
+  font-weight: 650;
+}
+
+.avatar-crop-header p {
+  margin: 0;
+  color: var(--nn-text-muted);
+  font-size: 0.84rem;
+  line-height: 1.6;
+}
+
+.avatar-crop-eyebrow {
+  margin: 0;
+  color: var(--nn-sky);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.avatar-crop-stage {
+  margin-top: 1rem;
+}
+
+.avatar-cropper {
+  width: min(100%, calc(100dvh - 240px));
+  aspect-ratio: 1;
+  margin-inline: auto;
+  overflow: hidden;
+  background: #000;
+  border-radius: var(--nn-radius-md);
+  cursor: grab;
+}
+
+.avatar-cropper:active {
+  cursor: grabbing;
+}
+
+.avatar-cropper :deep(.vue-advanced-cropper__background),
+.avatar-cropper :deep(.vue-advanced-cropper__foreground) {
+  background: #000;
+}
+
+.avatar-cropper :deep(.vue-advanced-cropper__foreground) {
+  opacity: 1;
+}
+
+.avatar-cropper :deep(.vue-circle-stencil),
+.avatar-cropper :deep(.vue-advanced-cropper__stencil-wrapper) {
+  pointer-events: none;
+}
+
+.avatar-cropper :deep(.vue-simple-handler),
+.avatar-cropper :deep(.vue-handler-wrapper),
+.avatar-cropper :deep(.vue-line-wrapper),
+.avatar-cropper :deep(.vue-bounding-box__handler) {
+  display: none;
+}
+
+.avatar-cropper :deep(.vue-circle-stencil__preview) {
+  border: 2px solid var(--nn-on-media);
+}
+
+.avatar-crop-actions {
+  display: flex;
+  gap: 0.6rem;
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
+
+.avatar-crop-cancel,
+.avatar-crop-confirm {
+  min-height: 36px;
+  padding: 0 0.95rem;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+  cursor: pointer;
+  border-radius: 10px;
+}
+
+.avatar-crop-cancel {
+  color: var(--nn-text-soft);
+  background: transparent;
+  border: 1px solid var(--nn-line);
+}
+
+.avatar-crop-confirm {
+  color: var(--nn-ink);
+  background: var(--nn-brand);
+  border: 1px solid transparent;
+}
+
+.avatar-crop-cancel:disabled,
+.avatar-crop-confirm:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+@keyframes avatar-crop-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes avatar-crop-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-crop-overlay,
+  .avatar-crop-panel {
+    animation: none;
+  }
+}
+</style>

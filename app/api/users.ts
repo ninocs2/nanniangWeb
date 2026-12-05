@@ -1,12 +1,6 @@
 import type { ApiResponse } from './types'
 import type { AuthUser, LoginCodeSendResult } from './auth'
 
-export interface RegionCount {
-  adcode: string
-  amount: number | null
-  belowThreshold: boolean
-}
-
 export type UserSpaceResponse = ApiResponse<AuthUser>
 
 export interface PublicUserProfile {
@@ -68,6 +62,9 @@ export interface PrivacySettingsRequest {
   showFavorites: boolean
   showFollowers: boolean
   showFollowing: boolean
+  showLocation: boolean
+  latitude: number | null
+  longitude: number | null
 }
 
 export interface UploadedProfileImage {
@@ -100,6 +97,31 @@ export interface EmailChangeRequest extends EmailChangeCodeRequest {
 export interface PasswordChangeRequest {
   currentPassword: string
   newPassword: string
+}
+
+export interface AccountDeletionCodeRequest {
+  password: string
+}
+
+export interface AccountDeletionRequest extends AccountDeletionCodeRequest {
+  code: string
+}
+
+export interface AccountDeletionResult {
+  scheduledAt: string
+}
+
+export interface UserMapHeatmapPoint {
+  gridLatitude: number
+  gridLongitude: number
+  userCount: number
+}
+
+export interface UserMapHeatmap {
+  totalUsers: number
+  points: UserMapHeatmapPoint[]
+  gridSizeDegrees: number
+  truncated: boolean
 }
 
 export function fetchCurrentUserSpace(
@@ -404,27 +426,84 @@ export function changeCurrentUserPassword(
   })
 }
 
-export async function fetchRegionStatistics(
+export function sendAccountDeletionCode(
+  request: typeof $fetch,
+  accessToken: string,
+  body: AccountDeletionCodeRequest
+): Promise<ApiResponse<LoginCodeSendResult>> {
+  return request<ApiResponse<LoginCodeSendResult>>('/api/users/me/deletion/code', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`
+    },
+    body,
+    retry: 0,
+    timeout: 15000
+  })
+}
+
+export function requestAccountDeletion(
+  request: typeof $fetch,
+  accessToken: string,
+  body: AccountDeletionRequest
+): Promise<ApiResponse<AccountDeletionResult>> {
+  return request<ApiResponse<AccountDeletionResult>>('/api/users/me/deletion', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`
+    },
+    body,
+    retry: 0,
+    timeout: 15000
+  })
+}
+
+export async function fetchUserMapHeatmap(
   request: typeof $fetch,
   signal?: AbortSignal
-): Promise<RegionCount[]> {
-  const response = await request<ApiResponse<RegionCount[]>>('/api/users/region-statistics', {
+): Promise<UserMapHeatmap> {
+  const response = await request<ApiResponse<UserMapHeatmap>>('/api/users/map-heatmap', {
     signal,
     timeout: 15000,
     retry: 0
   })
-  if (!['0', '200'].includes(String(response.code)) || !Array.isArray(response.data)) {
-    throw new Error('地区人数加载失败')
+  if (!['0', '200'].includes(String(response.code)) || !response.data) {
+    throw new Error('地图人数加载失败')
   }
-  const codes = new Set<string>()
-  for (const row of response.data) {
-    if (!row || !/^\d{6}$/.test(row.adcode) || codes.has(row.adcode)
-      || typeof row.belowThreshold !== 'boolean'
-      || (row.belowThreshold && row.amount !== null)
-      || (row.amount !== null && (!Number.isSafeInteger(row.amount) || row.amount < 10))) {
-      throw new Error('地区人数格式异常')
+  const { totalUsers, points, gridSizeDegrees, truncated } = response.data
+  if (!Number.isSafeInteger(totalUsers) || totalUsers < 0
+    || !Array.isArray(points)
+    || !Number.isFinite(gridSizeDegrees)
+    || gridSizeDegrees <= 0
+    || typeof truncated !== 'boolean') {
+    throw new Error('地图人数格式异常')
+  }
+  const normalizedPoints: UserMapHeatmapPoint[] = []
+  for (const point of points) {
+    if (!point
+      || !Number.isFinite(point.gridLatitude)
+      || !Number.isFinite(point.gridLongitude)
+      || !Number.isSafeInteger(point.userCount)
+      || point.userCount < 1) {
+      throw new Error('地图点位格式异常')
     }
-    codes.add(row.adcode)
+    let latitude = point.gridLatitude
+    let longitude = point.gridLongitude
+    if (Math.abs(latitude) > 90 && Math.abs(longitude) <= 90) {
+      [latitude, longitude] = [longitude, latitude]
+    }
+    if (latitude < -90 || latitude > 90
+      || longitude < -180 || longitude > 180) {
+      continue
+    }
+    normalizedPoints.push({
+      gridLatitude: latitude,
+      gridLongitude: longitude,
+      userCount: point.userCount
+    })
   }
-  return response.data
+  return {
+    ...response.data,
+    points: normalizedPoints
+  }
 }

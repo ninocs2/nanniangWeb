@@ -1,6 +1,15 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
-import { Heart, LockKeyhole, Save, Star, UserPlus, Users } from 'lucide-vue-next'
+import {
+  Heart,
+  LocateFixed,
+  MapPin,
+  Save,
+  Star,
+  Trash2,
+  UserPlus,
+  Users
+} from 'lucide-vue-next'
 import {
   updateCurrentUserPrivacy,
   type PrivacySettingsRequest
@@ -18,11 +27,21 @@ const { $api } = useNuxtApp()
 const { session, isLoggedIn, accessToken, setSession } = useAuthSession()
 const userInfo = computed(() => session.value?.user ?? null)
 const saving = ref(false)
+const locating = ref(false)
+const location = ref<{ latitude: number, longitude: number } | null>(null)
 const form = reactive<PrivacySettingsRequest>({
   showLikes: true,
   showFavorites: true,
   showFollowers: true,
-  showFollowing: true
+  showFollowing: true,
+  showLocation: false,
+  latitude: null,
+  longitude: null
+})
+
+const locationSummary = computed(() => {
+  if (!location.value) return '尚未设置地图位置'
+  return `纬度 ${location.value.latitude.toFixed(6)}，经度 ${location.value.longitude.toFixed(6)}`
 })
 
 const fillForm = () => {
@@ -31,6 +50,27 @@ const fillForm = () => {
   form.showFavorites = userInfo.value.showFavorites !== false
   form.showFollowers = userInfo.value.showFollowers !== false
   form.showFollowing = userInfo.value.showFollowing !== false
+  form.showLocation = userInfo.value.showLocation === true
+  let latitude = typeof userInfo.value.latitude === 'number'
+    && Number.isFinite(userInfo.value.latitude)
+    ? userInfo.value.latitude
+    : null
+  let longitude = typeof userInfo.value.longitude === 'number'
+    && Number.isFinite(userInfo.value.longitude)
+    ? userInfo.value.longitude
+    : null
+  if (latitude !== null && longitude !== null
+    && Math.abs(latitude) > 90 && Math.abs(longitude) <= 90) {
+    [latitude, longitude] = [longitude, latitude]
+  }
+  form.latitude = latitude
+  form.longitude = longitude
+  location.value = latitude !== null && longitude !== null
+    ? {
+        latitude,
+        longitude
+      }
+    : null
 }
 
 watch(userInfo, fillForm, { immediate: true })
@@ -49,13 +89,20 @@ watch(isLoggedIn, (loggedIn) => {
 
 const handleSave = async () => {
   if (saving.value || !session.value || !accessToken.value) return
+  if (form.showLocation && (form.latitude === null || form.longitude === null)) {
+    alertService.warning('请先获取当前位置')
+    return
+  }
   saving.value = true
   try {
     const response = await updateCurrentUserPrivacy($api, accessToken.value, {
       showLikes: form.showLikes,
       showFavorites: form.showFavorites,
       showFollowers: form.showFollowers,
-      showFollowing: form.showFollowing
+      showFollowing: form.showFollowing,
+      showLocation: form.showLocation,
+      latitude: form.latitude,
+      longitude: form.longitude
     })
     if (!isAuthSuccess(response) || !response.data) {
       throw new Error(response.message || response.msg || '隐私设置保存失败')
@@ -72,27 +119,75 @@ const handleSave = async () => {
     saving.value = false
   }
 }
+
+const toggleLocationPrivacy = () => {
+  form.showLocation = !form.showLocation
+}
+
+const clearLocation = () => {
+  location.value = null
+  form.latitude = null
+  form.longitude = null
+  form.showLocation = false
+}
+
+const locateCurrentPosition = () => {
+  if (locating.value) return
+  if (!import.meta.client || !navigator.geolocation) {
+    alertService.error('当前浏览器不支持获取位置')
+    return
+  }
+  if (!window.isSecureContext) {
+    alertService.error('获取位置需要 HTTPS 安全连接')
+    return
+  }
+
+  locating.value = true
+  navigator.geolocation.getCurrentPosition(
+    (position) => {
+      const latitude = position.coords.latitude
+      const longitude = position.coords.longitude
+      location.value = { latitude, longitude }
+      form.latitude = latitude
+      form.longitude = longitude
+      locating.value = false
+      alertService.success('当前位置已获取，保存后生效')
+    },
+    (error) => {
+      locating.value = false
+      const message = error.code === error.PERMISSION_DENIED
+        ? '定位权限被拒绝，请在浏览器设置中允许定位'
+        : error.code === error.TIMEOUT
+          ? '定位超时，请稍后重试'
+          : '无法获取当前位置，请稍后重试'
+      alertService.error(message)
+    },
+    {
+      enableHighAccuracy: true,
+      timeout: 15000,
+      maximumAge: 60000
+    }
+  )
+}
 </script>
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
-  <main class="privacy-page">
-    <div class="privacy-layout">
+  <main class="settings-shell">
+    <div class="settings-shell-layout">
       <SettingsNav />
-
-      <section class="privacy-card">
+      <section class="privacy-card settings-shell-content">
         <header class="privacy-header">
-          <div class="privacy-icon">
-            <LockKeyhole :size="25" />
-          </div>
-          <div>
-            <h1>隐私设置</h1>
-            <p>分别决定其他用户能否查看你的关系列表与公开内容</p>
-          </div>
+          <p>Privacy</p>
+          <h1>隐私设置</h1>
+          <span>分别决定其他用户能否查看你的关系列表、公开内容和地图位置</span>
         </header>
 
         <div class="privacy-options">
-          <section class="privacy-option">
+          <section
+            class="privacy-option"
+            style="--row-index: 0"
+          >
             <span class="option-icon likes">
               <Heart :size="20" />
             </span>
@@ -114,7 +209,10 @@ const handleSave = async () => {
             </button>
           </section>
 
-          <section class="privacy-option">
+          <section
+            class="privacy-option"
+            style="--row-index: 1"
+          >
             <span class="option-icon favorites">
               <Star :size="20" />
             </span>
@@ -136,7 +234,10 @@ const handleSave = async () => {
             </button>
           </section>
 
-          <section class="privacy-option">
+          <section
+            class="privacy-option"
+            style="--row-index: 2"
+          >
             <span class="option-icon following">
               <UserPlus :size="20" />
             </span>
@@ -158,7 +259,10 @@ const handleSave = async () => {
             </button>
           </section>
 
-          <section class="privacy-option">
+          <section
+            class="privacy-option"
+            style="--row-index: 3"
+          >
             <span class="option-icon followers">
               <Users :size="20" />
             </span>
@@ -179,10 +283,69 @@ const handleSave = async () => {
               <span />
             </button>
           </section>
+
+          <section
+            class="privacy-option"
+            style="--row-index: 4"
+          >
+            <span class="option-icon location">
+              <MapPin :size="20" />
+            </span>
+            <div class="option-copy">
+              <h2>在聚集地地图显示我的位置</h2>
+              <p>开启后，后续接入的聚集地地图可以根据你保存的经纬度显示位置；关闭后坐标保留但不会对外展示。</p>
+            </div>
+            <button
+              type="button"
+              class="privacy-switch"
+              :class="{ active: form.showLocation }"
+              role="switch"
+              :aria-checked="form.showLocation"
+              aria-label="在聚集地地图显示我的位置"
+              :disabled="saving"
+              @click="toggleLocationPrivacy"
+            >
+              <span />
+            </button>
+          </section>
         </div>
 
+        <section class="location-panel">
+          <div class="location-panel-heading">
+            <div>
+              <span class="location-panel-label">
+                <LocateFixed :size="16" />
+                地图位置
+              </span>
+              <strong>{{ locationSummary }}</strong>
+              <p>点击获取按钮直接读取浏览器当前位置，不展开地图。精确经纬度可能暴露实际活动范围，请仅在你愿意公开时开启地图显示。</p>
+            </div>
+            <div class="location-panel-actions">
+              <button
+                type="button"
+                class="location-edit-btn"
+                :disabled="saving || locating"
+                @click="locateCurrentPosition"
+              >
+                <LocateFixed :size="15" />
+                {{ locating ? '定位中…' : location ? '重新获取位置' : '获取当前位置' }}
+              </button>
+              <button
+                v-if="location"
+                type="button"
+                class="location-clear-btn"
+                :disabled="saving"
+                @click="clearLocation"
+              >
+                <Trash2 :size="15" />
+                清除
+              </button>
+            </div>
+          </div>
+        </section>
+
         <footer class="privacy-actions">
-          <p>四个开关互相独立，保存后立即生效。</p>
+          <p>五个开关互相独立，保存后立即生效。</p>
           <button
             type="button"
             class="save-btn"
@@ -199,61 +362,44 @@ const handleSave = async () => {
 </template>
 
 <style scoped>
-.privacy-page {
-  min-height: 100vh;
-  padding: 2rem;
-  color: var(--nn-text-soft);
-  background: var(--nn-canvas);
-}
-
-.privacy-layout {
-  display: grid;
-  width: min(100%, 1200px);
-  grid-template-columns: 240px minmax(0, 1fr);
-  align-items: start;
-  gap: 1.4rem;
-  margin: 0 auto;
-}
-
 .privacy-card {
   min-width: 0;
 }
 
 .privacy-header {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding-bottom: 1.4rem;
-  border-bottom: 1px solid rgb(148 163 184 / 14%);
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--nn-line);
 }
 
-.privacy-icon {
-  display: grid;
-  width: 50px;
-  height: 50px;
-  flex: 0 0 auto;
+.privacy-header p {
+  margin: 0 0 0.35rem;
   color: var(--nn-sky);
-  background: rgb(91 206 250 / 14%);
-  border: 1px solid rgb(91 206 250 / 22%);
-  border-radius: 14px;
-  place-items: center;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .privacy-header h1 {
   margin: 0;
-  font-size: 1.55rem;
+  color: var(--nn-text);
+  font-size: clamp(1.75rem, 3vw, 2rem);
+  font-weight: 650;
+  line-height: 1.2;
 }
 
-.privacy-header p {
-  margin: 0.3rem 0 0;
+.privacy-header span {
+  display: block;
+  margin-top: 0.35rem;
   color: var(--nn-text-muted);
-  font-size: 0.9rem;
+  font-size: 0.94rem;
+  line-height: 1.65;
 }
 
 .privacy-options {
   display: grid;
-  gap: 0.8rem;
-  margin-top: 1.4rem;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
 }
 
 .privacy-option {
@@ -261,10 +407,10 @@ const handleSave = async () => {
   grid-template-columns: 42px minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.9rem;
-  padding: 1.15rem;
-  background: var(--nn-well);
-  border: 1px solid rgb(148 163 184 / 14%);
-  border-radius: 15px;
+  padding: 1rem 1.15rem;
+  background: var(--nn-card);
+  border: 1px solid var(--nn-line);
+  border-radius: var(--nn-radius-md);
 }
 
 .option-icon {
@@ -272,63 +418,25 @@ const handleSave = async () => {
   width: 42px;
   height: 42px;
   color: var(--nn-pink);
-  background: rgb(245 169 184 / 10%);
-  border: 1px solid rgb(245 169 184 / 18%);
+  background: rgb(245 169 184 / 12%);
+  border: 1px solid var(--nn-line-pink);
   border-radius: 11px;
   place-items: center;
 }
 
-.option-icon.favorites {
-  color: #fde68a;
-  background: rgb(245 158 11 / 10%);
-  border-color: rgb(245 158 11 / 18%);
-}
-
-.option-icon.following {
+.option-icon.following,
+.option-icon.followers,
+.option-icon.location {
   color: var(--nn-sky);
-  background: rgb(91 206 250 / 10%);
-  border-color: rgb(91 206 250 / 18%);
-}
-
-.option-icon.followers {
-  color: #a7f3d0;
-  background: rgb(52 211 153 / 10%);
-  border-color: rgb(52 211 153 / 18%);
-}
-
-:global(html.light) .privacy-icon {
-  color: var(--nn-sky-deep);
-  background: rgb(31 143 191 / 13%);
-  border-color: rgb(31 143 191 / 28%);
-}
-
-:global(html.light) .option-icon {
-  color: var(--nn-pink-deep);
-  background: rgb(201 120 138 / 14%);
-  border-color: rgb(201 120 138 / 26%);
-}
-
-:global(html.light) .option-icon.favorites {
-  color: #b45309;
-  background: rgb(245 158 11 / 14%);
-  border-color: rgb(180 83 9 / 24%);
-}
-
-:global(html.light) .option-icon.following {
-  color: var(--nn-sky-deep);
-  background: rgb(31 143 191 / 14%);
-  border-color: rgb(31 143 191 / 26%);
-}
-
-:global(html.light) .option-icon.followers {
-  color: #047857;
-  background: rgb(5 150 105 / 13%);
-  border-color: rgb(4 120 87 / 24%);
+  background: rgb(91 206 250 / 12%);
+  border-color: var(--nn-line-sky);
 }
 
 .option-copy h2 {
   margin: 0;
-  font-size: 0.95rem;
+  color: var(--nn-text);
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 .option-copy p {
@@ -348,7 +456,12 @@ const handleSave = async () => {
   background: var(--nn-surface-hover);
   border: 0;
   border-radius: 999px;
-  transition: background-color 0.18s ease;
+  transition: background-color 0.16s ease;
+}
+
+.privacy-switch:focus-visible {
+  outline: 2px solid var(--nn-sky);
+  outline-offset: 2px;
 }
 
 .privacy-switch span {
@@ -358,7 +471,7 @@ const handleSave = async () => {
   background: var(--nn-white);
   border-radius: 50%;
   box-shadow: 0 1px 4px rgb(0 0 0 / 28%);
-  transition: transform 0.18s ease;
+  transition: transform 0.16s ease;
 }
 
 .privacy-switch.active {
@@ -374,6 +487,111 @@ const handleSave = async () => {
   opacity: 0.6;
 }
 
+.location-panel {
+  display: grid;
+  gap: 1rem;
+  padding: 1.15rem;
+  margin-top: 0.75rem;
+  background: var(--nn-card);
+  border: 1px solid var(--nn-line);
+  border-radius: var(--nn-radius-md);
+}
+
+.location-panel-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.location-panel-heading > div:first-child {
+  display: grid;
+  min-width: 0;
+  gap: 0.3rem;
+}
+
+.location-panel-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--nn-sky);
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.location-panel-heading strong {
+  overflow: hidden;
+  color: var(--nn-text);
+  font-size: 0.9rem;
+  text-overflow: ellipsis;
+}
+
+.location-panel-heading p {
+  margin: 0;
+  color: var(--nn-text-muted);
+  font-size: 0.76rem;
+  line-height: 1.55;
+}
+
+.location-panel-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.location-edit-btn,
+.location-clear-btn {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0 0.75rem;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 9px;
+}
+
+.location-edit-btn,
+.location-clear-btn {
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.location-edit-btn {
+  color: var(--nn-sky);
+  background: transparent;
+  border: 1px solid var(--nn-line-sky);
+}
+
+.location-edit-btn:hover:not(:disabled) {
+  background: rgb(91 206 250 / 12%);
+}
+
+.location-clear-btn {
+  color: #fecaca;
+  background: rgb(248 113 113 / 12%);
+  border: 1px solid rgb(248 113 113 / 42%);
+}
+
+.location-edit-btn:focus-visible,
+.location-clear-btn:focus-visible,
+.save-btn:focus-visible {
+  outline: 2px solid var(--nn-sky);
+  outline-offset: 2px;
+}
+
+.location-edit-btn:disabled,
+.location-clear-btn:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
 .privacy-actions {
   display: flex;
   align-items: center;
@@ -381,7 +599,7 @@ const handleSave = async () => {
   gap: 1rem;
   padding-top: 1.2rem;
   margin-top: 1.2rem;
-  border-top: 1px solid rgb(148 163 184 / 14%);
+  border-top: 1px solid var(--nn-line);
 }
 
 .privacy-actions p {
@@ -413,19 +631,20 @@ const handleSave = async () => {
   opacity: 0.55;
 }
 
-@media (max-width: 720px) {
-  .privacy-page {
-    padding: 1rem;
-  }
-
-  .privacy-layout {
-    grid-template-columns: 1fr;
-  }
-
+@media (max-width: 900px) {
   .privacy-option {
     grid-template-columns: 38px minmax(0, 1fr) auto;
     gap: 0.65rem;
     padding: 0.9rem;
+  }
+
+  .location-panel-heading {
+    flex-direction: column;
+  }
+
+  .location-panel-actions {
+    width: 100%;
+    justify-content: flex-start;
   }
 
   .option-icon {
@@ -440,6 +659,15 @@ const handleSave = async () => {
 
   .save-btn {
     width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .privacy-switch,
+  .privacy-switch span,
+  .location-edit-btn,
+  .location-clear-btn {
+    transition: none;
   }
 }
 </style>

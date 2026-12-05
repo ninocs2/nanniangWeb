@@ -135,6 +135,12 @@ const openNotificationContent = (item: NotificationItem) => {
   openNotificationDetail(item)
 }
 
+const notificationCardActionLabel = (item: NotificationItem) => (
+  item.targetDynamicId
+    ? `查看互动所在动态：${item.title}`
+    : `查看消息详情：${item.title}`
+)
+
 const closeNotificationDetail = () => {
   selectedNotification.value = null
 }
@@ -361,6 +367,13 @@ watch(activeFilter, () => {
             :class="{ unread: !item.read }"
             :style="{ '--row-index': Math.min(index, 8) }"
           >
+            <button
+              type="button"
+              class="notification-card-action"
+              :aria-label="notificationCardActionLabel(item)"
+              @click="openNotificationContent(item)"
+            />
+
             <span class="notification-type-icon">
               <NuxtLink
                 v-if="item.senderAccount"
@@ -405,14 +418,11 @@ watch(activeFilter, () => {
                 </time>
               </div>
 
-              <button
-                type="button"
+              <p
                 class="notification-content-preview"
-                :aria-label="`查看消息详情：${item.title}`"
-                @click="openNotificationContent(item)"
               >
                 {{ item.content }}
-              </button>
+              </p>
 
               <div
                 v-if="!item.read"
@@ -804,6 +814,27 @@ watch(activeFilter, () => {
     background-color 0.16s ease;
 }
 
+.notification-card-action {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  padding: 0;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: inherit;
+}
+
+.notification-card-action:focus-visible {
+  outline: none;
+}
+
+.notification-item:has(.notification-card-action:focus-visible) {
+  border-color: var(--nn-sky);
+  box-shadow: 0 0 0 3px rgb(91 206 250 / 20%);
+}
+
 .notification-item:hover {
   background: var(--nn-card-hover);
   border-color: var(--nn-line-sky);
@@ -821,8 +852,11 @@ watch(activeFilter, () => {
 
 .notification-type-icon {
   display: grid;
+  position: relative;
+  z-index: 2;
   width: 44px;
   height: 44px;
+  pointer-events: none;
   color: var(--nn-sky);
   background: rgb(91 206 250 / 12%);
   border-radius: 14px;
@@ -846,6 +880,7 @@ watch(activeFilter, () => {
   width: 100%;
   height: 100%;
   border-radius: 50%;
+  pointer-events: auto;
 }
 
 .notification-sender-link:hover .notification-sender-avatar {
@@ -857,7 +892,10 @@ watch(activeFilter, () => {
 }
 
 .notification-body {
+  position: relative;
+  z-index: 2;
   min-width: 0;
+  pointer-events: none;
 }
 
 .notification-item-heading {
@@ -919,7 +957,6 @@ watch(activeFilter, () => {
   font-size: 0.82rem;
   line-height: 1.55;
   text-align: left;
-  cursor: pointer;
   background: transparent;
   border: 0;
   -webkit-box-orient: vertical;
@@ -927,10 +964,6 @@ watch(activeFilter, () => {
   overflow: hidden;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
-}
-
-.notification-content-preview:hover {
-  color: var(--nn-text);
 }
 
 .notification-item-footer {
@@ -944,12 +977,15 @@ watch(activeFilter, () => {
 }
 
 .notification-item-footer button {
+  position: relative;
+  z-index: 3;
   padding: 0.18rem 0.48rem;
   margin-left: auto;
   color: var(--nn-sky);
   font-size: 0.72rem;
   background: rgb(91 206 250 / 14%);
   border-radius: 7px;
+  pointer-events: auto;
 }
 
 .notification-switch-enter-active,

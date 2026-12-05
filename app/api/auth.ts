@@ -30,6 +30,9 @@ export interface AuthUser {
   showFavorites: boolean
   showFollowers: boolean
   showFollowing: boolean
+  showLocation: boolean
+  latitude: number | null
+  longitude: number | null
   createdAt: string
   updatedAt: string
 }
@@ -89,6 +92,7 @@ export interface LoginResult {
   refreshExpiresIn: number
   refreshExpiresAt: string
   user: AuthUser
+  pendingDeletionCancelled?: boolean
 }
 
 export interface RefreshRequest {

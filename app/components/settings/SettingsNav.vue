@@ -13,6 +13,7 @@ import { KeyRound, LockKeyhole, UserRoundCog } from 'lucide-vue-next'
       to="/settings/public-profile"
       class="settings-nav-link"
       active-class="active"
+      style="--row-index: 0"
     >
       <UserRoundCog :size="18" />
       <span>公开资料</span>
@@ -21,6 +22,7 @@ import { KeyRound, LockKeyhole, UserRoundCog } from 'lucide-vue-next'
       to="/settings/account"
       class="settings-nav-link"
       active-class="active"
+      style="--row-index: 1"
     >
       <KeyRound :size="18" />
       <span>账户</span>
@@ -29,6 +31,7 @@ import { KeyRound, LockKeyhole, UserRoundCog } from 'lucide-vue-next'
       to="/settings/privacy"
       class="settings-nav-link"
       active-class="active"
+      style="--row-index: 2"
     >
       <LockKeyhole :size="18" />
       <span>隐私设置</span>
@@ -40,17 +43,17 @@ import { KeyRound, LockKeyhole, UserRoundCog } from 'lucide-vue-next'
 .settings-nav {
   display: grid;
   position: sticky;
-  top: 2rem;
+  top: 1.5rem;
   z-index: 2;
   width: 100%;
   max-width: 240px;
   align-self: start;
   align-content: start;
   gap: 0.3rem;
-  padding: 0.3rem;
-  background: var(--nn-well);
-  border: 1px solid rgb(148 163 184 / 14%);
-  border-radius: 11px;
+  padding: 0.35rem;
+  background: var(--nn-surface);
+  border: 1px solid var(--nn-line);
+  border-radius: var(--nn-radius-md);
 }
 
 .settings-nav-link {
@@ -65,15 +68,21 @@ import { KeyRound, LockKeyhole, UserRoundCog } from 'lucide-vue-next'
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
-  border-radius: 8px;
+  border-radius: 10px;
   transition:
-    color 0.18s ease,
-    background-color 0.18s ease;
+    color 0.16s ease,
+    background-color 0.16s ease,
+    box-shadow 0.16s ease;
 }
 
 .settings-nav-link:hover {
-  color: var(--nn-text-soft);
+  color: var(--nn-text);
   background: var(--nn-surface-hover);
+}
+
+.settings-nav-link:focus-visible {
+  outline: 2px solid var(--nn-sky);
+  outline-offset: 2px;
 }
 
 .settings-nav-link.active {
@@ -82,11 +91,30 @@ import { KeyRound, LockKeyhole, UserRoundCog } from 'lucide-vue-next'
   box-shadow: inset 0 0 0 1px var(--nn-line-sky);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 900px) {
   .settings-nav {
-    position: static;
+    position: sticky;
+    top: calc(64px + env(safe-area-inset-top));
+    display: flex;
     max-width: none;
-    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .settings-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .settings-nav-link {
+    flex: 1 1 0;
+    justify-content: center;
+    padding: 0 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-nav-link {
+    transition: none;
   }
 }
 </style>

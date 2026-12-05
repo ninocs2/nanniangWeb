@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
-import { Camera, Mail, Save, UserRound, UserRoundCog } from 'lucide-vue-next'
+import { Camera, Mail, Save, UserRound } from 'lucide-vue-next'
 import {
   updateCurrentUserProfile,
   uploadCurrentUserAvatar,
@@ -13,6 +13,7 @@ import {
 import { discardUploadedAssets } from '@/api/dynamics'
 import { isAuthSuccess } from '@/api/auth'
 import { alertService } from '@/utils/alertService'
+import AvatarCropDialog from '@/components/settings/AvatarCropDialog.vue'
 import SettingsNav from '@/components/settings/SettingsNav.vue'
 import { useSystemConfig } from '@/api/system'
 
@@ -32,6 +33,7 @@ const avatarAssetId = ref<number | null>(null)
 const bannerAssetId = ref<number | null>(null)
 const avatarInput = ref<HTMLInputElement | null>(null)
 const bannerInput = ref<HTMLInputElement | null>(null)
+const cropSrc = ref('')
 const bioTextarea = ref<HTMLTextAreaElement | null>(null)
 let uploadedAssetsCommitted = false
 
@@ -138,11 +140,32 @@ const handleUploadedAsset = async (
   }
 }
 
-const handleAvatarFile = async (event: Event) => {
+const revokeCropSrc = () => {
+  if (!cropSrc.value) return
+  URL.revokeObjectURL(cropSrc.value)
+  cropSrc.value = ''
+}
+
+const handleAvatarFile = (event: Event) => {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
-  if (file) await handleUploadedAsset(file, 'avatar')
+  if (!file) return
+  if (!/^image\/(png|jpeg|webp|gif)$/i.test(file.type)) {
+    alertService.warning('仅支持 PNG、JPEG、WebP、GIF 图片')
+    return
+  }
+  if (file.size > 20 * 1024 * 1024) {
+    alertService.warning('图片不能超过 20MB')
+    return
+  }
+  revokeCropSrc()
+  cropSrc.value = URL.createObjectURL(file)
+}
+
+const confirmAvatarCrop = async (file: File) => {
+  revokeCropSrc()
+  await handleUploadedAsset(file, 'avatar')
 }
 
 const handleBannerFile = async (event: Event) => {
@@ -202,6 +225,7 @@ if (import.meta.client) {
   onMounted(() => window.addEventListener('beforeunload', handleBeforeUnload))
   onBeforeUnmount(() => {
     window.removeEventListener('beforeunload', handleBeforeUnload)
+    revokeCropSrc()
     if (!uploadedAssetsCommitted) void discardPendingAssets()
   })
 }
@@ -259,19 +283,23 @@ const handleSubmit = async () => {
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
-  <main class="settings-page">
-    <div class="settings-with-nav">
+  <main class="settings-shell">
+    <div class="settings-shell-layout">
       <SettingsNav />
+      <section class="settings-card settings-shell-content">
+        <ClientOnly>
+          <AvatarCropDialog
+            v-if="cropSrc"
+            :src="cropSrc"
+            @confirm="confirmAvatarCrop"
+            @cancel="revokeCropSrc"
+          />
+        </ClientOnly>
 
-      <section class="settings-card">
         <header class="settings-header">
-          <div class="settings-icon">
-            <UserRoundCog :size="25" />
-          </div>
-          <div>
-            <h1>公开资料</h1>
-            <p>编辑你在网站上公开展示的个人资料</p>
-          </div>
+          <p>Profile</p>
+          <h1>公开资料</h1>
+          <span>编辑你在网站上公开展示的个人资料</span>
         </header>
 
         <div class="account-layout">
@@ -287,7 +315,7 @@ const handleSubmit = async () => {
             <img
               :src="avatarPreview"
               :alt="userInfo?.userName || '用户头像'"
-              class="profile-avatar"
+              class="profile-avatar nn-ring"
             >
             <h2>{{ userInfo?.userName || '未设置昵称' }}</h2>
             <p class="profile-account">
@@ -327,7 +355,7 @@ const handleSubmit = async () => {
             <section class="avatar-section">
               <div class="avatar-copy">
                 <h3><Camera :size="17" />头像</h3>
-                <p>从本地上传图片，保存资料后正式更新</p>
+                <p>左键拖动、滚轮缩放，圆形区域即头像。导出为 1:1，不超过 2MB，保存资料后正式更新</p>
                 <div class="profile-upload-row">
                   <input
                     ref="avatarInput"
@@ -470,15 +498,6 @@ const handleSubmit = async () => {
 </template>
 
 <style scoped>
-.settings-page {
-  min-height: 100vh;
-  min-height: 100dvh;
-  touch-action: pan-y pinch-zoom;
-  padding: 2rem;
-  color: var(--nn-text-soft);
-  background: var(--nn-canvas);
-}
-
 .settings-card {
   width: 100%;
   margin: 0;
@@ -489,71 +508,61 @@ const handleSubmit = async () => {
   box-shadow: none;
 }
 
-.settings-with-nav {
-  display: grid;
-  width: min(100%, 1200px);
-  grid-template-columns: 240px minmax(0, 1fr);
-  align-items: start;
-  gap: 1.4rem;
-  margin: 0 auto;
-}
-
 .settings-card {
   min-width: 0;
 }
 
 .settings-header {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding-bottom: 1.4rem;
-  border-bottom: 1px solid rgb(148 163 184 / 14%);
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--nn-line);
 }
 
-.settings-icon {
-  display: grid;
-  width: 50px;
-  height: 50px;
-  flex: 0 0 auto;
-  place-items: center;
+.settings-header p {
+  margin: 0 0 0.35rem;
   color: var(--nn-sky);
-  background: rgb(91 206 250 / 12%);
-  border: 1px solid rgb(91 206 250 / 20%);
-  border-radius: 14px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .settings-header h1 {
   margin: 0;
-  font-size: 1.55rem;
+  color: var(--nn-text);
+  font-size: clamp(1.75rem, 3vw, 2rem);
+  font-weight: 650;
+  line-height: 1.2;
 }
 
-.settings-header p {
-  margin: 0.3rem 0 0;
+.settings-header span {
+  display: block;
+  margin-top: 0.35rem;
   color: var(--nn-text-muted);
-  font-size: 0.9rem;
+  font-size: 0.94rem;
+  line-height: 1.65;
 }
 
 .account-layout {
   display: grid;
   grid-template-columns: minmax(240px, 0.8fr) minmax(0, 1.35fr);
-  gap: 1.2rem;
-  margin-top: 1.4rem;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
 }
 
 .profile-preview {
   align-self: start;
-  padding: 1.4rem;
+  padding: 1.25rem;
   overflow: hidden;
   text-align: center;
-  background: var(--nn-well);
-  border: 1px solid rgb(148 163 184 / 12%);
-  border-radius: 16px;
+  background: var(--nn-card);
+  border: 1px solid var(--nn-line);
+  border-radius: var(--nn-radius-md);
 }
 
 .profile-banner {
   display: grid;
   height: 112px;
-  margin: -1.4rem -1.4rem 1rem;
+  margin: -1.25rem -1.25rem 1rem;
   overflow: hidden;
   color: var(--nn-text-muted);
   font-size: 0.78rem;
@@ -574,12 +583,7 @@ const handleSubmit = async () => {
   height: 112px;
   margin: 0 auto;
   object-fit: cover;
-  border: 2px solid transparent;
   border-radius: 50%;
-  background-image: linear-gradient(var(--nn-canvas), var(--nn-canvas)), var(--nn-brand);
-  background-origin: border-box;
-  background-clip: padding-box, border-box;
-  box-shadow: 0 12px 30px rgb(0 0 0 / 30%);
 }
 
 .profile-preview h2 {
@@ -607,7 +611,7 @@ const handleSubmit = async () => {
   margin: 0;
   padding-top: 1rem;
   text-align: left;
-  border-top: 1px solid rgb(148 163 184 / 12%);
+  border-top: 1px solid var(--nn-line);
 }
 
 .profile-details div {
@@ -631,10 +635,10 @@ const handleSubmit = async () => {
 .settings-form {
   display: grid;
   gap: 1rem;
-  padding: 1.4rem;
-  background: var(--nn-fill);
-  border: 1px solid rgb(148 163 184 / 12%);
-  border-radius: 16px;
+  padding: 1.25rem;
+  background: var(--nn-card);
+  border: 1px solid var(--nn-line);
+  border-radius: var(--nn-radius-md);
 }
 
 .form-heading h2 {
@@ -650,9 +654,9 @@ const handleSubmit = async () => {
 
 .avatar-section {
   padding: 1rem;
-  background: var(--nn-fill);
-  border: 1px solid rgb(148 163 184 / 12%);
-  border-radius: 14px;
+  background: var(--nn-well);
+  border: 1px solid var(--nn-line);
+  border-radius: var(--nn-radius-sm);
 }
 
 .profile-upload-row {
@@ -674,15 +678,19 @@ const handleSubmit = async () => {
 }
 
 .profile-upload-btn {
-  color: var(--nn-ink);
-  background: var(--nn-brand);
-  border: 1px solid transparent;
+  color: var(--nn-sky);
+  background: transparent;
+  border: 1px solid var(--nn-line-sky);
+}
+
+.profile-upload-btn:hover:not(:disabled) {
+  background: rgb(91 206 250 / 12%);
 }
 
 .profile-upload-remove {
-  color: #fca5a5;
-  background: rgb(239 68 68 / 10%);
-  border: 1px solid rgb(248 113 113 / 18%);
+  color: #fecaca;
+  background: rgb(248 113 113 / 12%);
+  border: 1px solid rgb(248 113 113 / 42%);
 }
 
 .profile-upload-btn:disabled,
@@ -738,20 +746,17 @@ const handleSubmit = async () => {
   font: inherit;
   font-size: 0.9rem;
   background: var(--nn-field);
-  border: 1px solid rgb(148 163 184 / 18%);
-  border-radius: 10px;
+  border: 1px solid var(--nn-line);
+  border-radius: var(--nn-radius-sm);
   outline: none;
   transition:
-    border-color 0.18s ease,
-    box-shadow 0.18s ease;
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
 }
 
-input.text-input {
-  height: 44px;
-}
-
+input.text-input,
 select.text-input {
-  height: 44px;
+  height: 46px;
 }
 
 .text-input:focus {
@@ -784,7 +789,7 @@ select.text-input {
   justify-content: space-between;
   gap: 1rem;
   padding-top: 0.8rem;
-  border-top: 1px solid rgb(148 163 184 / 14%);
+  border-top: 1px solid var(--nn-line);
 }
 
 .form-actions p {
@@ -814,24 +819,30 @@ select.text-input {
   border-radius: 10px;
 }
 
+.save-btn,
+.profile-upload-btn,
+.profile-upload-remove {
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    opacity 0.16s ease;
+}
+
+.save-btn:focus-visible,
+.profile-upload-btn:focus-visible,
+.profile-upload-remove:focus-visible,
+.text-input:focus-visible {
+  outline: 2px solid var(--nn-sky);
+  outline-offset: 2px;
+}
+
 .save-btn:disabled {
   cursor: not-allowed;
   opacity: 0.55;
 }
 
-@media (max-width: 720px) {
-  .settings-page {
-    padding: 1rem;
-  }
-
-  .settings-card {
-    padding: 0;
-  }
-
-  .settings-with-nav {
-    grid-template-columns: 1fr;
-  }
-
+@media (max-width: 900px) {
   .account-layout {
     grid-template-columns: 1fr;
   }
@@ -848,6 +859,15 @@ select.text-input {
   .bio-input {
     overflow: hidden;
     resize: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .save-btn,
+  .profile-upload-btn,
+  .profile-upload-remove,
+  .text-input {
+    transition: none;
   }
 }
 </style>

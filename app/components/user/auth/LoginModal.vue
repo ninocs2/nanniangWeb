@@ -373,6 +373,10 @@ const isValidEmail = (value: string) => (
   /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/.test(value)
 )
 
+const loginSuccessMessage = (result: LoginResult) => (
+  result.pendingDeletionCancelled ? '登录成功，注销申请已撤销' : '登录成功'
+)
+
 const startCodeCountdown = (seconds: number) => {
   if (codeTimer !== undefined) window.clearInterval(codeTimer)
   codeCountdown.value = Math.max(0, seconds)
@@ -503,7 +507,7 @@ const handleCodeLogin = async () => {
 
     setSession(response.data)
     isLoading.value = false
-    alertService.success('登录成功')
+    alertService.success(loginSuccessMessage(response.data))
     emit('login-success', response.data)
   } catch {
     isLoading.value = false
@@ -590,7 +594,7 @@ const handleCaptchaVerify = async (attempt: number, validation: GeetestResult) =
     captchaVisible.value = false
     destroyGeetestGlobal()
     isLoading.value = false
-    alertService.success('登录成功')
+    alertService.success(loginSuccessMessage(response.data))
     emit('login-success', response.data)
   } catch {
     if (attempt !== captchaAttempt) return

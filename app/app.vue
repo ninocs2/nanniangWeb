@@ -15,7 +15,7 @@ const documentTitle = computed(() => (
   currentPageTitle.value ? `${currentPageTitle.value}-${title}` : title
 ))
 
-const pageKey = (currentRoute) => (
+const pageKey = currentRoute => (
   currentRoute.path.startsWith('/notifications/chat')
     ? '/notifications/chat'
     : currentRoute.path
@@ -44,11 +44,14 @@ useSeoMeta({
 <template>
   <SideMenu @logout="handleLogoutRequest" />
   <UApp>
-    <div class="app-content">
+    <div
+      class="app-content"
+      :class="{ 'app-content--fill': route.path.startsWith('/map') }"
+    >
       <UMain>
         <NuxtPage :page-key="pageKey" />
       </UMain>
-      <SiteFooter v-if="!route.path.startsWith('/notifications/chat')" />
+      <SiteFooter v-if="!route.path.startsWith('/notifications/chat') && !route.path.startsWith('/map')" />
     </div>
   </UApp>
 
@@ -80,5 +83,9 @@ useSeoMeta({
     padding-bottom: calc(56px + env(safe-area-inset-bottom));
     padding-left: 0;
   }
+}
+
+.app-content--fill :deep(main) {
+  min-height: 0;
 }
 </style>

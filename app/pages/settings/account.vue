@@ -6,14 +6,16 @@ import {
   KeyRound,
   Mail,
   ShieldCheck,
-  UserRoundCog
+  Trash2
 } from 'lucide-vue-next'
 import {
   beginOAuthBinding,
   changeCurrentUserEmail,
   changeCurrentUserPassword,
   fetchOAuthBindings,
+  requestAccountDeletion,
   sendEmailChangeCode,
+  sendAccountDeletionCode,
   unbindOAuthAccount,
   type OAuthBinding
 } from '@/api/users'
@@ -29,7 +31,7 @@ definePageMeta({
 const route = useRoute()
 const router = useRouter()
 const { $api } = useNuxtApp()
-const { session, isLoggedIn, accessToken, setSession } = useAuthSession()
+const { session, isLoggedIn, accessToken, setSession, clearSession } = useAuthSession()
 const userInfo = computed(() => session.value?.user ?? null)
 
 const bindings = ref<OAuthBinding[]>([])
@@ -42,7 +44,13 @@ const emailSaving = ref(false)
 const emailCodeLoading = ref(false)
 const emailCountdown = ref(0)
 const passwordSaving = ref(false)
+const showDeletionForm = ref(false)
+const deletionCodeLoading = ref(false)
+const deletionSaving = ref(false)
+const deletionCountdown = ref(0)
+const deletionAcknowledged = ref(false)
 let emailTimer: ReturnType<typeof setInterval> | undefined
+let deletionTimer: ReturnType<typeof setInterval> | undefined
 
 const emailForm = reactive({
   email: '',
@@ -56,9 +64,16 @@ const passwordForm = reactive({
   confirmPassword: ''
 })
 
+const deletionForm = reactive({
+  password: '',
+  code: ''
+})
+
 const accountStatus = computed(() => {
   if (userInfo.value?.status === 1) return '正常'
   if (userInfo.value?.status === 0) return '未激活'
+  if (userInfo.value?.status === 2) return '注销冷静期'
+  if (userInfo.value?.status === 3) return '已注销'
   return '已停用'
 })
 
@@ -153,6 +168,19 @@ const startEmailCountdown = (seconds: number) => {
     if (emailCountdown.value === 0 && emailTimer !== undefined) {
       window.clearInterval(emailTimer)
       emailTimer = undefined
+    }
+  }, 1000)
+}
+
+const startDeletionCountdown = (seconds: number) => {
+  if (deletionTimer !== undefined) window.clearInterval(deletionTimer)
+  deletionCountdown.value = Math.max(0, seconds)
+  if (deletionCountdown.value === 0) return
+  deletionTimer = window.setInterval(() => {
+    deletionCountdown.value = Math.max(0, deletionCountdown.value - 1)
+    if (deletionCountdown.value === 0 && deletionTimer !== undefined) {
+      window.clearInterval(deletionTimer)
+      deletionTimer = undefined
     }
   }, 1000)
 }
@@ -252,6 +280,70 @@ const submitPasswordChange = async () => {
   }
 }
 
+const handleSendDeletionCode = async () => {
+  if (deletionCodeLoading.value || deletionCountdown.value > 0 || deletionSaving.value) return
+  if (!deletionForm.password) {
+    alertService.warning('请输入当前密码')
+    return
+  }
+  deletionCodeLoading.value = true
+  try {
+    const response = await sendAccountDeletionCode($api, accessToken.value, {
+      password: deletionForm.password
+    })
+    if (!isAuthSuccess(response) || !response.data) {
+      throw new Error(response.message || response.msg || '验证码发送失败')
+    }
+    startDeletionCountdown(Number(response.data.resendAfter) || 60)
+    alertService.success(`验证码已发送至 ${userInfo.value?.email || '当前绑定邮箱'}`)
+  } catch {
+    // 全局 $api 已展示错误。
+  } finally {
+    deletionCodeLoading.value = false
+  }
+}
+
+const submitAccountDeletion = async () => {
+  if (!deletionForm.password) {
+    alertService.warning('请输入当前密码')
+    return
+  }
+  if (!/^\d{6}$/.test(deletionForm.code.trim())) {
+    alertService.warning('请输入 6 位数字验证码')
+    return
+  }
+  if (!deletionAcknowledged.value) {
+    alertService.warning('请确认已了解注销冷静期规则')
+    return
+  }
+
+  deletionSaving.value = true
+  try {
+    const response = await requestAccountDeletion($api, accessToken.value, {
+      password: deletionForm.password,
+      code: deletionForm.code.trim()
+    })
+    if (!isAuthSuccess(response) || !response.data?.scheduledAt) {
+      throw new Error(response.message || response.msg || '注销申请提交失败')
+    }
+    const scheduledAt = new Date(response.data.scheduledAt)
+    const scheduledText = Number.isNaN(scheduledAt.getTime())
+      ? ''
+      : `，预计于 ${scheduledAt.toLocaleString('zh-CN')} 注销`
+    deletionForm.password = ''
+    deletionForm.code = ''
+    deletionAcknowledged.value = false
+    showDeletionForm.value = false
+    deletionSaving.value = false
+    clearSession()
+    alertService.success(`注销申请已提交${scheduledText}。冷静期内使用正确凭据登录将撤销申请。`)
+  } catch {
+    // 全局 $api 已展示错误。
+  } finally {
+    deletionSaving.value = false
+  }
+}
+
 onMounted(() => {
   if (!isLoggedIn.value) {
     redirectToLogin()
@@ -263,6 +355,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   if (emailTimer !== undefined) window.clearInterval(emailTimer)
+  if (deletionTimer !== undefined) window.clearInterval(deletionTimer)
 })
 
 watch(isLoggedIn, (loggedIn) => {
@@ -272,248 +365,342 @@ watch(isLoggedIn, (loggedIn) => {
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
-  <main class="account-page">
-    <div class="settings-with-nav">
+  <main class="settings-shell">
+    <div class="settings-shell-layout">
       <SettingsNav />
-
-      <section class="account-card">
-        <header class="account-header">
-          <div class="account-icon">
-            <UserRoundCog :size="25" />
-          </div>
-          <div>
+      <div class="account-view settings-shell-content">
+        <section class="account-card">
+          <header class="account-header">
+            <p>Account</p>
             <h1>账户</h1>
-            <p>管理登录账户、第三方绑定和安全设置</p>
-          </div>
-        </header>
+            <span>管理登录账户、第三方绑定和安全设置</span>
+          </header>
 
-        <section class="account-details">
-          <div class="section-heading">
-            <h2>账户信息</h2>
-            <p>以下信息用于登录和账户识别</p>
-          </div>
+          <section
+            class="account-details"
+            style="--row-index: 0"
+          >
+            <div class="section-heading">
+              <h2>账户信息</h2>
+              <p>以下信息用于登录和账户识别</p>
+            </div>
 
-          <dl>
-            <div>
-              <dt><KeyRound :size="16" />登录账户</dt>
-              <dd>{{ userInfo?.account || '—' }}</dd>
-            </div>
-            <div>
-              <dt><Mail :size="16" />绑定邮箱</dt>
-              <dd>{{ userInfo?.email || '—' }}</dd>
-            </div>
-            <div>
-              <dt><ShieldCheck :size="16" />账户状态</dt>
-              <dd>
-                <span
-                  class="status-badge"
-                  :class="{ active: userInfo?.status === 1 }"
-                >
-                  {{ accountStatus }}
-                </span>
-              </dd>
-            </div>
-            <div>
-              <dt><CalendarDays :size="16" />注册时间</dt>
-              <dd>{{ createdAt }}</dd>
-            </div>
-          </dl>
-        </section>
+            <dl>
+              <div>
+                <dt><KeyRound :size="16" />登录账户</dt>
+                <dd>{{ userInfo?.account || '—' }}</dd>
+              </div>
+              <div>
+                <dt><Mail :size="16" />绑定邮箱</dt>
+                <dd>{{ userInfo?.email || '—' }}</dd>
+              </div>
+              <div>
+                <dt><ShieldCheck :size="16" />账户状态</dt>
+                <dd>
+                  <span
+                    class="status-badge"
+                    :class="{ active: userInfo?.status === 1 }"
+                  >
+                    {{ accountStatus }}
+                  </span>
+                </dd>
+              </div>
+              <div>
+                <dt><CalendarDays :size="16" />注册时间</dt>
+                <dd>{{ createdAt }}</dd>
+              </div>
+            </dl>
+          </section>
 
-        <section class="settings-section">
-          <div class="section-heading">
-            <h2>第三方账号</h2>
-            <p>绑定后可使用对应平台登录当前账户</p>
-          </div>
+          <section
+            class="settings-section"
+            style="--row-index: 1"
+          >
+            <div class="section-heading">
+              <h2>第三方账号</h2>
+              <p>绑定后可使用对应平台登录当前账户</p>
+            </div>
 
-          <div class="binding-list">
-            <div
-              v-for="binding in bindings"
-              :key="binding.provider"
-              class="binding-row"
-            >
-              <div class="binding-main">
-                <UIcon
-                  :name="binding.provider === 'github'
-                    ? 'i-simple-icons-github'
-                    : 'i-simple-icons-google'"
-                  :size="20"
-                  class="binding-provider-icon"
-                />
-                <div>
-                  <strong>{{ binding.label }}</strong>
-                  <span>{{ binding.connected ? binding.email || '已绑定' : '未绑定' }}</span>
+            <div class="binding-list">
+              <div
+                v-for="binding in bindings"
+                :key="binding.provider"
+                class="binding-row"
+              >
+                <div class="binding-main">
+                  <UIcon
+                    :name="binding.provider === 'github'
+                      ? 'i-simple-icons-github'
+                      : 'i-simple-icons-google'"
+                    :size="20"
+                    class="binding-provider-icon"
+                  />
+                  <div>
+                    <strong>{{ binding.label }}</strong>
+                    <span>{{ binding.connected ? binding.email || '已绑定' : '未绑定' }}</span>
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  class="secondary-btn"
+                  :class="{ danger: binding.connected }"
+                  :disabled="bindingLoading[binding.provider]"
+                  @click="handleBinding(binding)"
+                >
+                  {{ binding.connected ? '解除绑定' : '立即绑定' }}
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section
+            class="settings-section"
+            style="--row-index: 2"
+          >
+            <div class="section-heading action-heading">
+              <div>
+                <h2>更换邮箱</h2>
+                <p>新邮箱需要验证码确认，修改时需要输入当前密码</p>
               </div>
               <button
                 type="button"
                 class="secondary-btn"
-                :class="{ danger: binding.connected }"
-                :disabled="bindingLoading[binding.provider]"
-                @click="handleBinding(binding)"
+                @click="showEmailForm = !showEmailForm"
               >
-                {{ binding.connected ? '解除绑定' : '立即绑定' }}
+                {{ showEmailForm ? '取消' : '更换邮箱' }}
               </button>
             </div>
-          </div>
-        </section>
 
-        <section class="settings-section">
-          <div class="section-heading action-heading">
-            <div>
-              <h2>更换邮箱</h2>
-              <p>新邮箱需要验证码确认，修改时需要输入当前密码</p>
-            </div>
-            <button
-              type="button"
-              class="secondary-btn"
-              @click="showEmailForm = !showEmailForm"
+            <form
+              v-if="showEmailForm"
+              class="security-form"
+              @submit.prevent="submitEmailChange"
             >
-              {{ showEmailForm ? '取消' : '更换邮箱' }}
-            </button>
-          </div>
-
-          <form
-            v-if="showEmailForm"
-            class="security-form"
-            @submit.prevent="submitEmailChange"
-          >
-            <label class="form-field">
-              <span>新邮箱</span>
-              <input
-                v-model="emailForm.email"
-                type="email"
-                class="text-input"
-                autocomplete="email"
-                :disabled="emailSaving"
-              >
-            </label>
-            <label class="form-field">
-              <span>当前密码</span>
-              <input
-                v-model="emailForm.currentPassword"
-                type="password"
-                class="text-input"
-                autocomplete="current-password"
-                :disabled="emailSaving"
-              >
-            </label>
-            <label class="form-field">
-              <span>邮箱验证码</span>
-              <div class="code-row">
+              <label class="form-field">
+                <span>新邮箱</span>
                 <input
-                  v-model="emailForm.code"
-                  type="text"
+                  v-model="emailForm.email"
+                  type="email"
                   class="text-input"
-                  inputmode="numeric"
-                  maxlength="6"
-                  autocomplete="one-time-code"
+                  autocomplete="email"
                   :disabled="emailSaving"
                 >
-                <button
-                  type="button"
-                  class="secondary-btn code-btn"
-                  :disabled="emailCodeLoading || emailCountdown > 0 || emailSaving"
-                  @click="handleSendEmailCode"
+              </label>
+              <label class="form-field">
+                <span>当前密码</span>
+                <input
+                  v-model="emailForm.currentPassword"
+                  type="password"
+                  class="text-input"
+                  autocomplete="current-password"
+                  :disabled="emailSaving"
                 >
-                  {{ emailCodeLoading ? '发送中…' : emailCountdown > 0 ? `${emailCountdown}s` : '发送验证码' }}
-                </button>
-              </div>
-            </label>
-            <button
-              type="submit"
-              class="primary-btn"
-              :disabled="emailSaving"
-            >
-              {{ emailSaving ? '保存中…' : '确认更换' }}
-            </button>
-          </form>
-        </section>
+              </label>
+              <label class="form-field">
+                <span>邮箱验证码</span>
+                <div class="code-row">
+                  <input
+                    v-model="emailForm.code"
+                    type="text"
+                    class="text-input"
+                    inputmode="numeric"
+                    maxlength="6"
+                    autocomplete="one-time-code"
+                    :disabled="emailSaving"
+                  >
+                  <button
+                    type="button"
+                    class="secondary-btn code-btn"
+                    :disabled="emailCodeLoading || emailCountdown > 0 || emailSaving"
+                    @click="handleSendEmailCode"
+                  >
+                    {{ emailCodeLoading ? '发送中…' : emailCountdown > 0 ? `${emailCountdown}s` : '发送验证码' }}
+                  </button>
+                </div>
+              </label>
+              <button
+                type="submit"
+                class="primary-btn"
+                :disabled="emailSaving"
+              >
+                {{ emailSaving ? '保存中…' : '确认更换' }}
+              </button>
+            </form>
+          </section>
 
-        <section class="settings-section">
-          <div class="section-heading action-heading">
-            <div>
-              <h2>修改密码</h2>
-              <p>密码至少 8 位，仅限字母和数字，且两者均需出现</p>
-            </div>
-            <button
-              type="button"
-              class="secondary-btn"
-              @click="showPasswordForm = !showPasswordForm"
-            >
-              {{ showPasswordForm ? '取消' : '修改密码' }}
-            </button>
-          </div>
-
-          <form
-            v-if="showPasswordForm"
-            class="security-form"
-            @submit.prevent="submitPasswordChange"
+          <section
+            class="settings-section"
+            style="--row-index: 3"
           >
-            <label class="form-field">
-              <span>当前密码</span>
-              <input
-                v-model="passwordForm.currentPassword"
-                type="password"
-                class="text-input"
-                autocomplete="current-password"
+            <div class="section-heading action-heading">
+              <div>
+                <h2>修改密码</h2>
+                <p>密码至少 8 位，仅限字母和数字，且两者均需出现</p>
+              </div>
+              <button
+                type="button"
+                class="secondary-btn"
+                @click="showPasswordForm = !showPasswordForm"
+              >
+                {{ showPasswordForm ? '取消' : '修改密码' }}
+              </button>
+            </div>
+
+            <form
+              v-if="showPasswordForm"
+              class="security-form"
+              @submit.prevent="submitPasswordChange"
+            >
+              <label class="form-field">
+                <span>当前密码</span>
+                <input
+                  v-model="passwordForm.currentPassword"
+                  type="password"
+                  class="text-input"
+                  autocomplete="current-password"
+                  :disabled="passwordSaving"
+                >
+              </label>
+              <div class="two-column-grid">
+                <label class="form-field">
+                  <span>新密码</span>
+                  <input
+                    v-model="passwordForm.newPassword"
+                    type="password"
+                    class="text-input"
+                    autocomplete="new-password"
+                    :disabled="passwordSaving"
+                  >
+                </label>
+                <label class="form-field">
+                  <span>确认新密码</span>
+                  <input
+                    v-model="passwordForm.confirmPassword"
+                    type="password"
+                    class="text-input"
+                    autocomplete="new-password"
+                    :disabled="passwordSaving"
+                  >
+                </label>
+              </div>
+              <button
+                type="submit"
+                class="primary-btn"
                 :disabled="passwordSaving"
               >
-            </label>
-            <div class="two-column-grid">
-              <label class="form-field">
-                <span>新密码</span>
-                <input
-                  v-model="passwordForm.newPassword"
-                  type="password"
-                  class="text-input"
-                  autocomplete="new-password"
-                  :disabled="passwordSaving"
-                >
-              </label>
-              <label class="form-field">
-                <span>确认新密码</span>
-                <input
-                  v-model="passwordForm.confirmPassword"
-                  type="password"
-                  class="text-input"
-                  autocomplete="new-password"
-                  :disabled="passwordSaving"
-                >
-              </label>
-            </div>
-            <button
-              type="submit"
-              class="primary-btn"
-              :disabled="passwordSaving"
-            >
-              {{ passwordSaving ? '保存中…' : '修改密码' }}
-            </button>
-          </form>
-        </section>
-      </section>
-    </div>
+                {{ passwordSaving ? '保存中…' : '修改密码' }}
+              </button>
+            </form>
+          </section>
 
-    <ConfirmDialog
-      v-model:show="showUnbindConfirm"
-      title="解除第三方绑定"
-      :message="pendingUnbind ? `确定解除 ${pendingUnbind.label} 绑定吗？` : ''"
-      confirm-text="解除绑定"
-      cancel-text="取消"
-      danger
-      @confirm="confirmUnbind"
-    />
+          <section
+            class="settings-section deletion-section"
+            style="--row-index: 4"
+          >
+            <div class="section-heading action-heading">
+              <div>
+                <h2>注销账户</h2>
+                <p>验证当前密码和绑定邮箱后，账户将进入 7 天注销冷静期</p>
+              </div>
+              <button
+                type="button"
+                class="secondary-btn danger"
+                :disabled="deletionSaving"
+                @click="showDeletionForm = !showDeletionForm"
+              >
+                {{ showDeletionForm ? '取消' : '申请注销' }}
+              </button>
+            </div>
+
+            <form
+              v-if="showDeletionForm"
+              class="security-form"
+              @submit.prevent="submitAccountDeletion"
+            >
+              <div class="deletion-warning">
+                <Trash2 :size="20" />
+                <div>
+                  <strong>提交后账户将无法正常使用</strong>
+                  <p>7 天内使用正确密码、邮箱验证码或已绑定的第三方账号成功登录，会立即撤销注销申请并恢复账户。错误密码或无效验证码不会撤销申请。</p>
+                  <p>7 天后账户将自动注销：登录信息、邮箱、昵称、头像和个人资料会被清除，已发布内容将以“已注销用户”保留，避免破坏其他用户的关联记录。</p>
+                </div>
+              </div>
+
+              <div class="deletion-target">
+                <Mail :size="16" />
+                <span>验证码将发送至</span>
+                <strong>{{ userInfo?.email || '—' }}</strong>
+              </div>
+
+              <label class="form-field">
+                <span>当前密码</span>
+                <input
+                  v-model="deletionForm.password"
+                  type="password"
+                  class="text-input"
+                  autocomplete="current-password"
+                  :disabled="deletionSaving"
+                >
+              </label>
+
+              <label class="form-field">
+                <span>邮箱验证码</span>
+                <div class="code-row">
+                  <input
+                    v-model="deletionForm.code"
+                    type="text"
+                    class="text-input"
+                    inputmode="numeric"
+                    maxlength="6"
+                    autocomplete="one-time-code"
+                    :disabled="deletionSaving"
+                  >
+                  <button
+                    type="button"
+                    class="secondary-btn code-btn"
+                    :disabled="deletionCodeLoading || deletionCountdown > 0 || deletionSaving"
+                    @click="handleSendDeletionCode"
+                  >
+                    {{ deletionCodeLoading ? '发送中…' : deletionCountdown > 0 ? `${deletionCountdown}s` : '发送验证码' }}
+                  </button>
+                </div>
+              </label>
+
+              <label class="deletion-confirm">
+                <input
+                  v-model="deletionAcknowledged"
+                  type="checkbox"
+                  :disabled="deletionSaving"
+                >
+                <span>我已了解注销冷静期规则，并确认需要注销当前账户</span>
+              </label>
+
+              <button
+                type="submit"
+                class="danger-btn"
+                :disabled="deletionSaving"
+              >
+                {{ deletionSaving ? '提交中…' : '确认提交注销申请' }}
+              </button>
+            </form>
+          </section>
+        </section>
+
+        <ConfirmDialog
+          v-model:show="showUnbindConfirm"
+          title="解除第三方绑定"
+          :message="pendingUnbind ? `确定解除 ${pendingUnbind.label} 绑定吗？` : ''"
+          confirm-text="解除绑定"
+          cancel-text="取消"
+          danger
+          @confirm="confirmUnbind"
+        />
+      </div>
+    </div>
   </main>
 </template>
 
 <style scoped>
-.account-page {
-  min-height: 100vh;
-  padding: 2rem;
-  color: var(--nn-text-soft);
-  background: var(--nn-canvas);
-}
-
 .account-card {
   width: 100%;
   margin: 0;
@@ -524,52 +711,43 @@ watch(isLoggedIn, (loggedIn) => {
   box-shadow: none;
 }
 
-.settings-with-nav {
-  display: grid;
-  width: min(100%, 1200px);
-  grid-template-columns: 240px minmax(0, 1fr);
-  align-items: start;
-  gap: 1.4rem;
-  margin: 0 auto;
-}
-
 .account-header {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding-bottom: 1.4rem;
-  border-bottom: 1px solid rgb(148 163 184 / 14%);
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--nn-line);
 }
 
-.account-icon {
-  display: grid;
-  width: 50px;
-  height: 50px;
-  place-items: center;
+.account-header p {
+  margin: 0 0 0.35rem;
   color: var(--nn-sky);
-  background: rgb(91 206 250 / 12%);
-  border: 1px solid rgb(91 206 250 / 20%);
-  border-radius: 14px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .account-header h1 {
   margin: 0;
-  font-size: 1.55rem;
+  color: var(--nn-text);
+  font-size: clamp(1.75rem, 3vw, 2rem);
+  font-weight: 650;
+  line-height: 1.2;
 }
 
-.account-header p {
-  margin: 0.3rem 0 0;
+.account-header span {
+  display: block;
+  margin-top: 0.35rem;
   color: var(--nn-text-muted);
-  font-size: 0.9rem;
+  font-size: 0.94rem;
+  line-height: 1.65;
 }
 
 .account-details,
 .settings-section {
-  margin-top: 1.2rem;
-  padding: 1.4rem;
-  background: var(--nn-well);
-  border: 1px solid rgb(148 163 184 / 14%);
-  border-radius: 16px;
+  margin-top: 0.75rem;
+  padding: 1.25rem;
+  background: var(--nn-card);
+  border: 1px solid var(--nn-line);
+  border-radius: var(--nn-radius-md);
 }
 
 .account-card {
@@ -578,7 +756,9 @@ watch(isLoggedIn, (loggedIn) => {
 
 .section-heading h2 {
   margin: 0;
-  font-size: 1.05rem;
+  color: var(--nn-text);
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 .section-heading p {
@@ -614,9 +794,10 @@ watch(isLoggedIn, (loggedIn) => {
   justify-content: space-between;
   gap: 1rem;
   padding: 0.85rem 0.9rem;
-  background: var(--nn-surface);
-  border: 1px solid rgb(148 163 184 / 10%);
-  border-radius: 10px;
+  background: var(--nn-well);
+  border: 1px solid var(--nn-line);
+  border-radius: var(--nn-radius-sm);
+  transition: border-color 0.16s ease;
 }
 
 .account-details dt {
@@ -639,14 +820,16 @@ watch(isLoggedIn, (loggedIn) => {
 .status-badge {
   display: inline-flex;
   padding: 0.2rem 0.55rem;
-  color: #fca5a5;
-  background: #3b1219;
+  color: #fecaca;
+  background: rgb(248 113 113 / 12%);
+  border: 1px solid rgb(248 113 113 / 42%);
   border-radius: 999px;
 }
 
 .status-badge.active {
-  color: #86efac;
-  background: #123225;
+  color: #bbf7d0;
+  background: rgb(22 101 52 / 35%);
+  border-color: rgb(134 239 172 / 42%);
 }
 
 .binding-main {
@@ -680,6 +863,7 @@ watch(isLoggedIn, (loggedIn) => {
 
 .security-form {
   max-width: 640px;
+  animation: settings-form-in 0.18s ease;
 }
 
 .two-column-grid {
@@ -701,15 +885,18 @@ watch(isLoggedIn, (loggedIn) => {
 
 .text-input {
   width: 100%;
-  height: 42px;
+  height: 46px;
   padding: 0 0.8rem;
   color: var(--nn-text);
   font: inherit;
   font-size: 0.88rem;
-  background: var(--nn-surface);
-  border: 1px solid rgb(148 163 184 / 18%);
-  border-radius: 9px;
+  background: var(--nn-field);
+  border: 1px solid var(--nn-line);
+  border-radius: var(--nn-radius-sm);
   outline: none;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
 }
 
 .text-input:focus {
@@ -724,7 +911,8 @@ watch(isLoggedIn, (loggedIn) => {
 }
 
 .primary-btn,
-.secondary-btn {
+.secondary-btn,
+.danger-btn {
   display: inline-flex;
   min-height: 36px;
   align-items: center;
@@ -737,6 +925,23 @@ watch(isLoggedIn, (loggedIn) => {
   border-radius: 9px;
 }
 
+.primary-btn,
+.secondary-btn,
+.danger-btn {
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.primary-btn:focus-visible,
+.secondary-btn:focus-visible,
+.danger-btn:focus-visible,
+.text-input:focus-visible {
+  outline: 2px solid var(--nn-sky);
+  outline-offset: 2px;
+}
+
 .primary-btn {
   width: fit-content;
   min-width: 120px;
@@ -747,41 +952,124 @@ watch(isLoggedIn, (loggedIn) => {
 
 .secondary-btn {
   color: var(--nn-sky);
+  background: transparent;
+  border: 1px solid var(--nn-line-sky);
+}
+
+.secondary-btn:hover:not(:disabled) {
   background: rgb(91 206 250 / 12%);
-  border: 1px solid rgb(91 206 250 / 24%);
 }
 
 .secondary-btn.danger {
-  color: #fca5a5;
-  background: #3b1219;
-  border-color: rgb(248 113 113 / 20%);
+  color: #fecaca;
+  background: rgb(248 113 113 / 12%);
+  border-color: rgb(248 113 113 / 42%);
+}
+
+.deletion-section {
+  border-color: rgb(248 113 113 / 42%);
+}
+
+.deletion-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.9rem;
+  color: #fecaca;
+  background: rgb(248 113 113 / 12%);
+  border: 1px solid rgb(248 113 113 / 42%);
+  border-radius: var(--nn-radius-sm);
+}
+
+.deletion-warning > svg {
+  flex: 0 0 auto;
+  margin-top: 0.1rem;
+  color: #f87171;
+}
+
+.deletion-warning strong {
+  display: block;
+  color: #fee2e2;
+  font-size: 0.84rem;
+}
+
+.deletion-warning p {
+  margin: 0.35rem 0 0;
+  font-size: 0.76rem;
+  line-height: 1.6;
+}
+
+.deletion-target {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.7rem 0.8rem;
+  color: var(--nn-text-muted);
+  font-size: 0.78rem;
+  background: var(--nn-well);
+  border-radius: var(--nn-radius-sm);
+}
+
+.deletion-target strong {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--nn-text);
+  text-overflow: ellipsis;
+}
+
+.deletion-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  color: #fecaca;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  cursor: pointer;
+}
+
+.deletion-confirm input {
+  margin: 0.15rem 0 0;
+  accent-color: #ef4444;
+}
+
+.danger-btn {
+  width: fit-content;
+  min-width: 160px;
+  color: #fecaca;
+  background: rgb(248 113 113 / 12%);
+  border: 1px solid rgb(248 113 113 / 42%);
+}
+
+.danger-btn:hover:not(:disabled) {
+  background: rgb(248 113 113 / 20%);
 }
 
 .code-btn {
-  min-height: 42px;
+  min-height: 46px;
 }
 
 .primary-btn:disabled,
-.secondary-btn:disabled {
+.secondary-btn:disabled,
+.danger-btn:disabled {
   cursor: not-allowed;
   opacity: 0.55;
 }
 
-@media (max-width: 720px) {
-  .account-page {
-    padding: 1rem;
+@keyframes settings-form-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
   }
 
-  .account-card {
-    padding: 0;
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
+}
 
+@media (max-width: 900px) {
   .action-heading {
     flex-direction: column;
-  }
-
-  .settings-with-nav {
-    grid-template-columns: 1fr;
   }
 
   .account-details dl > div,
@@ -804,6 +1092,17 @@ watch(isLoggedIn, (loggedIn) => {
 
   .code-row {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .security-form,
+  .primary-btn,
+  .secondary-btn,
+  .danger-btn,
+  .text-input {
+    animation: none;
+    transition: none;
   }
 }
 </style>

@@ -1,7 +1,7 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
 import { onMounted, watch } from 'vue'
-import { LockKeyhole, Settings, UserRoundCog } from 'lucide-vue-next'
+import { KeyRound, LockKeyhole, UserRoundCog } from 'lucide-vue-next'
 import SettingsNav from '@/components/settings/SettingsNav.vue'
 
 definePageMeta({
@@ -26,25 +26,21 @@ watch(isLoggedIn, (loggedIn) => {
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
-  <main class="settings-home">
-    <div class="settings-home-layout">
+  <main class="settings-shell">
+    <div class="settings-shell-layout">
       <SettingsNav />
-
-      <section class="settings-home-content">
+      <section class="settings-home-content settings-shell-content">
         <header class="settings-home-header">
-          <div class="settings-home-icon">
-            <Settings :size="25" />
-          </div>
-          <div>
-            <h1>设置</h1>
-            <p>管理你的公开资料、登录账户和安全设置</p>
-          </div>
+          <p>Settings</p>
+          <h1>设置</h1>
+          <span>管理你的公开资料、登录账户和安全设置</span>
         </header>
 
         <div class="settings-entry-grid">
           <NuxtLink
             to="/settings/public-profile"
             class="settings-entry"
+            style="--row-index: 0"
           >
             <div class="entry-icon">
               <UserRoundCog :size="22" />
@@ -58,9 +54,10 @@ watch(isLoggedIn, (loggedIn) => {
           <NuxtLink
             to="/settings/account"
             class="settings-entry"
+            style="--row-index: 1"
           >
             <div class="entry-icon">
-              <Settings :size="22" />
+              <KeyRound :size="22" />
             </div>
             <div>
               <h2>账户</h2>
@@ -71,13 +68,14 @@ watch(isLoggedIn, (loggedIn) => {
           <NuxtLink
             to="/settings/privacy"
             class="settings-entry"
+            style="--row-index: 2"
           >
             <div class="entry-icon">
               <LockKeyhole :size="22" />
             </div>
             <div>
               <h2>隐私设置</h2>
-              <p>分别控制其他用户能否查看你的喜欢和收藏。</p>
+              <p>控制关系列表、公开内容以及地图位置的可见性。</p>
             </div>
           </NuxtLink>
         </div>
@@ -87,82 +85,70 @@ watch(isLoggedIn, (loggedIn) => {
 </template>
 
 <style scoped>
-.settings-home {
-  min-height: 100vh;
-  padding: 2rem;
-  color: var(--nn-text-soft);
-  background: var(--nn-canvas);
-}
-
-.settings-home-layout {
-  display: grid;
-  width: min(100%, 1200px);
-  grid-template-columns: 240px minmax(0, 1fr);
-  align-items: start;
-  gap: 1.4rem;
-  margin: 0 auto;
-}
-
 .settings-home-content {
   min-width: 0;
 }
 
 .settings-home-header {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 1.4rem;
-  padding-bottom: 1.4rem;
-  border-bottom: 1px solid rgb(148 163 184 / 14%);
+  margin-bottom: 1.25rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--nn-line);
 }
 
-.settings-home-icon {
-  display: grid;
-  width: 50px;
-  height: 50px;
-  flex: 0 0 auto;
-  place-items: center;
+.settings-home-header p {
+  margin: 0 0 0.35rem;
   color: var(--nn-sky);
-  background: rgb(91 206 250 / 12%);
-  border: 1px solid rgb(91 206 250 / 20%);
-  border-radius: 14px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .settings-home-header h1 {
   margin: 0;
-  font-size: 1.55rem;
+  color: var(--nn-text);
+  font-size: clamp(1.75rem, 3vw, 2rem);
+  font-weight: 650;
+  line-height: 1.2;
 }
 
-.settings-home-header p {
-  margin: 0.3rem 0 0;
+.settings-home-header span {
+  display: block;
+  margin-top: 0.35rem;
   color: var(--nn-text-muted);
-  font-size: 0.9rem;
+  font-size: 0.94rem;
+  line-height: 1.65;
 }
 
 .settings-entry-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
+  gap: 0.75rem;
 }
 
 .settings-entry {
   display: flex;
   align-items: flex-start;
   gap: 0.9rem;
-  padding: 1.2rem;
+  padding: 1.15rem;
   color: var(--nn-text-soft);
   text-decoration: none;
-  background: var(--nn-well);
-  border: 1px solid rgb(148 163 184 / 14%);
-  border-radius: 14px;
+  background: var(--nn-card);
+  border: 1px solid var(--nn-line);
+  border-radius: var(--nn-radius-md);
   transition:
-    background-color 0.18s ease,
-    border-color 0.18s ease;
+    background-color 0.16s ease,
+    border-color 0.16s ease;
 }
 
 .settings-entry:hover {
-  background: var(--nn-surface-hover);
-  border-color: rgb(91 206 250 / 28%);
+  background: var(--nn-card-hover);
+  border-color: var(--nn-line-sky);
+}
+
+.settings-entry:focus-visible {
+  outline: 2px solid var(--nn-sky);
+  outline-offset: 2px;
 }
 
 .entry-icon {
@@ -178,7 +164,9 @@ watch(isLoggedIn, (loggedIn) => {
 
 .settings-entry h2 {
   margin: 0;
+  color: var(--nn-text);
   font-size: 1rem;
+  font-weight: 600;
 }
 
 .settings-entry p {
@@ -188,17 +176,15 @@ watch(isLoggedIn, (loggedIn) => {
   line-height: 1.6;
 }
 
-@media (max-width: 720px) {
-  .settings-home {
-    padding: 1rem;
-  }
-
-  .settings-home-layout {
-    grid-template-columns: 1fr;
-  }
-
+@media (max-width: 900px) {
   .settings-entry-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-entry {
+    transition: none;
   }
 }
 </style>

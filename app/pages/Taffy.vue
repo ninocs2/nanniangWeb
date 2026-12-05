@@ -212,7 +212,12 @@
 <script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { exchangeGithubCode, exchangeGoogleCode, isAuthSuccess } from '@/api/auth'
+import {
+  exchangeGithubCode,
+  exchangeGoogleCode,
+  isAuthSuccess,
+  type LoginResult
+} from '@/api/auth'
 import LoginModal from '@/components/user/auth/LoginModal.vue'
 import RegisterModal from '@/components/user/auth/RegisterModal.vue'
 import { alertService } from '@/utils/alertService'
@@ -343,6 +348,12 @@ const queryText = (value: unknown) => {
   return typeof current === 'string' ? current : ''
 }
 
+const oauthSuccessMessage = (provider: 'GitHub' | 'Google', result: LoginResult) => (
+  result.pendingDeletionCancelled
+    ? `${provider} 登录成功，注销申请已撤销`
+    : `${provider} 登录成功`
+)
+
 const clearGithubQuery = () => {
   if (route.query.github_code === undefined && route.query.github_error === undefined) return
   const query = { ...route.query }
@@ -374,7 +385,7 @@ const handleGithubCallback = async () => {
     // 本次登录已完成，避免登录态监听再次提示“无需重复访问登录页面”。
     accessDenied = true
     setSession(response.data)
-    alertService.success('GitHub 登录成功')
+    alertService.success(oauthSuccessMessage('GitHub', response.data))
     await router.replace('/')
   } catch (error) {
     console.error('GitHub 登录失败:', error)
@@ -416,7 +427,7 @@ const handleGoogleCallback = async () => {
 
     accessDenied = true
     setSession(response.data)
-    alertService.success('Google 登录成功')
+    alertService.success(oauthSuccessMessage('Google', response.data))
     await router.replace('/')
   } catch (error) {
     console.error('Google 登录失败:', error)

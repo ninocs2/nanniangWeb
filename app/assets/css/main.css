@@ -223,3 +223,35 @@ html.light {
   background-origin: border-box;
   background-clip: padding-box, border-box;
 }
+
+.settings-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 1.5rem 1.25rem 2.5rem;
+  color: var(--nn-text-soft);
+  background: var(--nn-canvas);
+  touch-action: pan-y pinch-zoom;
+}
+
+.settings-shell-layout {
+  display: grid;
+  width: min(100%, 1200px);
+  grid-template-columns: 240px minmax(0, 1fr);
+  align-items: start;
+  gap: 1.4rem;
+  margin: 0 auto;
+}
+
+.settings-shell-content {
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .settings-shell {
+    padding: 1rem 1rem 1.5rem;
+  }
+
+  .settings-shell-layout {
+    grid-template-columns: 1fr;
+  }
+}

@@ -6,7 +6,7 @@ definePageMeta({
   title: '社区-聚集地'
 })
 
-const description = '查看全国用户人数的省级、市级和县级分布。'
+const description = '按用户主动公开的经纬度查看聚集地精确点位和人数。'
 
 const { data: config } = await useSystemConfig()
 
@@ -21,7 +21,7 @@ useSeoMeta({
   <main class="map-page">
     <div class="map-layout">
       <ClientOnly>
-        <AMapCountyMap
+        <UserLocationMap
           :amap-key="config.amapKey"
           :amap-security-code="config.amapSecurityCode"
         />
@@ -37,19 +37,42 @@ useSeoMeta({
 
 <style scoped>
 .map-page {
-  min-height: 100vh;
-  min-height: 100dvh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding: 1rem 1.25rem 1.25rem;
+  overflow: hidden;
   color: var(--nn-text-soft);
 }
 
 .map-layout {
-  width: min(100%, 1200px);
-  margin: 0 auto;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
 }
 
-@media (max-width: 720px) {
+.map-layout :deep(.user-map),
+.map-fallback {
+  flex: 1;
+  min-height: 0;
+}
+
+.map-fallback {
+  display: grid;
+  color: var(--nn-text-muted);
+  background: var(--nn-surface);
+  border: 1px solid var(--nn-line);
+  border-radius: var(--nn-radius-md);
+  place-items: center;
+}
+
+@media (max-width: 900px) {
   .map-page {
-    padding: 1rem;
+    height: calc(100dvh - 64px - 56px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    padding: 0.85rem 0.85rem 1rem;
   }
 }
 </style>
