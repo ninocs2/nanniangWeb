@@ -16,7 +16,9 @@ import {
   type PrivacySettingsRequest
 } from '@/api/users'
 import { isAuthSuccess } from '@/api/auth'
+import { useSystemConfig } from '@/api/system'
 import { alertService } from '@/utils/alertService'
+import { resolveAmapAdministrativeLocation } from '@/utils/amap'
 import SettingsNav from '@/components/settings/SettingsNav.vue'
 
 definePageMeta({
@@ -26,6 +28,7 @@ definePageMeta({
 const router = useRouter()
 const { $api } = useNuxtApp()
 const { session, isLoggedIn, accessToken, setSession } = useAuthSession()
+const { data: systemConfig } = useSystemConfig()
 const userInfo = computed(() => session.value?.user ?? null)
 const saving = ref(false)
 const locating = ref(false)
@@ -38,12 +41,13 @@ const form = reactive<PrivacySettingsRequest>({
   showLocation: false,
   showSocialLinks: false,
   latitude: null,
-  longitude: null
+  longitude: null,
+  ipLocation: null
 })
 
 const locationSummary = computed(() => {
   if (!location.value) return '尚未设置地图位置'
-  return `纬度 ${location.value.latitude.toFixed(6)}，经度 ${location.value.longitude.toFixed(6)}`
+  return form.ipLocation || '已获取当前位置'
 })
 
 const fillForm = () => {
@@ -68,6 +72,7 @@ const fillForm = () => {
   }
   form.latitude = latitude
   form.longitude = longitude
+  form.ipLocation = null
   location.value = latitude !== null && longitude !== null
     ? {
         latitude,
@@ -98,6 +103,17 @@ const handleSave = async () => {
   }
   saving.value = true
   try {
+    if (form.showLocation && form.latitude !== null && form.longitude !== null
+      && !form.ipLocation) {
+      const resolved = await resolveAdministrativeLocation(
+        form.latitude,
+        form.longitude
+      )
+      if (!resolved) {
+        alertService.error('无法查询当前位置，请检查地图配置后重试')
+        return
+      }
+    }
     const response = await updateCurrentUserPrivacy($api, accessToken.value, {
       showLikes: form.showLikes,
       showFavorites: form.showFavorites,
@@ -106,7 +122,8 @@ const handleSave = async () => {
       showLocation: form.showLocation,
       showSocialLinks: form.showSocialLinks,
       latitude: form.latitude,
-      longitude: form.longitude
+      longitude: form.longitude,
+      ipLocation: form.ipLocation
     })
     if (!isAuthSuccess(response) || !response.data) {
       throw new Error(response.message || response.msg || '隐私设置保存失败')
@@ -132,7 +149,35 @@ const clearLocation = () => {
   location.value = null
   form.latitude = null
   form.longitude = null
+  form.ipLocation = null
   form.showLocation = false
+}
+
+const resolveAdministrativeLocation = async (latitude: number, longitude: number) => {
+  const amapKey = String(systemConfig.value?.amapKey || '').trim()
+  if (!amapKey) return false
+  try {
+    const administrative = await resolveAmapAdministrativeLocation(
+      amapKey,
+      String(systemConfig.value?.amapSecurityCode || ''),
+      longitude,
+      latitude
+    )
+    form.ipLocation = [
+      administrative.country,
+      administrative.province,
+      administrative.city,
+      administrative.district,
+      administrative.formattedAddress
+    ]
+      .map(value => value.replace(/\|/g, ' ').trim())
+      .filter(Boolean)
+      .join('|')
+      .slice(0, 512) || null
+    return Boolean(form.ipLocation)
+  } catch {
+    return false
+  }
 }
 
 const locateCurrentPosition = () => {
@@ -154,6 +199,7 @@ const locateCurrentPosition = () => {
       location.value = { latitude, longitude }
       form.latitude = latitude
       form.longitude = longitude
+      void resolveAdministrativeLocation(latitude, longitude)
       locating.value = false
       alertService.success('当前位置已获取，保存后生效')
     },
@@ -374,7 +420,6 @@ const locateCurrentPosition = () => {
         </section>
 
         <footer class="privacy-actions">
-          <p>六个开关互相独立，保存后立即生效。</p>
           <button
             type="button"
             class="save-btn"
@@ -630,7 +675,7 @@ const locateCurrentPosition = () => {
 .privacy-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 1rem;
   padding-top: 1.2rem;
   margin-top: 1.2rem;

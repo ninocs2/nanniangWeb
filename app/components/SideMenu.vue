@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import {
   Bell,
+  Home,
   LogOut,
   MessageCircle,
   Moon,
@@ -67,7 +68,7 @@ const mobileProfilePath = computed(() => (
   isLoggedIn.value && userAccount.value ? `/@${userAccount.value}` : '/taffy'
 ))
 const mobileNavItems = computed<SideMenuItem[]>(() => {
-  const items = menuItems.value.filter(item => item.to !== '/notifications').flatMap(item => (
+  const items = menuItems.value.filter(item => item.to !== '/notifications' && item.to !== '/').flatMap(item => (
     item.to ? [item] : (item.children?.filter(child => Boolean(child.to)) ?? [])
   ))
   return isLoggedIn.value
@@ -287,6 +288,15 @@ if (import.meta.client) {
       </NuxtLink>
 
       <div class="mobile-header-actions">
+        <NuxtLink
+          to="/"
+          class="mobile-notification"
+          :class="{ active: route.path === '/' }"
+          aria-label="首页"
+          title="首页"
+        >
+          <Home :size="19" />
+        </NuxtLink>
         <NuxtLink
           v-if="isLoggedIn"
           to="/notifications/chat"
@@ -719,7 +729,7 @@ if (import.meta.client) {
     right: 0;
     left: 0;
     z-index: 60;
-    height: calc(64px + env(safe-area-inset-top));
+    height: var(--nn-chrome-top);
     align-items: center;
     justify-content: space-between;
     padding: env(safe-area-inset-top) 0.9rem 0;
@@ -795,6 +805,12 @@ if (import.meta.client) {
     background: rgb(91 206 250 / 10%);
     border: 1px solid rgb(91 206 250 / 22%);
     border-radius: 10px;
+  }
+
+  .mobile-notification.active {
+    color: var(--nn-ink);
+    background: var(--nn-brand);
+    border-color: transparent;
   }
 
   .mobile-notification-badge {

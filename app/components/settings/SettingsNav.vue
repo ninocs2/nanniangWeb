@@ -118,13 +118,17 @@ const bannerPreview = computed(() => preview.value?.bannerUrl.trim() || '')
 .settings-side {
   display: grid;
   position: sticky;
-  top: 1.5rem;
-  z-index: 2;
+  top: calc(1.5rem + var(--nn-announcement-height, 0px));
+  z-index: 4;
   width: 100%;
   max-width: 280px;
+  max-height: calc(100dvh - 3rem - var(--nn-announcement-height, 0px));
   align-self: start;
   align-content: start;
   gap: 0.7rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 
 .profile-preview {
@@ -214,6 +218,7 @@ const bannerPreview = computed(() => preview.value?.bannerUrl.trim() || '')
   line-height: 1.5;
   white-space: pre-wrap;
   -webkit-box-orient: vertical;
+  line-clamp: 4;
   -webkit-line-clamp: 4;
 }
 
@@ -301,13 +306,17 @@ const bannerPreview = computed(() => preview.value?.bannerUrl.trim() || '')
 
 @media (max-width: 900px) {
   .settings-side {
+    display: contents;
     position: static;
     max-width: none;
+    height: auto;
+    overflow: visible;
   }
 
   .settings-nav {
     position: sticky;
-    top: calc(64px + env(safe-area-inset-top));
+    top: var(--nn-sticky-top);
+    z-index: 4;
     display: flex;
     overflow-x: auto;
     scrollbar-width: none;

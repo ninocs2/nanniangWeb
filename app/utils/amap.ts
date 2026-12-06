@@ -23,6 +23,14 @@ export interface AmapDistrictOption {
   level: Exclude<AmapDistrictLevel, 'country'>
 }
 
+export interface AmapAdministrativeLocation {
+  country: string
+  province: string
+  city: string
+  district: string
+  formattedAddress: string
+}
+
 let amapPromise: Promise<any> | null = null
 
 export function loadAmap(amapKey: string, securityCode = ''): Promise<any> {
@@ -56,6 +64,44 @@ function coordinate(value: any): [number, number] | null {
   const latitude = Number(value?.getLat?.() ?? value?.lat ?? value?.[1])
   if (!Number.isFinite(longitude) || !Number.isFinite(latitude)) return null
   return [longitude, latitude]
+}
+
+function addressText(value: any): string {
+  if (Array.isArray(value)) return value.length ? text(value[0]) : ''
+  return text(value)
+}
+
+export async function resolveAmapAdministrativeLocation(
+  amapKey: string,
+  securityCode: string,
+  longitude: number,
+  latitude: number
+): Promise<AmapAdministrativeLocation> {
+  await loadAmap(amapKey, securityCode)
+  const [gcjLongitude, gcjLatitude] = wgs84ToGcj02(longitude, latitude)
+  return new Promise((resolve) => {
+    window.AMap.plugin(['AMap.Geocoder'], () => {
+      try {
+        const geocoder = new window.AMap.Geocoder({ extensions: 'base' })
+        geocoder.getAddress([gcjLongitude, gcjLatitude], (status: string, result: any) => {
+          if (status !== 'complete') {
+            resolve({ country: '', province: '', city: '', district: '', formattedAddress: '' })
+            return
+          }
+          const component = result?.regeocode?.addressComponent ?? {}
+          resolve({
+            country: addressText(component.country),
+            province: addressText(component.province),
+            city: addressText(component.city),
+            district: addressText(component.district),
+            formattedAddress: addressText(result?.regeocode?.formattedAddress)
+          })
+        })
+      } catch {
+        resolve({ country: '', province: '', city: '', district: '', formattedAddress: '' })
+      }
+    })
+  })
 }
 
 export async function resolveAmapRegionBoundary(

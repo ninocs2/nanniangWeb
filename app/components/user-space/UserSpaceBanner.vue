@@ -220,7 +220,7 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
       <div class="space-facts">
         <span class="space-fact space-location">
           <MapPin :size="15" />
-          {{ profile.ipLocation || '未知' }}
+          {{ profile.location || '位置未公开' }}
         </span>
         <span class="space-stat">
           <Users :size="15" />

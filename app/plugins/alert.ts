@@ -1,5 +1,8 @@
+import type { LoginResult } from '~/api/auth'
 import { alertService } from '~/utils/alertService'
 import {
+  AUTH_COOKIE_NAME,
+  LEGACY_AUTH_STORAGE_KEY,
   isAccessTokenValid,
   useAuthSessionState
 } from '~/composables/useAuthSession'
@@ -43,6 +46,13 @@ export default defineNuxtPlugin({
     }
 
     const authSession = useAuthSessionState()
+    const authCookie = useCookie<LoginResult | null>(AUTH_COOKIE_NAME, {
+      default: () => null,
+      path: '/',
+      sameSite: 'lax',
+      secure: import.meta.env.PROD,
+      maxAge: 60 * 60 * 24 * 7
+    })
     const api = $fetch.create({
       onRequest({ options }) {
         const session = authSession.value
@@ -65,6 +75,11 @@ export default defineNuxtPlugin({
       },
       onResponseError({ response }) {
         if (!import.meta.client) return
+        if (response.status === 401) {
+          authSession.value = null
+          authCookie.value = null
+          localStorage.removeItem(LEGACY_AUTH_STORAGE_KEY)
+        }
         alertService.error(readMessage(response._data, statusMessage(response.status)))
       }
     })

@@ -97,7 +97,8 @@ type UserSpaceSection = 'activity' | 'likes' | 'favorites' | 'reposts'
 
 const isOwner = computed(() => (
   isLoggedIn.value
-  && normalizePublicAccount(session.value?.user.account ?? '') === space.profile.account
+  && normalizePublicAccount(session.value?.user.account ?? '')
+  === normalizePublicAccount(space.profile.account)
 ))
 const followState = ref<PublicUserFollowState>({
   following: false,

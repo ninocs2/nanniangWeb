@@ -12,7 +12,7 @@ export interface PublicUserProfile {
   birthday: string | null
   sexualOrientation: string | null
   createdAt: string | null
-  ipLocation: string
+  location: string
   socialLinks: PublicSocialLink[]
   followingCount: number
   followerCount: number
@@ -73,6 +73,7 @@ export interface PrivacySettingsRequest {
   showSocialLinks: boolean
   latitude: number | null
   longitude: number | null
+  ipLocation: string | null
 }
 
 export interface UploadedProfileImage {
@@ -171,7 +172,7 @@ export function fetchCurrentUserSpace(
 
 export function normalizePublicAccount(value: string): string | null {
   const account = value.trim().replace(/^@/, '').toLowerCase()
-  return /^[a-z0-9_]{4,32}$/.test(account) ? account : null
+  return /^[a-z0-9_-]{4,32}$/.test(account) ? account : null
 }
 
 export function publicProfilePath(account: string): string {

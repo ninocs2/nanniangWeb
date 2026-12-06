@@ -11,6 +11,7 @@ const { $api } = useNuxtApp()
 const announcements = ref<HeaderAnnouncement[]>([])
 const dismissedIds = ref(new Set<string>())
 
+const announcementEl = ref<HTMLElement | null>(null)
 const activeAnnouncement = computed(() => (
   announcements.value.find(item => !dismissedIds.value.has(item.id)) ?? null
 ))
@@ -46,7 +47,31 @@ const dismiss = () => {
   }
 }
 
+let announcementObserver: ResizeObserver | null = null
+
+const publishAnnouncementHeight = () => {
+  const height = announcementEl.value?.getBoundingClientRect().height ?? 0
+  document.documentElement.style.setProperty(
+    '--nn-announcement-height',
+    `${Math.ceil(height)}px`
+  )
+}
+
+const watchAnnouncementHeight = () => {
+  announcementObserver?.disconnect()
+  announcementObserver = null
+  publishAnnouncementHeight()
+  const element = announcementEl.value
+  if (!element) return
+  announcementObserver = new ResizeObserver(publishAnnouncementHeight)
+  announcementObserver.observe(element)
+}
+
 if (import.meta.client) {
+  watch(activeAnnouncement, () => {
+    nextTick(watchAnnouncementHeight)
+  })
+
   onMounted(async () => {
     loadDismissedIds()
     const controller = new AbortController()
@@ -60,6 +85,11 @@ if (import.meta.client) {
       // 页头公告属于增强内容，加载失败不阻塞页面。
     }
   })
+
+  onUnmounted(() => {
+    announcementObserver?.disconnect()
+    document.documentElement.style.removeProperty('--nn-announcement-height')
+  })
 }
 </script>
 
@@ -67,6 +97,7 @@ if (import.meta.client) {
 <template>
   <aside
     v-if="activeAnnouncement"
+    ref="announcementEl"
     class="header-announcement"
     :class="{
       'header-announcement--warning': tone === 'warning',
@@ -97,7 +128,7 @@ if (import.meta.client) {
 .header-announcement {
   display: flex;
   position: sticky;
-  top: 0;
+  top: var(--nn-chrome-top);
   z-index: 45;
   min-height: 44px;
   align-items: center;
@@ -179,10 +210,6 @@ if (import.meta.client) {
 }
 
 @media (max-width: 900px) {
-  .header-announcement {
-    top: calc(64px + env(safe-area-inset-top));
-  }
-
   .header-announcement__content {
     align-items: center;
   }

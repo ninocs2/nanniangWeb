@@ -642,7 +642,7 @@ watch(activeFilter, () => {
 .notification-filters {
   display: flex;
   position: sticky;
-  top: 0.75rem;
+  top: calc(0.75rem + var(--nn-announcement-height, 0px));
   z-index: 30;
   width: fit-content;
   max-width: 100%;
@@ -1143,7 +1143,7 @@ watch(activeFilter, () => {
 
 @media (max-width: 900px) {
   .notification-filters {
-    top: calc(64px + env(safe-area-inset-top));
+    top: var(--nn-sticky-top);
   }
 }
 
@@ -1163,7 +1163,7 @@ watch(activeFilter, () => {
   }
 
   .notification-filters {
-    top: calc(64px + env(safe-area-inset-top));
+    top: var(--nn-sticky-top);
   }
 
   .notification-item {

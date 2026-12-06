@@ -80,7 +80,7 @@ const visibleSections = computed(() => sections.filter(section => (
   --space-nav-height: 52px;
 
   position: sticky;
-  top: 0;
+  top: var(--nn-sticky-top, 0px);
   z-index: 30;
   background: color-mix(in srgb, var(--nn-raised) 88%, transparent);
   border-bottom: 1px solid rgb(148 163 184 / 14%);
@@ -165,12 +165,6 @@ const visibleSections = computed(() => sections.filter(section => (
 .space-edit-link:hover {
   color: var(--nn-text);
   background: rgb(91 206 250 / 22%);
-}
-
-@media (max-width: 900px) {
-  .space-nav {
-    top: calc(64px + env(safe-area-inset-top));
-  }
 }
 
 @media (max-width: 620px) {

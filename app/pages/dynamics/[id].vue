@@ -458,7 +458,7 @@ useSeoMeta({
     <article class="dynamic-detail">
       <nav class="detail-nav">
         <NuxtLink
-          to="/"
+          to="/dynamics"
           class="detail-back"
         >
           <ArrowLeft :size="17" />

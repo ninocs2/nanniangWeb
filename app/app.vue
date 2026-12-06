@@ -7,7 +7,7 @@ import HeaderAnnouncement from '@/components/HeaderAnnouncement.vue'
 import LoadingGif from '@/components/load/LoadingGif.vue'
 
 const title = '男娘❀femboy'
-const description = 'A production-ready starter template powered by Nuxt UI. Build beautiful, accessible, and performant applications in minutes, not hours.'
+const description = '男娘网：男娘、伪娘、跨性别的动态和聚集地。郊狼连接、地图打卡还在做。'
 const route = useRoute()
 const { clearSession } = useAuthSession()
 const routeLoading = useState<boolean>('global-route-loading', () => false)
@@ -39,8 +39,7 @@ useSeoMeta({
   description,
   ogTitle: documentTitle,
   ogDescription: description,
-  ogImage: 'https://ui.nuxt.com/assets/templates/nuxt/starter-light.png',
-  twitterCard: 'summary_large_image'
+  twitterCard: 'summary'
 })
 </script>
 
@@ -61,6 +60,8 @@ useSeoMeta({
     </div>
   </UApp>
 
+  <CookieConsent />
+
   <ConfirmDialog
     v-model:show="showLogoutConfirm"
     title="退出登录"
@@ -75,6 +76,9 @@ useSeoMeta({
 <style scoped>
 :global(:root) {
   --side-menu-width: 260px;
+  --nn-chrome-top: 0px;
+  --nn-announcement-height: 0px;
+  --nn-sticky-top: var(--nn-announcement-height);
 }
 
 .app-content {
@@ -84,8 +88,13 @@ useSeoMeta({
 }
 
 @media (max-width: 900px) {
+  :global(:root) {
+    --nn-chrome-top: calc(64px + env(safe-area-inset-top));
+    --nn-sticky-top: calc(var(--nn-chrome-top) + var(--nn-announcement-height));
+  }
+
   .app-content {
-    padding-top: calc(64px + env(safe-area-inset-top));
+    padding-top: var(--nn-chrome-top);
     padding-bottom: calc(56px + env(safe-area-inset-bottom));
     padding-left: 0;
   }

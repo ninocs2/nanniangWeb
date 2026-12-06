@@ -220,6 +220,12 @@
       @success="handleOAuthTotpSuccess"
       @cancel="oauthTotpChallenge = null"
     />
+    <OAuthRegisterModal
+      v-if="oauthRegistrationChallenge"
+      :challenge="oauthRegistrationChallenge"
+      @success="handleOAuthRegistrationSuccess"
+      @cancel="oauthRegistrationChallenge = null"
+    />
   </div>
 
   <div
@@ -245,12 +251,16 @@ import {
   exchangeGoogleCode,
   exchangeXCode,
   isAuthSuccess,
+  isOAuthRegistrationChallenge,
   isTotpChallenge,
   type AuthLoginResult,
   type LoginResult,
+  type OAuthExchangeResult,
+  type OAuthRegistrationChallenge,
   type TotpChallenge
 } from '@/api/auth'
 import LoginModal from '@/components/user/auth/LoginModal.vue'
+import OAuthRegisterModal from '@/components/user/auth/OAuthRegisterModal.vue'
 import RegisterModal from '@/components/user/auth/RegisterModal.vue'
 import TotpChallengeDialog from '@/components/user/auth/TotpChallengeDialog.vue'
 import { alertService } from '@/utils/alertService'
@@ -295,6 +305,7 @@ const googleLoading = ref(false)
 const xLoading = ref(false)
 const oauthTotpChallenge = ref<TotpChallenge | null>(null)
 const oauthTotpProvider = ref<'GitHub' | 'Google' | 'X'>('GitHub')
+const oauthRegistrationChallenge = ref<OAuthRegistrationChallenge | null>(null)
 let accessDenied = false
 
 const syncAuthQuery = (mode: AuthModalMode) => {
@@ -402,6 +413,28 @@ const finishOAuthLogin = (provider: 'GitHub' | 'Google' | 'X', result: AuthLogin
   return true
 }
 
+const finishOAuthExchange = (
+  provider: 'GitHub' | 'Google' | 'X',
+  result: OAuthExchangeResult
+) => {
+  if (isOAuthRegistrationChallenge(result)) {
+    oauthRegistrationChallenge.value = result.registration
+    return false
+  }
+  if (!result.login) {
+    throw new Error('第三方登录响应无效')
+  }
+  return finishOAuthLogin(provider, result.login)
+}
+
+const handleOAuthRegistrationSuccess = (result: LoginResult) => {
+  accessDenied = true
+  setSession(result)
+  alertService.success(`${oauthRegistrationChallenge.value?.providerLabel || '第三方'} 账户创建成功`)
+  oauthRegistrationChallenge.value = null
+  void router.replace('/')
+}
+
 const handleOAuthTotpSuccess = (result: LoginResult) => {
   accessDenied = true
   setSession(result)
@@ -438,7 +471,7 @@ const handleGithubCallback = async () => {
       throw new Error(response.message || response.msg || 'GitHub 登录失败')
     }
 
-    if (finishOAuthLogin('GitHub', response.data)) {
+    if (finishOAuthExchange('GitHub', response.data)) {
       await router.replace('/')
     }
   } catch (error) {
@@ -479,7 +512,7 @@ const handleGoogleCallback = async () => {
       throw new Error(response.message || response.msg || 'Google 登录失败')
     }
 
-    if (finishOAuthLogin('Google', response.data)) {
+    if (finishOAuthExchange('Google', response.data)) {
       await router.replace('/')
     }
   } catch (error) {
@@ -520,7 +553,7 @@ const handleXCallback = async () => {
       throw new Error(response.message || response.msg || 'X 登录失败')
     }
 
-    if (finishOAuthLogin('X', response.data)) {
+    if (finishOAuthExchange('X', response.data)) {
       await router.replace('/')
     }
   } catch (error) {
@@ -689,8 +722,8 @@ const handleXLogin = () => {
 <style scoped>
 .login-container {
   display: flex;
-  height: 100vh;
-  height: 100dvh;
+  height: calc(100vh - var(--nn-announcement-height, 0px));
+  height: calc(100dvh - var(--nn-announcement-height, 0px));
   width: 100%;
   overflow: hidden;
   color: var(--nn-text);

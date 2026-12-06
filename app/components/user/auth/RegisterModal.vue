@@ -68,7 +68,7 @@
             >账号</label>
           </div>
           <p class="field-hint">
-            4–32 位字母、数字或下划线
+            4–32 位字母、数字、下划线或连字符
           </p>
         </div>
 
@@ -292,8 +292,8 @@ const setFocused = (field: keyof typeof isFocused, value: boolean) => {
 
 const validateForm = () => {
   const account = form.account.trim().toLowerCase()
-  if (!/^[a-z0-9_]{4,32}$/.test(account)) {
-    alertService.warning('登录账户须为 4 至 32 位字母、数字或下划线')
+  if (!/^[a-z0-9_-]{4,32}$/.test(account)) {
+    alertService.warning('登录账户须为 4 至 32 位字母、数字、下划线或连字符')
     return null
   }
 

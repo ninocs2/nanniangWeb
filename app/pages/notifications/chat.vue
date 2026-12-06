@@ -175,7 +175,7 @@ watch(isLoggedIn, (loggedIn) => {
 <style scoped>
 .chat-layout-page {
   box-sizing: border-box;
-  height: 100dvh;
+  height: calc(100dvh - var(--nn-announcement-height, 0px));
   min-height: 0;
   padding: 1rem 1.25rem 1.25rem;
   overflow: hidden;
@@ -451,8 +451,7 @@ watch(isLoggedIn, (loggedIn) => {
 
 @media (max-width: 900px) {
   .chat-layout-page {
-    height: calc(100dvh - 64px - 56px - env(safe-area-inset-top)
-      - env(safe-area-inset-bottom));
+    height: calc(100dvh - var(--nn-chrome-top) - 56px - env(safe-area-inset-bottom) - var(--nn-announcement-height, 0px));
     min-height: 0;
     padding: 0;
     overflow: hidden;

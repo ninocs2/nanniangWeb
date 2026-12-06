@@ -367,6 +367,7 @@ const captchaVisible = ref(false)
 const sendCodeLoading = ref(false)
 const codeCountdown = ref(0)
 const agreementChecked = ref(false)
+const passwordCaptchaRequired = ref(false)
 const totpChallenge = ref<TotpChallenge | null>(null)
 const totpCode = ref('')
 const totpLoading = ref(false)
@@ -384,6 +385,7 @@ const submitDisabled = computed(() => (
 const submitText = computed(() => {
   if (isLoading.value) return '登录中…'
   if (loginMode.value === 'password' && captchaLoading.value) return '正在加载验证…'
+  if (loginMode.value === 'password' && passwordCaptchaRequired.value) return '验证并登录'
   return loginMode.value === 'code' ? '验证码登录' : '登录'
 })
 const runtimeConfig = useRuntimeConfig()
@@ -397,6 +399,27 @@ let captchaAttempt = 0
 let captchaEventsBound = false
 let captchaPurpose: CaptchaPurpose | null = null
 let codeTimer: number | undefined
+
+const asRecord = (value: unknown): Record<string, unknown> | null => (
+  typeof value === 'object' && value !== null
+    ? value as Record<string, unknown>
+    : null
+)
+
+const loginErrorMessage = (error: unknown): string => {
+  const record = asRecord(error)
+  const response = asRecord(record?.response)
+  const payload = asRecord(record?.data)
+    ?? asRecord(response?._data)
+    ?? asRecord(response?.data)
+  const candidates = [
+    payload?.message,
+    payload?.msg,
+    record?.message
+  ]
+  const message = candidates.find(value => typeof value === 'string')
+  return typeof message === 'string' ? message : ''
+}
 
 const setFocused = (field: keyof typeof isFocused, value: boolean) => {
   isFocused[field] = value
@@ -537,7 +560,39 @@ const handleLoginSubmit = () => {
     alertService.warning('请输入密码')
     return
   }
-  void openCaptcha('password')
+  if (passwordCaptchaRequired.value) {
+    void openCaptcha('password')
+    return
+  }
+  void handlePasswordLoginWithoutCaptcha()
+}
+
+const handlePasswordLoginWithoutCaptcha = async () => {
+  if (isLoading.value) return
+  isLoading.value = true
+  try {
+    const response = await loginRequest($api, {
+      account: form.IdNbr.trim(),
+      password: form.password,
+      lot_number: '',
+      captcha_output: '',
+      pass_token: '',
+      gen_time: ''
+    })
+    if (!isAuthSuccess(response) || !response.data) {
+      throw new Error(response.message || response.msg || '登录失败')
+    }
+    passwordCaptchaRequired.value = false
+    handleFirstFactor(response.data)
+  } catch (error) {
+    if (loginErrorMessage(error).includes('人机验证')) {
+      passwordCaptchaRequired.value = true
+      isLoading.value = false
+      void openCaptcha('password')
+    }
+  } finally {
+    isLoading.value = false
+  }
 }
 
 const handleSendLoginCode = () => {
@@ -601,6 +656,7 @@ const handleCodeLogin = async () => {
     }
 
     isLoading.value = false
+    passwordCaptchaRequired.value = false
     handleFirstFactor(response.data)
   } catch {
     isLoading.value = false
@@ -695,8 +751,13 @@ const handleCaptchaVerify = async (attempt: number, validation: GeetestResult) =
     captchaPurpose = null
     captchaVisible.value = false
     destroyGeetestGlobal()
+    passwordCaptchaRequired.value = true
   }
 }
+
+watch(() => form.IdNbr, () => {
+  passwordCaptchaRequired.value = false
+})
 </script>
 
 <style scoped>

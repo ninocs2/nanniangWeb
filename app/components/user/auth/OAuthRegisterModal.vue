@@ -1,0 +1,499 @@
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
+<script setup lang="ts">
+import { Check, Eye, EyeOff, UserPlus, X } from 'lucide-vue-next'
+import {
+  completeOAuthRegistration,
+  isAuthSuccess,
+  type LoginResult,
+  type OAuthRegistrationChallenge
+} from '@/api/auth'
+import { alertService } from '@/utils/alertService'
+
+const props = defineProps<{
+  challenge: OAuthRegistrationChallenge
+}>()
+
+const emit = defineEmits<{
+  success: [result: LoginResult]
+  cancel: []
+}>()
+
+const { $api } = useNuxtApp()
+const form = reactive({
+  account: '',
+  userName: props.challenge.suggestedUserName || '',
+  password: '',
+  confirmPassword: ''
+})
+const showPassword = ref(false)
+const showConfirmPassword = ref(false)
+const agreementChecked = ref(false)
+const loading = ref(false)
+
+const isFormComplete = computed(() => (
+  Boolean(form.account.trim())
+  && Boolean(form.userName.trim())
+  && Boolean(form.password)
+  && Boolean(form.confirmPassword)
+  && agreementChecked.value
+))
+
+const submit = async () => {
+  if (loading.value) return
+  const account = form.account.trim().toLowerCase()
+  const userName = form.userName.trim()
+  if (!/^[a-z0-9_-]{4,32}$/.test(account)) {
+    alertService.warning('登录账户须为 4 至 32 位字母、数字、下划线或连字符')
+    return
+  }
+  if (!userName || userName.length > 64) {
+    alertService.warning('显示名称不能为空且不能过长')
+    return
+  }
+  if (form.password.length < 8) {
+    alertService.warning('密码至少需要 8 个字符')
+    return
+  }
+  if (new TextEncoder().encode(form.password).byteLength > 72) {
+    alertService.warning('密码过长')
+    return
+  }
+  if (!/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]+$/.test(form.password)) {
+    alertService.warning('密码只能包含字母和数字，且两者均需出现')
+    return
+  }
+  if (form.password !== form.confirmPassword) {
+    alertService.warning('两次输入的密码不一致')
+    return
+  }
+
+  loading.value = true
+  try {
+    const response = await completeOAuthRegistration(
+      $api,
+      props.challenge.provider,
+      {
+        registrationToken: props.challenge.registrationToken,
+        account,
+        userName,
+        password: form.password
+      }
+    )
+    if (!isAuthSuccess(response) || !response.data) {
+      throw new Error(response.message || response.msg || '第三方账户注册失败')
+    }
+    emit('success', response.data)
+  } catch {
+    // 全局 $api 已显示服务端错误。
+  } finally {
+    loading.value = false
+  }
+}
+</script>
+
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
+<template>
+  <Teleport to="body">
+    <div
+      class="oauth-register-overlay"
+      @click.self="!loading && emit('cancel')"
+    >
+      <form
+        class="oauth-register-dialog"
+        @submit.prevent="submit"
+      >
+        <button
+          type="button"
+          class="oauth-register-close"
+          aria-label="关闭第三方注册"
+          :disabled="loading"
+          @click="emit('cancel')"
+        >
+          <X :size="18" />
+        </button>
+
+        <header>
+          <span class="oauth-register-icon">
+            <UserPlus :size="24" />
+          </span>
+          <div>
+            <p>{{ challenge.providerLabel }} OAUTH</p>
+            <h2>完成账户注册</h2>
+            <span>第三方身份已验证，请设置网站登录账户参数。</span>
+          </div>
+        </header>
+
+        <div class="oauth-register-email">
+          <span>已验证邮箱</span>
+          <strong>{{ challenge.email }}</strong>
+        </div>
+
+        <label>
+          <span>登录账户</span>
+          <input
+            v-model="form.account"
+            type="text"
+            autocomplete="username"
+            maxlength="32"
+            placeholder="由你设置，不会自动生成"
+            :disabled="loading"
+          >
+          <small>4 至 32 位字母、数字、下划线或连字符</small>
+        </label>
+
+        <label>
+          <span>显示名称</span>
+          <input
+            v-model="form.userName"
+            type="text"
+            autocomplete="nickname"
+            maxlength="64"
+            :disabled="loading"
+          >
+        </label>
+
+        <label>
+          <span>登录密码</span>
+          <span class="oauth-register-password">
+            <input
+              v-model="form.password"
+              :type="showPassword ? 'text' : 'password'"
+              autocomplete="new-password"
+              :disabled="loading"
+            >
+            <button
+              type="button"
+              :aria-label="showPassword ? '隐藏密码' : '显示密码'"
+              :disabled="loading"
+              @click="showPassword = !showPassword"
+            >
+              <EyeOff
+                v-if="showPassword"
+                :size="18"
+              />
+              <Eye
+                v-else
+                :size="18"
+              />
+            </button>
+          </span>
+          <small>至少 8 位，只能包含字母和数字，且两者均需出现</small>
+        </label>
+
+        <label>
+          <span>确认密码</span>
+          <span class="oauth-register-password">
+            <input
+              v-model="form.confirmPassword"
+              :type="showConfirmPassword ? 'text' : 'password'"
+              autocomplete="new-password"
+              :disabled="loading"
+            >
+            <button
+              type="button"
+              :aria-label="showConfirmPassword ? '隐藏确认密码' : '显示确认密码'"
+              :disabled="loading"
+              @click="showConfirmPassword = !showConfirmPassword"
+            >
+              <EyeOff
+                v-if="showConfirmPassword"
+                :size="18"
+              />
+              <Eye
+                v-else
+                :size="18"
+              />
+            </button>
+          </span>
+        </label>
+
+        <label class="oauth-register-agreement">
+          <input
+            v-model="agreementChecked"
+            type="checkbox"
+            :disabled="loading"
+          >
+          <span class="oauth-register-checkbox">
+            <Check
+              :size="13"
+              :stroke-width="3"
+            />
+          </span>
+          <span>
+            我已阅读并同意
+            <a
+              href="/protocal/agreement.html"
+              target="_blank"
+              rel="noopener noreferrer"
+            >用户协议</a>
+            和
+            <a
+              href="/protocal/privacyPolicy.html"
+              target="_blank"
+              rel="noopener noreferrer"
+            >隐私政策</a>
+          </span>
+        </label>
+
+        <button
+          type="submit"
+          class="oauth-register-submit"
+          :disabled="loading || !isFormComplete"
+        >
+          {{ loading ? '正在创建账户…' : `创建 ${challenge.providerLabel} 账户` }}
+        </button>
+      </form>
+    </div>
+  </Teleport>
+</template>
+
+<style scoped>
+.oauth-register-overlay {
+  display: grid;
+  position: fixed;
+  inset: 0;
+  z-index: 2300;
+  padding: 1rem;
+  overflow-y: auto;
+  background: var(--nn-overlay);
+  backdrop-filter: blur(8px);
+  place-items: center;
+}
+
+.oauth-register-dialog {
+  display: grid;
+  position: relative;
+  width: min(100%, 500px);
+  gap: 0.85rem;
+  padding: 1.4rem;
+  background: var(--nn-surface);
+  border: 1px solid var(--nn-line-sky);
+  border-radius: 18px;
+  box-shadow: var(--nn-shadow);
+}
+
+.oauth-register-close {
+  display: grid;
+  position: absolute;
+  top: 0.8rem;
+  right: 0.8rem;
+  width: 34px;
+  height: 34px;
+  color: var(--nn-text-muted);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+  place-items: center;
+}
+
+.oauth-register-close:hover {
+  color: var(--nn-text);
+  background: var(--nn-fill-hover);
+}
+
+.oauth-register-dialog > header {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding-right: 2rem;
+}
+
+.oauth-register-icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  color: var(--nn-sky);
+  background: rgb(91 206 250 / 12%);
+  border: 1px solid var(--nn-line-sky);
+  border-radius: 14px;
+  place-items: center;
+}
+
+.oauth-register-dialog header p {
+  margin: 0;
+  color: var(--nn-sky);
+  font-size: 0.64rem;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+}
+
+.oauth-register-dialog header h2 {
+  margin: 0.15rem 0 0;
+  color: var(--nn-text);
+  font-size: 1.2rem;
+}
+
+.oauth-register-dialog header div > span {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--nn-text-muted);
+  font-size: 0.75rem;
+}
+
+.oauth-register-email {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 0.75rem;
+  background: var(--nn-field);
+  border: 1px solid var(--nn-line);
+  border-radius: 10px;
+}
+
+.oauth-register-email span {
+  color: var(--nn-text-muted);
+  font-size: 0.75rem;
+}
+
+.oauth-register-email strong {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--nn-text-soft);
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oauth-register-dialog > label {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.oauth-register-dialog > label > span:first-child {
+  color: var(--nn-text-soft);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.oauth-register-dialog input:not([type="checkbox"]) {
+  width: 100%;
+  height: 42px;
+  padding: 0 0.75rem;
+  color: var(--nn-text);
+  font: inherit;
+  font-size: 0.86rem;
+  background: var(--nn-field);
+  border: 1px solid var(--nn-line);
+  border-radius: 10px;
+  outline: none;
+}
+
+.oauth-register-dialog input:focus {
+  border-color: var(--nn-sky);
+  box-shadow: 0 0 0 3px rgb(91 206 250 / 18%);
+}
+
+.oauth-register-dialog small {
+  color: var(--nn-text-muted);
+  font-size: 0.68rem;
+  line-height: 1.45;
+}
+
+.oauth-register-password {
+  display: block;
+  position: relative;
+}
+
+.oauth-register-password input {
+  padding-right: 2.7rem !important;
+}
+
+.oauth-register-password button {
+  display: grid;
+  position: absolute;
+  top: 50%;
+  right: 0.35rem;
+  width: 34px;
+  height: 34px;
+  color: var(--nn-text-muted);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  transform: translateY(-50%);
+  place-items: center;
+}
+
+.oauth-register-password button:hover {
+  color: var(--nn-text);
+  background: var(--nn-fill-hover);
+}
+
+.oauth-register-agreement {
+  display: flex !important;
+  align-items: flex-start;
+  gap: 0.55rem !important;
+  color: var(--nn-text-muted);
+  font-size: 0.72rem;
+  line-height: 1.55;
+  cursor: pointer;
+}
+
+.oauth-register-agreement > input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.oauth-register-checkbox {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  margin-top: 0.05rem;
+  color: transparent;
+  background: var(--nn-field);
+  border: 1px solid var(--nn-line);
+  border-radius: 5px;
+  place-items: center;
+}
+
+.oauth-register-agreement > input:checked + .oauth-register-checkbox {
+  color: var(--nn-ink);
+  background: var(--nn-brand);
+  border-color: transparent;
+}
+
+.oauth-register-agreement a {
+  color: var(--nn-sky);
+}
+
+.oauth-register-submit {
+  min-height: 44px;
+  color: var(--nn-ink);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 750;
+  cursor: pointer;
+  background: var(--nn-brand);
+  border: 0;
+  border-radius: 10px;
+}
+
+.oauth-register-submit:disabled,
+.oauth-register-close:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+@media (max-width: 560px) {
+  .oauth-register-overlay {
+    align-items: start;
+    padding: 0.75rem;
+  }
+
+  .oauth-register-dialog {
+    margin: 0.75rem 0;
+    padding: 1.1rem;
+  }
+
+  .oauth-register-email {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+}
+</style>

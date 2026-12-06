@@ -872,7 +872,7 @@ watch(isLoggedIn, (loggedIn) => {
 
 <style scoped>
 .chat-page {
-  height: calc(100dvh - 4rem);
+  height: calc(100dvh - 4rem - var(--nn-announcement-height, 0px));
   min-height: 480px;
   padding: 1.5rem;
   color: var(--nn-text-soft);
@@ -1555,7 +1555,7 @@ watch(isLoggedIn, (loggedIn) => {
 
 @media (max-width: 900px) {
   .chat-page {
-    height: calc(100dvh - 64px - 56px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    height: calc(100dvh - var(--nn-chrome-top) - 56px - env(safe-area-inset-bottom) - var(--nn-announcement-height, 0px));
     min-height: 420px;
     padding: 0;
   }

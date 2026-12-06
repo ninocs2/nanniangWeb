@@ -106,6 +106,27 @@ export interface TotpChallenge {
 
 export type AuthLoginResult = LoginResult | TotpChallenge
 
+export interface OAuthRegistrationChallenge {
+  registrationToken: string
+  provider: 'github' | 'google' | 'x'
+  providerLabel: string
+  email: string
+  suggestedUserName: string
+  expiresIn: number
+}
+
+export interface OAuthExchangeResult {
+  login: AuthLoginResult | null
+  registration: OAuthRegistrationChallenge | null
+}
+
+export interface OAuthRegistrationRequest {
+  registrationToken: string
+  account: string
+  userName: string
+  password: string
+}
+
 export interface RefreshRequest {
   refreshToken: string
 }
@@ -136,6 +157,8 @@ export interface ResetPasswordRequest {
 }
 
 export type LoginResponse = ApiResponse<AuthLoginResult>
+export type OAuthExchangeResponse = ApiResponse<OAuthExchangeResult>
+export type OAuthRegistrationResponse = ApiResponse<LoginResult>
 export type LoginCodeSendResponse = ApiResponse<LoginCodeSendResult>
 export type RegisterResponse = ApiResponse<RegistrationResult>
 export type RefreshResponse = ApiResponse<LoginResult>
@@ -149,6 +172,12 @@ export function isTotpChallenge(
   result: AuthLoginResult | null | undefined
 ): result is TotpChallenge {
   return Boolean(result && 'totpRequired' in result && result.totpRequired)
+}
+
+export function isOAuthRegistrationChallenge(
+  result: OAuthExchangeResult | null | undefined
+): result is OAuthExchangeResult & { registration: OAuthRegistrationChallenge } {
+  return Boolean(result?.registration?.registrationToken)
 }
 
 export function login(request: typeof $fetch, body: LoginRequest): Promise<LoginResponse> {
@@ -263,8 +292,8 @@ export function fetchCurrentUser(request: typeof $fetch, accessToken: string): P
 export function exchangeGithubCode(
   request: typeof $fetch,
   code: string
-): Promise<LoginResponse> {
-  return request<LoginResponse>(AUTH_ENDPOINTS.githubExchange, {
+): Promise<OAuthExchangeResponse> {
+  return request<OAuthExchangeResponse>(AUTH_ENDPOINTS.githubExchange, {
     method: 'POST',
     body: { code } satisfies GithubExchangeRequest,
     retry: 0,
@@ -275,8 +304,8 @@ export function exchangeGithubCode(
 export function exchangeGoogleCode(
   request: typeof $fetch,
   code: string
-): Promise<LoginResponse> {
-  return request<LoginResponse>(AUTH_ENDPOINTS.googleExchange, {
+): Promise<OAuthExchangeResponse> {
+  return request<OAuthExchangeResponse>(AUTH_ENDPOINTS.googleExchange, {
     method: 'POST',
     body: { code } satisfies GoogleExchangeRequest,
     retry: 0,
@@ -287,11 +316,27 @@ export function exchangeGoogleCode(
 export function exchangeXCode(
   request: typeof $fetch,
   code: string
-): Promise<LoginResponse> {
-  return request<LoginResponse>(AUTH_ENDPOINTS.xExchange, {
+): Promise<OAuthExchangeResponse> {
+  return request<OAuthExchangeResponse>(AUTH_ENDPOINTS.xExchange, {
     method: 'POST',
     body: { code } satisfies XExchangeRequest,
     retry: 0,
     timeout: 15000
   })
+}
+
+export function completeOAuthRegistration(
+  request: typeof $fetch,
+  provider: OAuthRegistrationChallenge['provider'],
+  body: OAuthRegistrationRequest
+): Promise<OAuthRegistrationResponse> {
+  return request<OAuthRegistrationResponse>(
+    `/api/auth/oauth/${encodeURIComponent(provider)}/register`,
+    {
+      method: 'POST',
+      body,
+      retry: 0,
+      timeout: 15000
+    }
+  )
 }
