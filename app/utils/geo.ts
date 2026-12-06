@@ -51,3 +51,20 @@ export function wgs84ToGcj02(
     / (AXIS / squareRootMagic * Math.cos(radianLatitude) * PI)
   return [longitude + longitudeDelta, latitude + latitudeDelta]
 }
+
+/** 高德行政区边界为 GCJ-02；传入后端的用户坐标为 WGS-84。 */
+export function gcj02ToWgs84(
+  longitude: number,
+  latitude: number
+): [longitude: number, latitude: number] {
+  if (outOfChina(longitude, latitude)) return [longitude, latitude]
+  let resultLongitude = longitude
+  let resultLatitude = latitude
+  for (let index = 0; index < 5; index++) {
+    const [convertedLongitude, convertedLatitude]
+      = wgs84ToGcj02(resultLongitude, resultLatitude)
+    resultLongitude -= convertedLongitude - longitude
+    resultLatitude -= convertedLatitude - latitude
+  }
+  return [resultLongitude, resultLatitude]
+}

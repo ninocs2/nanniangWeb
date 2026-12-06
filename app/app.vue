@@ -1,12 +1,15 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
-<script setup>
+<script setup lang="ts">
+import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import { alertService } from '@/utils/alertService'
 import ConfirmDialog from '@/components/window/ConfirmDialog.vue'
+import LoadingGif from '@/components/load/LoadingGif.vue'
 
 const title = '男娘❀femboy'
 const description = 'A production-ready starter template powered by Nuxt UI. Build beautiful, accessible, and performant applications in minutes, not hours.'
 const route = useRoute()
 const { clearSession } = useAuthSession()
+const routeLoading = useState<boolean>('global-route-loading', () => false)
 const showLogoutConfirm = ref(false)
 const currentPageTitle = computed(() => (
   typeof route.meta.title === 'string' ? route.meta.title : ''
@@ -15,7 +18,7 @@ const documentTitle = computed(() => (
   currentPageTitle.value ? `${currentPageTitle.value}-${title}` : title
 ))
 
-const pageKey = currentRoute => (
+const pageKey = (currentRoute: RouteLocationNormalizedLoaded) => (
   currentRoute.path.startsWith('/notifications/chat')
     ? '/notifications/chat'
     : currentRoute.path
@@ -43,6 +46,7 @@ useSeoMeta({
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
   <SideMenu @logout="handleLogoutRequest" />
+  <LoadingGif :show="routeLoading" />
   <UApp>
     <div
       class="app-content"

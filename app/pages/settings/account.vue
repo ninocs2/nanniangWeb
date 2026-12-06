@@ -35,7 +35,11 @@ const { session, isLoggedIn, accessToken, setSession, clearSession } = useAuthSe
 const userInfo = computed(() => session.value?.user ?? null)
 
 const bindings = ref<OAuthBinding[]>([])
-const bindingLoading = reactive<Record<string, boolean>>({ github: false, google: false })
+const bindingLoading = reactive<Record<string, boolean>>({
+  github: false,
+  google: false,
+  x: false
+})
 const pendingUnbind = ref<OAuthBinding | null>(null)
 const showUnbindConfirm = ref(false)
 const showEmailForm = ref(false)
@@ -114,10 +118,24 @@ const loadBindings = async () => {
   }
 }
 
+const oauthProviderLabel = (provider: string) => {
+  if (provider === 'github') return 'GitHub'
+  if (provider === 'google') return 'Google'
+  if (provider === 'x') return 'X'
+  return provider
+}
+
+const oauthProviderIcon = (provider: string) => {
+  if (provider === 'github') return 'i-simple-icons-github'
+  if (provider === 'google') return 'i-simple-icons-google'
+  if (provider === 'x') return 'i-simple-icons-x'
+  return 'i-lucide-link'
+}
+
 const handleBindingResult = () => {
   const provider = queryText(route.query.binding)
   const error = queryText(route.query.binding_error)
-  if (provider) alertService.success(`${provider === 'github' ? 'GitHub' : 'Google'} 绑定成功`)
+  if (provider) alertService.success(`${oauthProviderLabel(provider)} 绑定成功`)
   if (error) alertService.error(error)
   clearBindingQuery()
 }
@@ -429,9 +447,7 @@ watch(isLoggedIn, (loggedIn) => {
               >
                 <div class="binding-main">
                   <UIcon
-                    :name="binding.provider === 'github'
-                      ? 'i-simple-icons-github'
-                      : 'i-simple-icons-google'"
+                    :name="oauthProviderIcon(binding.provider)"
                     :size="20"
                     class="binding-provider-icon"
                   />

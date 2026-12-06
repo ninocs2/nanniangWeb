@@ -122,7 +122,29 @@
             </svg>
             <span>{{ googleLoading ? '正在前往 Google…' : '通过 Google 继续' }}</span>
           </button>
+
+          <button
+            type="button"
+            class="social-btn x-btn"
+            :disabled="xLoading"
+            @click="handleXLogin"
+          >
+            <svg
+              class="social-icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                fill="currentColor"
+                d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.451-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117l11.966 15.644Z"
+              />
+            </svg>
+            <span>{{ xLoading ? '正在前往 X…' : '通过 X 继续' }}</span>
+          </button>
         </div>
+        <p class="social-login-note">
+          不支持"简中区"第三方登录,我已经怕了(
+        </p>
         <template v-if="registrationEnabled">
           <h2 class="section-title">
             没有账号？
@@ -215,6 +237,7 @@ import { useRoute, useRouter } from 'vue-router'
 import {
   exchangeGithubCode,
   exchangeGoogleCode,
+  exchangeXCode,
   isAuthSuccess,
   type LoginResult
 } from '@/api/auth'
@@ -259,6 +282,7 @@ const showRegisterModal = ref(initialAuthMode === 'register')
 const loginInitialAccount = ref('')
 const githubLoading = ref(false)
 const googleLoading = ref(false)
+const xLoading = ref(false)
 let accessDenied = false
 
 const syncAuthQuery = (mode: AuthModalMode) => {
@@ -348,7 +372,7 @@ const queryText = (value: unknown) => {
   return typeof current === 'string' ? current : ''
 }
 
-const oauthSuccessMessage = (provider: 'GitHub' | 'Google', result: LoginResult) => (
+const oauthSuccessMessage = (provider: 'GitHub' | 'Google' | 'X', result: LoginResult) => (
   result.pendingDeletionCancelled
     ? `${provider} 登录成功，注销申请已撤销`
     : `${provider} 登录成功`
@@ -439,6 +463,48 @@ const handleGoogleCallback = async () => {
   }
 }
 
+const clearXQuery = () => {
+  if (route.query.x_code === undefined && route.query.x_error === undefined) return
+  const query = { ...route.query }
+  delete query.x_code
+  delete query.x_error
+  void router.replace({ query }).catch((error: unknown) => {
+    console.error('清理 X 登录参数失败:', error)
+  })
+}
+
+const handleXCallback = async () => {
+  const callbackError = queryText(route.query.x_error)
+  if (callbackError) {
+    alertService.error(callbackError)
+    clearXQuery()
+    return
+  }
+
+  const code = queryText(route.query.x_code)
+  if (!code) return
+
+  xLoading.value = true
+  try {
+    const response = await exchangeXCode($api, code)
+    if (!isAuthSuccess(response) || !response.data) {
+      throw new Error(response.message || response.msg || 'X 登录失败')
+    }
+
+    accessDenied = true
+    setSession(response.data)
+    alertService.success(oauthSuccessMessage('X', response.data))
+    await router.replace('/')
+  } catch (error) {
+    console.error('X 登录失败:', error)
+    if (typeof error === 'object' && error !== null && 'response' in error) return
+    alertService.error(error instanceof Error ? error.message : 'X 登录失败，请重试')
+  } finally {
+    xLoading.value = false
+    clearXQuery()
+  }
+}
+
 const denyAuthenticatedAccess = () => {
   if (!import.meta.client || !isLoggedIn.value || accessDenied) return
   accessDenied = true
@@ -484,7 +550,7 @@ const isBlinking = ref(true)
 
 // 背景图片数组
 const backgroundImages = Array.from({ length: 6 }, (_, i) =>
-  `https://s3.mcgo.api.ernai.net/pictures/web/contexts/login/start_${i + 1}.jpg`
+  `https://s3.api.ernai.net/pictures/web/contexts/login/start_${i + 1}.jpg`
 )
 
 // 当前显示的图片
@@ -566,6 +632,7 @@ onMounted(() => {
   void typeText()
   void handleGithubCallback()
   void handleGoogleCallback()
+  void handleXCallback()
 })
 
 onUnmounted(() => {
@@ -582,6 +649,12 @@ const handleGoogleLogin = () => {
   if (googleLoading.value) return
   googleLoading.value = true
   window.location.assign('/api/auth/oauth/google/authorize')
+}
+
+const handleXLogin = () => {
+  if (xLoading.value) return
+  xLoading.value = true
+  window.location.assign('/api/auth/oauth/x/authorize')
 }
 </script>
 
@@ -1101,6 +1174,33 @@ const handleGoogleLogin = () => {
   cursor: wait;
   opacity: 0.68;
   transform: none;
+}
+
+.x-btn {
+  color: #fff;
+  background: #0f1419;
+  border-color: rgb(255 255 255 / 28%);
+}
+
+.x-btn:hover {
+  background: #000;
+  border-color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 35%);
+}
+
+.x-btn:disabled {
+  cursor: wait;
+  opacity: 0.65;
+  transform: none;
+}
+
+.social-login-note {
+  margin: -0.2rem 0 0;
+  color: var(--nn-text-muted);
+  font-size: 0.74rem;
+  line-height: 1.55;
+  text-align: center;
 }
 
 /* 添加新的标题样式 */

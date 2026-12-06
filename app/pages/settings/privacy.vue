@@ -5,6 +5,7 @@ import {
   LocateFixed,
   MapPin,
   Save,
+  Share2,
   Star,
   Trash2,
   UserPlus,
@@ -35,6 +36,7 @@ const form = reactive<PrivacySettingsRequest>({
   showFollowers: true,
   showFollowing: true,
   showLocation: false,
+  showSocialLinks: false,
   latitude: null,
   longitude: null
 })
@@ -51,6 +53,7 @@ const fillForm = () => {
   form.showFollowers = userInfo.value.showFollowers !== false
   form.showFollowing = userInfo.value.showFollowing !== false
   form.showLocation = userInfo.value.showLocation === true
+  form.showSocialLinks = userInfo.value.showSocialLinks === true
   let latitude = typeof userInfo.value.latitude === 'number'
     && Number.isFinite(userInfo.value.latitude)
     ? userInfo.value.latitude
@@ -101,6 +104,7 @@ const handleSave = async () => {
       showFollowers: form.showFollowers,
       showFollowing: form.showFollowing,
       showLocation: form.showLocation,
+      showSocialLinks: form.showSocialLinks,
       latitude: form.latitude,
       longitude: form.longitude
     })
@@ -308,6 +312,31 @@ const locateCurrentPosition = () => {
               <span />
             </button>
           </section>
+
+          <section
+            class="privacy-option"
+            style="--row-index: 5"
+          >
+            <span class="option-icon social">
+              <Share2 :size="20" />
+            </span>
+            <div class="option-copy">
+              <h2>公开我的 GitHub 与 X 主页</h2>
+              <p>开启后，其他用户可以在你的空间看到已绑定的 GitHub/X 主页链接；关闭后不会公开展示第三方主页。</p>
+            </div>
+            <button
+              type="button"
+              class="privacy-switch"
+              :class="{ active: form.showSocialLinks }"
+              role="switch"
+              :aria-checked="form.showSocialLinks"
+              aria-label="公开我的 GitHub 与 X 主页"
+              :disabled="saving"
+              @click="form.showSocialLinks = !form.showSocialLinks"
+            >
+              <span />
+            </button>
+          </section>
         </div>
 
         <section class="location-panel">
@@ -318,7 +347,7 @@ const locateCurrentPosition = () => {
                 地图位置
               </span>
               <strong>{{ locationSummary }}</strong>
-              <p>点击获取按钮直接读取浏览器当前位置，不展开地图。精确经纬度可能暴露实际活动范围，请仅在你愿意公开时开启地图显示。</p>
+              <p>需要获取定位权限,公开您的定位我们会在此定位上加模糊定位</p>
             </div>
             <div class="location-panel-actions">
               <button
@@ -345,7 +374,7 @@ const locateCurrentPosition = () => {
         </section>
 
         <footer class="privacy-actions">
-          <p>五个开关互相独立，保存后立即生效。</p>
+          <p>六个开关互相独立，保存后立即生效。</p>
           <button
             type="button"
             class="save-btn"
@@ -430,6 +459,12 @@ const locateCurrentPosition = () => {
   color: var(--nn-sky);
   background: rgb(91 206 250 / 12%);
   border-color: var(--nn-line-sky);
+}
+
+.option-icon.social {
+  color: #93c5fd;
+  background: rgb(59 130 246 / 12%);
+  border-color: rgb(59 130 246 / 22%);
 }
 
 .option-copy h2 {

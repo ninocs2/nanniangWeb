@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import {
   CalendarDays,
+  ExternalLink,
   Link2,
   MapPin,
   MessageCircle,
@@ -61,6 +62,16 @@ const birthday = computed(() => formatProfileDate(props.profile.birthday, {
 const publicFacts = computed(() => (
   props.profile.sexualOrientation?.trim()
     ? [props.profile.sexualOrientation]
+    : []
+))
+const socialLinks = computed(() => (
+  Array.isArray(props.profile.socialLinks)
+    ? props.profile.socialLinks.filter(link => (
+        link
+        && (link.provider === 'github' || link.provider === 'x')
+        && typeof link.url === 'string'
+        && link.url.startsWith('https://')
+      ))
     : []
 ))
 const displayedFollowerCount = computed(() => (
@@ -180,6 +191,31 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
       <p class="space-bio">
         {{ profile.bio?.trim() || '这个用户还没有填写个人简介。' }}
       </p>
+
+      <div
+        v-if="socialLinks.length"
+        class="space-social-links"
+        aria-label="用户的第三方主页"
+      >
+        <NuxtLink
+          v-for="link in socialLinks"
+          :key="link.provider"
+          :to="link.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="space-social-link"
+          :aria-label="`在新标签页打开该用户的 ${link.label || link.provider} 主页`"
+        >
+          <UIcon
+            :name="link.provider === 'github'
+              ? 'i-simple-icons-github'
+              : 'i-simple-icons-x'"
+            class="space-social-icon"
+          />
+          <span>{{ link.label || link.provider }}</span>
+          <ExternalLink :size="13" />
+        </NuxtLink>
+      </div>
 
       <div class="space-facts">
         <span class="space-fact space-location">
@@ -451,6 +487,43 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
   overflow-wrap: anywhere;
   white-space: pre-line;
   text-shadow: 0 2px 12px rgb(0 0 0 / 46%);
+}
+
+.space-social-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.space-social-link {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.7rem;
+  color: var(--nn-text-soft);
+  font-size: 0.76rem;
+  font-weight: 650;
+  text-decoration: none;
+  background: rgb(255 255 255 / 8%);
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 999px;
+  backdrop-filter: blur(10px);
+  transition:
+    color 0.16s ease,
+    background-color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.space-social-link:hover {
+  color: var(--nn-text);
+  background: rgb(255 255 255 / 14%);
+  border-color: rgb(255 255 255 / 26%);
+}
+
+.space-social-icon {
+  width: 16px;
+  height: 16px;
 }
 
 .space-facts {

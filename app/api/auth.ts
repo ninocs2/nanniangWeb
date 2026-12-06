@@ -11,7 +11,8 @@ const AUTH_ENDPOINTS = {
   refresh: '/api/auth/refresh',
   me: '/api/auth/me',
   githubExchange: '/api/auth/oauth/github/exchange',
-  googleExchange: '/api/auth/oauth/google/exchange'
+  googleExchange: '/api/auth/oauth/google/exchange',
+  xExchange: '/api/auth/oauth/x/exchange'
 } as const
 
 export interface AuthUser {
@@ -31,6 +32,7 @@ export interface AuthUser {
   showFollowers: boolean
   showFollowing: boolean
   showLocation: boolean
+  showSocialLinks: boolean
   latitude: number | null
   longitude: number | null
   createdAt: string
@@ -104,6 +106,10 @@ export interface GithubExchangeRequest {
 }
 
 export interface GoogleExchangeRequest {
+  code: string
+}
+
+export interface XExchangeRequest {
   code: string
 }
 
@@ -245,6 +251,18 @@ export function exchangeGoogleCode(
   return request<LoginResponse>(AUTH_ENDPOINTS.googleExchange, {
     method: 'POST',
     body: { code } satisfies GoogleExchangeRequest,
+    retry: 0,
+    timeout: 15000
+  })
+}
+
+export function exchangeXCode(
+  request: typeof $fetch,
+  code: string
+): Promise<LoginResponse> {
+  return request<LoginResponse>(AUTH_ENDPOINTS.xExchange, {
+    method: 'POST',
+    body: { code } satisfies XExchangeRequest,
     retry: 0,
     timeout: 15000
   })

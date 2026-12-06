@@ -18,6 +18,11 @@ export const sideMenuItems: SideMenuItem[] = [
     to: '/'
   },
   {
+    label: '发现',
+    icon: 'i-lucide-search',
+    to: '/discover'
+  },
+  {
     label: '聚集地-地区分布',
     icon: 'i-lucide-map',
     to: '/map'

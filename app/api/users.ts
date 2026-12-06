@@ -13,12 +13,19 @@ export interface PublicUserProfile {
   sexualOrientation: string | null
   createdAt: string | null
   ipLocation: string
+  socialLinks: PublicSocialLink[]
   followingCount: number
   followerCount: number
   likesVisible?: boolean
   favoritesVisible?: boolean
   followersVisible?: boolean
   followingVisible?: boolean
+}
+
+export interface PublicSocialLink {
+  provider: 'github' | 'x'
+  label: string
+  url: string
 }
 
 export interface PublicUserActivity {
@@ -63,6 +70,7 @@ export interface PrivacySettingsRequest {
   showFollowers: boolean
   showFollowing: boolean
   showLocation: boolean
+  showSocialLinks: boolean
   latitude: number | null
   longitude: number | null
 }
@@ -78,7 +86,7 @@ export interface UploadedProfileImage {
 }
 
 export interface OAuthBinding {
-  provider: 'github' | 'google'
+  provider: 'github' | 'google' | 'x'
   label: string
   connected: boolean
   email: string | null
@@ -122,6 +130,22 @@ export interface UserMapHeatmap {
   points: UserMapHeatmapPoint[]
   gridSizeDegrees: number
   truncated: boolean
+}
+
+export interface DiscoverUser {
+  account: string
+  userName: string
+  avatarUrl: string | null
+  bannerUrl: string | null
+  bio: string | null
+  ipLocation: string | null
+  distanceKm: number | null
+}
+
+export interface DiscoverRegionSearchRequest {
+  q?: string
+  polygons: Array<Array<[number, number]>>
+  limit?: number
 }
 
 export function fetchCurrentUserSpace(
@@ -506,4 +530,63 @@ export async function fetchUserMapHeatmap(
     ...response.data,
     points: normalizedPoints
   }
+}
+
+export async function fetchDiscoverUsers(
+  request: typeof $fetch,
+  accessToken: string,
+  options: {
+    q?: string
+    nearby?: boolean
+    limit?: number
+  },
+  signal?: AbortSignal
+): Promise<DiscoverUser[]> {
+  const response = await request<ApiResponse<DiscoverUser[]>>('/api/users/discover', {
+    headers: {
+      Authorization: `Bearer ${accessToken}`
+    },
+    query: {
+      q: options.q?.trim() || undefined,
+      nearby: options.nearby ? 'true' : 'false',
+      limit: options.limit ?? 30
+    },
+    signal,
+    timeout: 10000,
+    retry: 0
+  })
+  if (!['0', '200'].includes(String(response.code)) || !Array.isArray(response.data)) {
+    throw new Error(response.message || response.msg || '用户加载失败')
+  }
+  return response.data
+}
+
+export async function fetchDiscoverUsersByRegion(
+  request: typeof $fetch,
+  accessToken: string,
+  body: DiscoverRegionSearchRequest,
+  signal?: AbortSignal
+): Promise<DiscoverUser[]> {
+  const response = await request<ApiResponse<DiscoverUser[]>>('/api/users/discover/region', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`
+    },
+    body: {
+      q: body.q?.trim() || undefined,
+      polygons: body.polygons.map(polygon => (
+        {
+          points: polygon.map(([longitude, latitude]) => ({ longitude, latitude }))
+        }
+      )),
+      limit: body.limit ?? 30
+    },
+    signal,
+    timeout: 15000,
+    retry: 0
+  })
+  if (!['0', '200'].includes(String(response.code)) || !Array.isArray(response.data)) {
+    throw new Error(response.message || response.msg || '地区用户加载失败')
+  }
+  return response.data
 }
