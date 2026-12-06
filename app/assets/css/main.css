@@ -236,7 +236,7 @@ html.light {
 .settings-shell-layout {
   display: grid;
   width: min(100%, 1200px);
-  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-columns: 280px minmax(0, 1fr);
   align-items: start;
   gap: 1.4rem;
   margin: 0 auto;

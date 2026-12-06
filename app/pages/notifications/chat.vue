@@ -5,6 +5,7 @@ import {
   fetchPrivateConversationList,
   type PrivateConversationPreview
 } from '@/api/notifications'
+import ChatConversationSkeleton from '@/components/notifications/ChatConversationSkeleton.vue'
 import { useNotificationUnread } from '@/composables/useNotificationUnread'
 
 const route = useRoute()
@@ -13,7 +14,7 @@ const { $api } = useNuxtApp()
 const { isLoggedIn, accessToken } = useAuthSession()
 const { unread, refresh: refreshUnread } = useNotificationUnread()
 const conversations = ref<PrivateConversationPreview[]>([])
-const loading = ref(false)
+const loading = ref(true)
 const loadError = ref('')
 const hasActiveConversation = computed(() => Boolean(route.params.account))
 
@@ -108,17 +109,10 @@ watch(isLoggedIn, (loggedIn) => {
           </button>
         </div>
 
-        <div
+        <ChatConversationSkeleton
           v-if="loading && !conversations.length"
-          class="chat-sidebar-loading"
-          role="status"
-        >
-          <span
-            class="chat-sidebar-spinner"
-            aria-hidden="true"
-          />
-          <span class="chat-sr-only">正在加载私聊会话…</span>
-        </div>
+          :count="6"
+        />
 
         <ol
           v-else-if="conversations.length"
@@ -387,7 +381,6 @@ watch(isLoggedIn, (loggedIn) => {
   place-items: center;
 }
 
-.chat-sidebar-loading,
 .chat-sidebar-empty {
   display: grid;
   min-height: 220px;
@@ -400,26 +393,6 @@ watch(isLoggedIn, (loggedIn) => {
   text-align: center;
 }
 
-.chat-sidebar-spinner {
-  width: 22px;
-  height: 22px;
-  border: 2px solid var(--nn-line);
-  border-top-color: var(--nn-sky);
-  border-radius: 50%;
-  animation: chat-row-spin 0.75s linear infinite;
-}
-
-.chat-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  border: 0;
-  clip-path: inset(50%);
-}
-
 @keyframes chat-row-in {
   from {
     opacity: 0;
@@ -429,12 +402,6 @@ watch(isLoggedIn, (loggedIn) => {
   to {
     opacity: 1;
     transform: none;
-  }
-}
-
-@keyframes chat-row-spin {
-  to {
-    transform: rotate(360deg);
   }
 }
 

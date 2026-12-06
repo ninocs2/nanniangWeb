@@ -18,6 +18,7 @@ import {
   markNotificationRead,
   type NotificationItem
 } from '@/api/notifications'
+import NotificationListSkeleton from '@/components/notifications/NotificationListSkeleton.vue'
 import { useNotificationUnread } from '@/composables/useNotificationUnread'
 import { publicProfilePath } from '@/api/users'
 
@@ -34,7 +35,7 @@ const { $api } = useNuxtApp()
 const { isLoggedIn, accessToken } = useAuthSession()
 const { unread, setUnread, refresh: refreshUnread } = useNotificationUnread()
 const items = ref<NotificationItem[]>([])
-const loading = ref(false)
+const loading = ref(true)
 const markingAll = ref(false)
 const loadError = ref('')
 const failedAvatarIds = ref(new Set<string>())
@@ -338,17 +339,10 @@ watch(activeFilter, () => {
         </button>
       </div>
 
-      <div
+      <NotificationListSkeleton
         v-if="loading && !items.length"
-        class="notification-loading"
-        role="status"
-      >
-        <span
-          class="notification-spinner"
-          aria-hidden="true"
-        />
-        <span class="notification-sr-only">正在加载消息…</span>
-      </div>
+        :count="5"
+      />
 
       <Transition
         v-else
@@ -734,40 +728,12 @@ watch(activeFilter, () => {
   border-radius: 8px;
 }
 
-.notification-loading,
 .notification-empty {
   display: grid;
   min-height: 260px;
   align-content: center;
   justify-items: center;
   color: var(--nn-text-muted);
-}
-
-.notification-spinner {
-  width: 26px;
-  height: 26px;
-  border: 2px solid var(--nn-line);
-  border-top-color: var(--nn-sky);
-  border-radius: 50%;
-  animation: notification-spin 0.75s linear infinite;
-}
-
-.notification-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  border: 0;
-  clip: rect(0, 0, 0, 0);
-  clip-path: inset(50%);
-}
-
-@keyframes notification-spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 .notification-empty {

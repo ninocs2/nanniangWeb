@@ -23,6 +23,7 @@ import {
   type DynamicLocation,
   type UploadedDynamicMedia
 } from '@/api/dynamics'
+import ChatMessageSkeleton from '@/components/notifications/ChatMessageSkeleton.vue'
 import { normalizePublicAccount, publicProfilePath } from '@/api/users'
 import { useNotificationUnread } from '@/composables/useNotificationUnread'
 import { useSystemConfig } from '@/api/system'
@@ -39,7 +40,7 @@ const { refresh: refreshUnread } = useNotificationUnread()
 const { data: systemConfig } = await useSystemConfig()
 const conversation = ref<PrivateConversation | null>(null)
 const content = ref('')
-const loading = ref(false)
+const loading = ref(true)
 const sending = ref(false)
 const errorMessage = ref('')
 const messageList = ref<HTMLElement | null>(null)
@@ -466,6 +467,18 @@ watch(isLoggedIn, (loggedIn) => {
           </span>
         </NuxtLink>
         <span
+          v-else-if="loading"
+          class="chat-peer chat-peer--skeleton"
+          role="status"
+          aria-label="正在加载私聊用户"
+        >
+          <span class="nn-skeleton chat-peer-skeleton-avatar" />
+          <span class="chat-peer-skeleton-copy">
+            <span class="nn-skeleton chat-peer-skeleton-name" />
+            <span class="nn-skeleton chat-peer-skeleton-handle" />
+          </span>
+        </span>
+        <span
           v-else
           class="chat-peer chat-peer--placeholder"
         >私聊</span>
@@ -476,17 +489,10 @@ watch(isLoggedIn, (loggedIn) => {
         class="chat-messages"
         aria-live="polite"
       >
-        <div
+        <ChatMessageSkeleton
           v-if="loading && !displayMessages.length"
-          class="chat-loading"
-          role="status"
-        >
-          <span
-            class="chat-spinner"
-            aria-hidden="true"
-          />
-          <span class="chat-sr-only">正在加载私聊…</span>
-        </div>
+          :count="6"
+        />
 
         <div
           v-else-if="errorMessage && !displayMessages.length"
@@ -964,6 +970,30 @@ watch(isLoggedIn, (loggedIn) => {
   color: var(--nn-text-muted);
 }
 
+.chat-peer-skeleton-avatar {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+
+.chat-peer-skeleton-copy {
+  display: grid;
+  min-width: 0;
+  gap: 0.38rem;
+}
+
+.chat-peer-skeleton-name {
+  width: 6.2rem;
+  height: 0.78rem;
+}
+
+.chat-peer-skeleton-handle {
+  width: 9.2rem;
+  max-width: 42vw;
+  height: 0.62rem;
+}
+
 .chat-messages {
   min-height: 0;
   flex: 1 1 auto;
@@ -972,7 +1002,6 @@ watch(isLoggedIn, (loggedIn) => {
   overscroll-behavior: contain;
 }
 
-.chat-loading,
 .chat-empty {
   display: grid;
   height: 100%;
@@ -981,29 +1010,6 @@ watch(isLoggedIn, (loggedIn) => {
   gap: 0.6rem;
   color: var(--nn-text-muted);
   text-align: center;
-}
-
-.chat-spinner {
-  width: 28px;
-  height: 28px;
-  border: 2px solid var(--nn-line);
-  border-top-color: var(--nn-sky);
-  border-radius: 50%;
-  animation: chat-spin 0.75s linear infinite;
-}
-
-.chat-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
-@keyframes chat-spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 .chat-empty p {

@@ -90,6 +90,9 @@
               :class="{ float: form.email || isFocused.email }"
             >邮箱</label>
           </div>
+          <p class="field-hint">
+            {{ registrationEmailHint }}
+          </p>
         </div>
 
         <div class="form-group">
@@ -236,6 +239,10 @@ import {
   initGeetestGlobal
 } from '@/utils/captcha/geetest'
 import { alertService } from '@/utils/alertService'
+import {
+  isAllowedRegistrationEmail,
+  registrationEmailHint
+} from '@/utils/emailDomains'
 
 const emit = defineEmits<{
   close: []
@@ -293,6 +300,10 @@ const validateForm = () => {
   const email = form.email.trim().toLowerCase()
   if (!/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(email)) {
     alertService.warning('请输入有效的邮箱地址')
+    return null
+  }
+  if (!isAllowedRegistrationEmail(email)) {
+    alertService.warning(registrationEmailHint)
     return null
   }
 

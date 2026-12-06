@@ -12,7 +12,10 @@ const OAUTH_CALLBACK_PATHS = new Set([
   '/auth/x/callback',
   '/auth/oauth/github/callback',
   '/auth/oauth/google/callback',
-  '/auth/oauth/x/callback'
+  '/auth/oauth/x/callback',
+  '/auth/oauth/github/binding/callback',
+  '/auth/oauth/google/binding/callback',
+  '/auth/oauth/x/binding/callback'
 ])
 
 export default defineEventHandler((event) => {

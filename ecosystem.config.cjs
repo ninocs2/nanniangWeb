@@ -1,12 +1,5 @@
 const path = require('node:path')
 
-const productionEnv = {
-  NODE_ENV: 'production',
-  HOST: process.env.HOST || '0.0.0.0',
-  PORT: process.env.PORT || '8964',
-  NUXT_API_BASE: process.env.NUXT_API_BASE || 'https://api.ninocs.com:26485'
-}
-
 module.exports = {
   apps: [
     {
@@ -17,8 +10,19 @@ module.exports = {
       instances: 1,
       exec_mode: 'fork',
       autorestart: true,
-      max_memory_restart: '512M',
-      env_production: productionEnv
+      watch: false,
+      max_memory_restart: '2048M',
+      out_file: path.join(__dirname, 'logs/pm2-out.log'),
+      error_file: path.join(__dirname, 'logs/pm2-error.log'),
+      env: {
+        NODE_ENV: 'production',
+        HOST: '0.0.0.0',
+        PORT: '8964',
+        NITRO_HOST: '0.0.0.0',
+        NITRO_PORT: '8964',
+        NUXT_API_BASE: 'https://api.ninocs.com:26485',
+        NUXT_PUBLIC_GEETEST_CAPTCHA_ID: '1bb896ab64fb63ec95d99ed6c8640130'
+      }
     }
   ]
 }

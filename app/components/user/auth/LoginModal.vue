@@ -45,7 +45,45 @@
         </p>
       </header>
 
+      <form
+        v-if="totpChallenge"
+        class="totp-challenge"
+        @submit.prevent="submitTotpCode"
+      >
+        <div class="totp-challenge-icon">
+          <ShieldCheck :size="26" />
+        </div>
+        <h2>输入验证器代码</h2>
+        <p>打开 TOTP 验证器 App，输入当前显示的 6 位数字。验证挑战 5 分钟内有效。</p>
+        <input
+          v-model="totpCode"
+          type="text"
+          inputmode="numeric"
+          maxlength="6"
+          autocomplete="one-time-code"
+          class="styled-input totp-code-input"
+          placeholder="000000"
+          :disabled="totpLoading"
+        >
+        <button
+          type="submit"
+          class="submit-btn"
+          :disabled="totpLoading || !/^\d{6}$/.test(totpCode.trim())"
+        >
+          {{ totpLoading ? '验证中…' : '验证并登录' }}
+        </button>
+        <button
+          type="button"
+          class="totp-back-btn"
+          :disabled="totpLoading"
+          @click="cancelTotpChallenge"
+        >
+          返回重新登录
+        </button>
+      </form>
+
       <div
+        v-if="!totpChallenge"
         class="auth-mode-tabs"
         role="tablist"
         aria-label="登录方式"
@@ -75,6 +113,7 @@
       </div>
 
       <form
+        v-if="!totpChallenge"
         class="login-form"
         novalidate
         @submit.prevent="handleLoginSubmit"
@@ -250,7 +289,7 @@
       </form>
 
       <p
-        v-if="registrationEnabled"
+        v-if="registrationEnabled && !totpChallenge"
         class="bottom-options"
       >
         还没有账号？
@@ -269,14 +308,18 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue'
-import { Check, Eye, EyeOff, LogIn, X } from 'lucide-vue-next'
+import { Check, Eye, EyeOff, LogIn, ShieldCheck, X } from 'lucide-vue-next'
 import { alertService } from '@/utils/alertService'
 import {
   isAuthSuccess,
   login as loginRequest,
   loginByCode as loginByCodeRequest,
   sendLoginCode as sendLoginCodeRequest,
-  type LoginResult
+  isTotpChallenge,
+  verifyTotpLogin,
+  type AuthLoginResult,
+  type LoginResult,
+  type TotpChallenge
 } from '@/api/auth'
 import type { GeetestResult } from '@/utils/captcha/geetest'
 import {
@@ -324,6 +367,9 @@ const captchaVisible = ref(false)
 const sendCodeLoading = ref(false)
 const codeCountdown = ref(0)
 const agreementChecked = ref(false)
+const totpChallenge = ref<TotpChallenge | null>(null)
+const totpCode = ref('')
+const totpLoading = ref(false)
 const isFormIncomplete = computed(() => (
   loginMode.value === 'password'
     ? !form.IdNbr.trim() || !form.password
@@ -350,7 +396,7 @@ let previouslyFocusedElement: HTMLElement | null = null
 let captchaAttempt = 0
 let captchaEventsBound = false
 let captchaPurpose: CaptchaPurpose | null = null
-let codeTimer: ReturnType<typeof setInterval> | undefined
+let codeTimer: number | undefined
 
 const setFocused = (field: keyof typeof isFocused, value: boolean) => {
   isFocused[field] = value
@@ -376,6 +422,55 @@ const isValidEmail = (value: string) => (
 const loginSuccessMessage = (result: LoginResult) => (
   result.pendingDeletionCancelled ? '登录成功，注销申请已撤销' : '登录成功'
 )
+
+const finishLogin = (result: LoginResult) => {
+  setSession(result)
+  alertService.success(loginSuccessMessage(result))
+  emit('login-success', result)
+}
+
+const handleFirstFactor = (result: AuthLoginResult) => {
+  if (isTotpChallenge(result)) {
+    totpChallenge.value = result
+    totpCode.value = ''
+    return false
+  }
+  finishLogin(result)
+  return true
+}
+
+const cancelTotpChallenge = () => {
+  totpChallenge.value = null
+  totpCode.value = ''
+  totpLoading.value = false
+}
+
+const submitTotpCode = async () => {
+  if (totpLoading.value || !totpChallenge.value) return
+  if (!/^\d{6}$/.test(totpCode.value.trim())) {
+    alertService.warning('请输入 6 位验证器代码')
+    return
+  }
+  totpLoading.value = true
+  try {
+    const response = await verifyTotpLogin(
+      $api,
+      totpChallenge.value.totpChallengeToken,
+      totpCode.value.trim()
+    )
+    if (!isAuthSuccess(response) || !response.data) {
+      throw new Error(response.message || response.msg || '验证器验证失败')
+    }
+    if (!handleFirstFactor(response.data)) {
+      throw new Error('登录验证状态异常')
+    }
+    cancelTotpChallenge()
+  } catch {
+    // 全局 $api 已展示错误。
+  } finally {
+    totpLoading.value = false
+  }
+}
 
 const startCodeCountdown = (seconds: number) => {
   if (codeTimer !== undefined) window.clearInterval(codeTimer)
@@ -505,10 +600,8 @@ const handleCodeLogin = async () => {
       throw new Error(response.message || response.msg || '验证码登录失败')
     }
 
-    setSession(response.data)
     isLoading.value = false
-    alertService.success(loginSuccessMessage(response.data))
-    emit('login-success', response.data)
+    handleFirstFactor(response.data)
   } catch {
     isLoading.value = false
   }
@@ -586,16 +679,13 @@ const handleCaptchaVerify = async (attempt: number, validation: GeetestResult) =
       throw new Error(response.message || response.msg || '登录失败')
     }
 
-    // Bearer 会话写入 Cookie，后续页面刷新和认证请求都可继续使用。
-    setSession(response.data)
     captchaAttempt += 1
     captchaEventsBound = false
     captchaPurpose = null
     captchaVisible.value = false
     destroyGeetestGlobal()
     isLoading.value = false
-    alertService.success(loginSuccessMessage(response.data))
-    emit('login-success', response.data)
+    handleFirstFactor(response.data)
   } catch {
     if (attempt !== captchaAttempt) return
     // 全局 $api 已展示服务端错误；等待用户重新点击登录后再进行人机验证。
@@ -742,6 +832,64 @@ const handleCaptchaVerify = async (attempt: number, validation: GeetestResult) =
 .auth-mode-tab:disabled {
   cursor: not-allowed;
   opacity: 0.55;
+}
+
+.totp-challenge {
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  text-align: center;
+}
+
+.totp-challenge-icon {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  color: var(--accent-color);
+  background: color-mix(in srgb, var(--accent-color) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-color) 24%, transparent);
+  border-radius: 17px;
+  place-items: center;
+}
+
+.totp-challenge h2 {
+  margin: 0;
+  color: var(--auth-text);
+  font-size: 1.2rem;
+}
+
+.totp-challenge p {
+  margin: 0;
+  color: var(--auth-muted);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.totp-code-input {
+  height: 54px;
+  padding-inline: 1rem;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0.35em;
+  text-align: center;
+}
+
+.totp-challenge .submit-btn {
+  margin-top: 0.2rem;
+}
+
+.totp-back-btn {
+  padding: 0.2rem 0.5rem;
+  color: var(--auth-muted);
+  font: inherit;
+  font-size: 0.76rem;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+}
+
+.totp-back-btn:hover {
+  color: var(--auth-text);
 }
 
 .login-form {

@@ -3,6 +3,7 @@
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import { alertService } from '@/utils/alertService'
 import ConfirmDialog from '@/components/window/ConfirmDialog.vue'
+import HeaderAnnouncement from '@/components/HeaderAnnouncement.vue'
 import LoadingGif from '@/components/load/LoadingGif.vue'
 
 const title = '男娘❀femboy'
@@ -52,6 +53,7 @@ useSeoMeta({
       class="app-content"
       :class="{ 'app-content--fill': route.path.startsWith('/map') }"
     >
+      <HeaderAnnouncement />
       <UMain>
         <NuxtPage :page-key="pageKey" />
       </UMain>

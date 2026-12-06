@@ -33,6 +33,7 @@ export interface AuthUser {
   showFollowing: boolean
   showLocation: boolean
   showSocialLinks: boolean
+  totpEnabled: boolean
   latitude: number | null
   longitude: number | null
   createdAt: string
@@ -97,6 +98,14 @@ export interface LoginResult {
   pendingDeletionCancelled?: boolean
 }
 
+export interface TotpChallenge {
+  totpRequired: true
+  totpChallengeToken: string
+  totpExpiresIn: number
+}
+
+export type AuthLoginResult = LoginResult | TotpChallenge
+
 export interface RefreshRequest {
   refreshToken: string
 }
@@ -126,14 +135,20 @@ export interface ResetPasswordRequest {
   password: string
 }
 
-export type LoginResponse = ApiResponse<LoginResult>
+export type LoginResponse = ApiResponse<AuthLoginResult>
 export type LoginCodeSendResponse = ApiResponse<LoginCodeSendResult>
 export type RegisterResponse = ApiResponse<RegistrationResult>
-export type RefreshResponse = LoginResponse
+export type RefreshResponse = ApiResponse<LoginResult>
 export type CurrentUserResponse = ApiResponse<AuthUser>
 
 export function isAuthSuccess(response: Pick<ApiResponse<unknown>, 'code'>) {
   return ['0', '200'].includes(String(response.code))
+}
+
+export function isTotpChallenge(
+  result: AuthLoginResult | null | undefined
+): result is TotpChallenge {
+  return Boolean(result && 'totpRequired' in result && result.totpRequired)
 }
 
 export function login(request: typeof $fetch, body: LoginRequest): Promise<LoginResponse> {
@@ -192,6 +207,19 @@ export function refreshAuth(request: typeof $fetch, refreshToken: string): Promi
   return request<RefreshResponse>(AUTH_ENDPOINTS.refresh, {
     method: 'POST',
     body: { refreshToken } satisfies RefreshRequest,
+    retry: 0,
+    timeout: 15000
+  })
+}
+
+export function verifyTotpLogin(
+  request: typeof $fetch,
+  challengeToken: string,
+  code: string
+): Promise<LoginResponse> {
+  return request<LoginResponse>('/api/auth/totp/verify', {
+    method: 'POST',
+    body: { challengeToken, code },
     retry: 0,
     timeout: 15000
   })

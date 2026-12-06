@@ -214,6 +214,12 @@
         />
       </div>
     </Transition>
+    <TotpChallengeDialog
+      v-if="oauthTotpChallenge"
+      :challenge="oauthTotpChallenge"
+      @success="handleOAuthTotpSuccess"
+      @cancel="oauthTotpChallenge = null"
+    />
   </div>
 
   <div
@@ -239,10 +245,14 @@ import {
   exchangeGoogleCode,
   exchangeXCode,
   isAuthSuccess,
-  type LoginResult
+  isTotpChallenge,
+  type AuthLoginResult,
+  type LoginResult,
+  type TotpChallenge
 } from '@/api/auth'
 import LoginModal from '@/components/user/auth/LoginModal.vue'
 import RegisterModal from '@/components/user/auth/RegisterModal.vue'
+import TotpChallengeDialog from '@/components/user/auth/TotpChallengeDialog.vue'
 import { alertService } from '@/utils/alertService'
 import { useSystemConfig } from '@/api/system'
 
@@ -283,6 +293,8 @@ const loginInitialAccount = ref('')
 const githubLoading = ref(false)
 const googleLoading = ref(false)
 const xLoading = ref(false)
+const oauthTotpChallenge = ref<TotpChallenge | null>(null)
+const oauthTotpProvider = ref<'GitHub' | 'Google' | 'X'>('GitHub')
 let accessDenied = false
 
 const syncAuthQuery = (mode: AuthModalMode) => {
@@ -378,6 +390,26 @@ const oauthSuccessMessage = (provider: 'GitHub' | 'Google' | 'X', result: LoginR
     : `${provider} 登录成功`
 )
 
+const finishOAuthLogin = (provider: 'GitHub' | 'Google' | 'X', result: AuthLoginResult) => {
+  if (isTotpChallenge(result)) {
+    oauthTotpChallenge.value = result
+    oauthTotpProvider.value = provider
+    return false
+  }
+  accessDenied = true
+  setSession(result)
+  alertService.success(oauthSuccessMessage(provider, result))
+  return true
+}
+
+const handleOAuthTotpSuccess = (result: LoginResult) => {
+  accessDenied = true
+  setSession(result)
+  alertService.success(oauthSuccessMessage(oauthTotpProvider.value, result))
+  oauthTotpChallenge.value = null
+  void router.replace('/')
+}
+
 const clearGithubQuery = () => {
   if (route.query.github_code === undefined && route.query.github_error === undefined) return
   const query = { ...route.query }
@@ -406,11 +438,9 @@ const handleGithubCallback = async () => {
       throw new Error(response.message || response.msg || 'GitHub 登录失败')
     }
 
-    // 本次登录已完成，避免登录态监听再次提示“无需重复访问登录页面”。
-    accessDenied = true
-    setSession(response.data)
-    alertService.success(oauthSuccessMessage('GitHub', response.data))
-    await router.replace('/')
+    if (finishOAuthLogin('GitHub', response.data)) {
+      await router.replace('/')
+    }
   } catch (error) {
     console.error('GitHub 登录失败:', error)
     if (typeof error === 'object' && error !== null && 'response' in error) return
@@ -449,10 +479,9 @@ const handleGoogleCallback = async () => {
       throw new Error(response.message || response.msg || 'Google 登录失败')
     }
 
-    accessDenied = true
-    setSession(response.data)
-    alertService.success(oauthSuccessMessage('Google', response.data))
-    await router.replace('/')
+    if (finishOAuthLogin('Google', response.data)) {
+      await router.replace('/')
+    }
   } catch (error) {
     console.error('Google 登录失败:', error)
     if (typeof error === 'object' && error !== null && 'response' in error) return
@@ -491,10 +520,9 @@ const handleXCallback = async () => {
       throw new Error(response.message || response.msg || 'X 登录失败')
     }
 
-    accessDenied = true
-    setSession(response.data)
-    alertService.success(oauthSuccessMessage('X', response.data))
-    await router.replace('/')
+    if (finishOAuthLogin('X', response.data)) {
+      await router.replace('/')
+    }
   } catch (error) {
     console.error('X 登录失败:', error)
     if (typeof error === 'object' && error !== null && 'response' in error) return

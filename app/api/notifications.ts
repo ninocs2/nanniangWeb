@@ -24,6 +24,15 @@ export interface NotificationItem {
   targetDynamicId: number | null
 }
 
+export interface HeaderAnnouncement {
+  id: string
+  title: string
+  content: string
+  level: string
+  publishedAt: string
+  expiresAt: string | null
+}
+
 export interface ConversationPeer {
   account: string
   userName: string
@@ -175,6 +184,20 @@ export function markAllNotificationsRead(
     retry: 0,
     timeout: 10000
   })
+}
+
+export function fetchHeaderAnnouncements(
+  request: typeof $fetch,
+  signal?: AbortSignal
+): Promise<ApiResponse<HeaderAnnouncement[]>> {
+  return request<ApiResponse<HeaderAnnouncement[]>>(
+    '/api/notifications/header-announcements',
+    {
+      signal,
+      retry: 0,
+      timeout: 10000
+    }
+  )
 }
 
 export function sendPrivateMessage(

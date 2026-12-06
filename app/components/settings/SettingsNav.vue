@@ -1,53 +1,261 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
+import { computed, inject } from 'vue'
 import { KeyRound, LockKeyhole, UserRoundCog } from 'lucide-vue-next'
+import { useSystemConfig } from '@/api/system'
+import { settingsProfilePreviewKey } from '@/components/settings/profile-preview'
+
+const { session } = useAuthSession()
+const { data: systemConfig } = useSystemConfig()
+const draft = inject(settingsProfilePreviewKey, null)
+const savedUser = computed(() => session.value?.user ?? null)
+const defaultAvatar = computed(() => systemConfig.value?.defaultAvatarUrl || '/yuban.png')
+
+const preview = computed(() => {
+  if (draft?.value) return draft.value
+  const user = savedUser.value
+  if (!user) return null
+  return {
+    userName: user.userName ?? '',
+    account: user.account ?? '',
+    email: user.email ?? '',
+    avatarUrl: user.avatarUrl ?? '',
+    bannerUrl: user.defaultUserBannerUrl ?? '',
+    bio: user.bio ?? '',
+    birthday: user.birthday ?? '',
+    sexualOrientation: user.sexualOrientation ?? ''
+  }
+})
+
+const avatarPreview = computed(() => preview.value?.avatarUrl.trim() || defaultAvatar.value)
+const bannerPreview = computed(() => preview.value?.bannerUrl.trim() || '')
 </script>
 
 <template>
   <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
-  <nav
-    class="settings-nav"
-    aria-label="设置导航"
-  >
-    <NuxtLink
-      to="/settings/public-profile"
-      class="settings-nav-link"
-      active-class="active"
-      style="--row-index: 0"
+  <aside class="settings-side">
+    <section
+      v-if="preview"
+      class="profile-preview"
+      aria-label="个人资料预览"
     >
-      <UserRoundCog :size="18" />
-      <span>公开资料</span>
-    </NuxtLink>
-    <NuxtLink
-      to="/settings/account"
-      class="settings-nav-link"
-      active-class="active"
-      style="--row-index: 1"
+      <div class="profile-head">
+        <div class="profile-banner">
+          <img
+            v-if="bannerPreview"
+            :src="bannerPreview"
+            alt="用户横幅"
+          >
+          <span v-else>默认横幅未配置</span>
+        </div>
+        <img
+          :src="avatarPreview"
+          :alt="preview.userName || '用户头像'"
+          class="profile-avatar nn-ring"
+        >
+      </div>
+      <div class="profile-identity">
+        <h2>{{ preview.userName.trim() || '未设置昵称' }}</h2>
+        <p class="profile-account">
+          @{{ preview.account || '—' }}
+        </p>
+      </div>
+      <p class="profile-bio">
+        {{ preview.bio.trim() || '还没有填写个人简介' }}
+      </p>
+      <dl class="profile-details">
+        <div>
+          <dt>绑定邮箱</dt>
+          <dd>{{ preview.email || '—' }}</dd>
+        </div>
+        <div>
+          <dt>生日</dt>
+          <dd>{{ preview.birthday || '未设置' }}</dd>
+        </div>
+        <div>
+          <dt>性取向</dt>
+          <dd>{{ preview.sexualOrientation || '未设置' }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <nav
+      class="settings-nav"
+      aria-label="设置导航"
     >
-      <KeyRound :size="18" />
-      <span>账户</span>
-    </NuxtLink>
-    <NuxtLink
-      to="/settings/privacy"
-      class="settings-nav-link"
-      active-class="active"
-      style="--row-index: 2"
-    >
-      <LockKeyhole :size="18" />
-      <span>隐私设置</span>
-    </NuxtLink>
-  </nav>
+      <NuxtLink
+        to="/settings/public-profile"
+        class="settings-nav-link"
+        active-class="active"
+        style="--row-index: 0"
+      >
+        <UserRoundCog :size="18" />
+        <span>公开资料</span>
+      </NuxtLink>
+      <NuxtLink
+        to="/settings/account"
+        class="settings-nav-link"
+        active-class="active"
+        style="--row-index: 1"
+      >
+        <KeyRound :size="18" />
+        <span>账户</span>
+      </NuxtLink>
+      <NuxtLink
+        to="/settings/privacy"
+        class="settings-nav-link"
+        active-class="active"
+        style="--row-index: 2"
+      >
+        <LockKeyhole :size="18" />
+        <span>隐私设置</span>
+      </NuxtLink>
+    </nav>
+  </aside>
 </template>
 
 <style scoped>
-.settings-nav {
+.settings-side {
   display: grid;
   position: sticky;
   top: 1.5rem;
   z-index: 2;
   width: 100%;
-  max-width: 240px;
+  max-width: 280px;
   align-self: start;
+  align-content: start;
+  gap: 0.7rem;
+}
+
+.profile-preview {
+  padding: 0.9rem;
+  overflow: hidden;
+  text-align: center;
+  background: var(--nn-card);
+  border: 1px solid var(--nn-line);
+  border-radius: var(--nn-radius-md);
+}
+
+.profile-head {
+  position: relative;
+  margin: -0.9rem -0.9rem 0;
+}
+
+.profile-banner {
+  display: grid;
+  height: 96px;
+  overflow: hidden;
+  color: var(--nn-text-muted);
+  font-size: 0.75rem;
+  background: var(--nn-surface);
+  border-radius: 16px 16px 0 0;
+  place-items: center;
+}
+
+.profile-banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-banner span {
+  padding-bottom: 1.4rem;
+}
+
+.profile-avatar {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  z-index: 1;
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 50%;
+  transform: translate(-50%, 50%);
+}
+
+.profile-identity {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 0;
+  margin-top: 2.7rem;
+}
+
+.profile-preview h2 {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--nn-text);
+  font-size: 1rem;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-account {
+  flex: none;
+  max-width: 46%;
+  margin: 0;
+  overflow: hidden;
+  color: var(--nn-sky);
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-bio {
+  display: -webkit-box;
+  margin: 0.75rem 0 0;
+  overflow: hidden;
+  color: var(--nn-text-muted);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.profile-details {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.75rem 0 0;
+  padding-top: 0.7rem;
+  text-align: left;
+  border-top: 1px solid var(--nn-line);
+}
+
+.profile-details div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.profile-details dt {
+  flex: none;
+  color: var(--nn-text-muted);
+  font-size: 0.7rem;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.profile-details dd {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--nn-text);
+  font-size: 0.78rem;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-nav {
+  display: grid;
+  width: 100%;
   align-content: start;
   gap: 0.3rem;
   padding: 0.35rem;
@@ -92,11 +300,15 @@ import { KeyRound, LockKeyhole, UserRoundCog } from 'lucide-vue-next'
 }
 
 @media (max-width: 900px) {
+  .settings-side {
+    position: static;
+    max-width: none;
+  }
+
   .settings-nav {
     position: sticky;
     top: calc(64px + env(safe-area-inset-top));
     display: flex;
-    max-width: none;
     overflow-x: auto;
     scrollbar-width: none;
   }

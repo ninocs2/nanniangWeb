@@ -107,6 +107,12 @@ export interface PasswordChangeRequest {
   newPassword: string
 }
 
+export interface TotpSetupResult {
+  secret: string
+  otpauthUri: string
+  expiresIn: number
+}
+
 export interface AccountDeletionCodeRequest {
   password: string
 }
@@ -445,6 +451,55 @@ export function changeCurrentUserPassword(
       Authorization: `Bearer ${accessToken}`
     },
     body,
+    retry: 0,
+    timeout: 15000
+  })
+}
+
+export function beginTotpSetup(
+  request: typeof $fetch,
+  accessToken: string,
+  currentPassword: string
+): Promise<ApiResponse<TotpSetupResult>> {
+  return request<ApiResponse<TotpSetupResult>>('/api/users/me/totp/setup', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`
+    },
+    body: { currentPassword },
+    retry: 0,
+    timeout: 15000
+  })
+}
+
+export function enableTotp(
+  request: typeof $fetch,
+  accessToken: string,
+  code: string
+): Promise<ApiResponse<null>> {
+  return request<ApiResponse<null>>('/api/users/me/totp/enable', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`
+    },
+    body: { code },
+    retry: 0,
+    timeout: 15000
+  })
+}
+
+export function disableTotp(
+  request: typeof $fetch,
+  accessToken: string,
+  currentPassword: string,
+  code: string
+): Promise<ApiResponse<null>> {
+  return request<ApiResponse<null>>('/api/users/me/totp/disable', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`
+    },
+    body: { currentPassword, code },
     retry: 0,
     timeout: 15000
   })

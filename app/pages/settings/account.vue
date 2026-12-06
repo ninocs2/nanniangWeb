@@ -23,6 +23,7 @@ import { isAuthSuccess } from '@/api/auth'
 import { alertService } from '@/utils/alertService'
 import ConfirmDialog from '@/components/window/ConfirmDialog.vue'
 import SettingsNav from '@/components/settings/SettingsNav.vue'
+import TotpAuthenticator from '@/components/settings/TotpAuthenticator.vue'
 
 definePageMeta({
   title: '账户-账户信息'
@@ -53,8 +54,8 @@ const deletionCodeLoading = ref(false)
 const deletionSaving = ref(false)
 const deletionCountdown = ref(0)
 const deletionAcknowledged = ref(false)
-let emailTimer: ReturnType<typeof setInterval> | undefined
-let deletionTimer: ReturnType<typeof setInterval> | undefined
+let emailTimer: number | undefined
+let deletionTimer: number | undefined
 
 const emailForm = reactive({
   email: '',
@@ -468,6 +469,8 @@ watch(isLoggedIn, (loggedIn) => {
               </div>
             </div>
           </section>
+
+          <TotpAuthenticator />
 
           <section
             class="settings-section"

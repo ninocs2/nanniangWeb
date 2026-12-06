@@ -1,6 +1,6 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, provide, reactive, ref, watch } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import { Camera, Mail, Save, UserRound } from 'lucide-vue-next'
 import {
@@ -15,7 +15,7 @@ import { isAuthSuccess } from '@/api/auth'
 import { alertService } from '@/utils/alertService'
 import AvatarCropDialog from '@/components/settings/AvatarCropDialog.vue'
 import SettingsNav from '@/components/settings/SettingsNav.vue'
-import { useSystemConfig } from '@/api/system'
+import { settingsProfilePreviewKey } from '@/components/settings/profile-preview'
 
 definePageMeta({
   title: '账户-公开资料'
@@ -24,7 +24,6 @@ definePageMeta({
 const router = useRouter()
 const { $api } = useNuxtApp()
 const { session, isLoggedIn, accessToken, setSession } = useAuthSession()
-const { data: systemConfig } = useSystemConfig()
 const userInfo = computed(() => session.value?.user ?? null)
 const saving = ref(false)
 const avatarUploading = ref(false)
@@ -50,9 +49,16 @@ const form = reactive<UpdateProfileRequest>({
 
 useMobileAutoGrowTextarea(bioTextarea, () => form.bio)
 
-const defaultAvatar = computed(() => systemConfig.value?.defaultAvatarUrl || '/yuban.png')
-const avatarPreview = computed(() => form.avatarUrl.trim() || defaultAvatar.value)
-const bannerPreview = computed(() => form.defaultUserBannerUrl.trim())
+provide(settingsProfilePreviewKey, computed(() => ({
+  userName: form.userName,
+  account: userInfo.value?.account ?? '',
+  email: userInfo.value?.email ?? '',
+  avatarUrl: form.avatarUrl,
+  bannerUrl: form.defaultUserBannerUrl,
+  bio: form.bio,
+  birthday: form.birthday ?? '',
+  sexualOrientation: form.sexualOrientation
+})))
 
 const fillForm = () => {
   const user = userInfo.value
@@ -303,53 +309,13 @@ const handleSubmit = async () => {
         </header>
 
         <div class="account-layout">
-          <aside class="profile-preview">
-            <div class="profile-banner">
-              <img
-                v-if="bannerPreview"
-                :src="bannerPreview"
-                alt="用户横幅"
-              >
-              <span v-else>默认横幅未配置</span>
-            </div>
-            <img
-              :src="avatarPreview"
-              :alt="userInfo?.userName || '用户头像'"
-              class="profile-avatar nn-ring"
-            >
-            <h2>{{ userInfo?.userName || '未设置昵称' }}</h2>
-            <p class="profile-account">
-              @{{ userInfo?.account || '—' }}
-            </p>
-            <p class="profile-bio">
-              {{
-                form.bio.trim() || '还没有填写个人简介'
-              }}
-            </p>
-
-            <dl class="profile-details">
-              <div>
-                <dt>绑定邮箱</dt>
-                <dd>{{ userInfo?.email || '—' }}</dd>
-              </div>
-              <div>
-                <dt>生日</dt>
-                <dd>{{ form.birthday || '未设置' }}</dd>
-              </div>
-              <div>
-                <dt>性取向</dt>
-                <dd>{{ form.sexualOrientation || '未设置' }}</dd>
-              </div>
-            </dl>
-          </aside>
-
           <form
             class="settings-form"
             @submit.prevent="handleSubmit"
           >
             <div class="form-heading">
               <h2>编辑资料</h2>
-              <p>修改后点击保存，左侧预览会同步更新</p>
+              <p>修改会同步显示在左侧菜单上方，保存后正式更新</p>
             </div>
 
             <section class="avatar-section">
@@ -543,93 +509,7 @@ const handleSubmit = async () => {
 }
 
 .account-layout {
-  display: grid;
-  grid-template-columns: minmax(240px, 0.8fr) minmax(0, 1.35fr);
-  gap: 0.75rem;
   margin-top: 1.25rem;
-}
-
-.profile-preview {
-  align-self: start;
-  padding: 1.25rem;
-  overflow: hidden;
-  text-align: center;
-  background: var(--nn-card);
-  border: 1px solid var(--nn-line);
-  border-radius: var(--nn-radius-md);
-}
-
-.profile-banner {
-  display: grid;
-  height: 112px;
-  margin: -1.25rem -1.25rem 1rem;
-  overflow: hidden;
-  color: var(--nn-text-muted);
-  font-size: 0.78rem;
-  background: var(--nn-surface);
-  border-radius: 16px 16px 0 0;
-  place-items: center;
-}
-
-.profile-banner img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.profile-avatar {
-  display: block;
-  width: 112px;
-  height: 112px;
-  margin: 0 auto;
-  object-fit: cover;
-  border-radius: 50%;
-}
-
-.profile-preview h2 {
-  margin: 0.9rem 0 0.25rem;
-  font-size: 1.2rem;
-}
-
-.profile-account {
-  margin: 0;
-  color: var(--nn-sky);
-  font-size: 0.82rem;
-}
-
-.profile-bio {
-  margin: 1rem 0;
-  color: var(--nn-text-muted);
-  font-size: 0.84rem;
-  line-height: 1.6;
-  white-space: pre-wrap;
-}
-
-.profile-details {
-  display: grid;
-  gap: 0.7rem;
-  margin: 0;
-  padding-top: 1rem;
-  text-align: left;
-  border-top: 1px solid var(--nn-line);
-}
-
-.profile-details div {
-  display: grid;
-  gap: 0.18rem;
-}
-
-.profile-details dt {
-  color: var(--nn-text-muted);
-  font-size: 0.72rem;
-}
-
-.profile-details dd {
-  margin: 0;
-  overflow: hidden;
-  color: var(--nn-text);
-  font-size: 0.82rem;
-  text-overflow: ellipsis;
 }
 
 .settings-form {
@@ -843,10 +723,6 @@ select.text-input {
 }
 
 @media (max-width: 900px) {
-  .account-layout {
-    grid-template-columns: 1fr;
-  }
-
   .form-actions {
     align-items: stretch;
     flex-direction: column;

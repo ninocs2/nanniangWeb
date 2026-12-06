@@ -660,23 +660,26 @@ useSeoMeta({
 }
 
 .dynamic-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.75rem;
+  column-count: 3;
+  column-gap: 0.75rem;
   margin-top: 1rem;
 }
 
 .dynamic-card {
   display: flex;
+  width: 100%;
   min-width: 0;
   flex-direction: column;
   padding: 1rem;
+  margin: 0 0 0.75rem;
   color: inherit;
   text-decoration: none;
   cursor: pointer;
   background: var(--nn-card);
   border: 1px solid var(--nn-line);
   border-radius: 16px;
+  -webkit-column-break-inside: avoid;
+  break-inside: avoid;
   transition:
     border-color 0.16s ease,
     background-color 0.16s ease;
@@ -1288,7 +1291,7 @@ useSeoMeta({
 
 @media (max-width: 1050px) {
   .dynamic-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-count: 2;
   }
 }
 
@@ -1336,8 +1339,7 @@ useSeoMeta({
   }
 
   .dynamic-grid {
-    grid-template-columns: 1fr;
-    gap: 0.75rem;
+    column-count: 1;
   }
 
   .dynamic-card {
