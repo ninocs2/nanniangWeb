@@ -40,6 +40,7 @@ const props = withDefaults(defineProps<{
   repostContext?: boolean
   loading?: boolean
   blockedByOwner?: boolean
+  readOnly?: boolean
 }>(), {
   includeJoined: true,
   sectionId: 'activity',
@@ -47,7 +48,8 @@ const props = withDefaults(defineProps<{
   emptyMessage: '这个用户还没有发布公开动态。',
   repostContext: false,
   loading: false,
-  blockedByOwner: false
+  blockedByOwner: false,
+  readOnly: false
 })
 
 const emit = defineEmits<{
@@ -117,10 +119,18 @@ const locationText = (item: DynamicItem) => (
 )
 
 const isOwnDynamic = (item: DynamicItem) => (
-  isLoggedIn.value
+  !props.readOnly
+  && isLoggedIn.value
   && Boolean(currentAccount.value)
   && currentAccount.value === item.userAccount
 )
+
+watch(() => props.readOnly, (readOnly) => {
+  if (!readOnly) return
+  openMenuId.value = null
+  deleteTarget.value = null
+  deleteDialogOpen.value = false
+})
 
 const toggleDynamicPin = async (item: DynamicItem) => {
   if (!isOwnDynamic(item) || !accessToken.value || pinningId.value !== null) return

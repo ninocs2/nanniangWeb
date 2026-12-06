@@ -1,8 +1,8 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
-import { Activity, Heart, PencilLine, Repeat2, Star } from 'lucide-vue-next'
+import { Activity, Heart, Images, PencilLine, Repeat2, Star } from 'lucide-vue-next'
 
-type UserSpaceSection = 'activity' | 'likes' | 'favorites' | 'reposts'
+type UserSpaceSection = 'activity' | 'photos' | 'likes' | 'favorites' | 'reposts'
 
 const props = withDefaults(defineProps<{
   account: string
@@ -21,6 +21,7 @@ const emit = defineEmits<{
 
 const sections = [
   { id: 'activity' as const, label: '动态', icon: Activity },
+  { id: 'photos' as const, label: '照片墙', icon: Images },
   { id: 'likes' as const, label: '喜欢', icon: Heart },
   { id: 'favorites' as const, label: '收藏', icon: Star },
   { id: 'reposts' as const, label: '转发', icon: Repeat2 }

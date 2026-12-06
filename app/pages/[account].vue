@@ -21,6 +21,7 @@ import {
 } from '@/api/dynamics'
 import { alertService } from '@/utils/alertService'
 import ConfirmDialog from '@/components/window/ConfirmDialog.vue'
+import UserSpacePhotos from '@/components/user-space/UserSpacePhotos.vue'
 
 definePageMeta({
   title: '用户空间'
@@ -93,13 +94,15 @@ if (!response || !['0', '200'].includes(String(response.code)) || !response.data
 }
 
 const space = response.data
-type UserSpaceSection = 'activity' | 'likes' | 'favorites' | 'reposts'
+type UserSpaceSection = 'activity' | 'photos' | 'likes' | 'favorites' | 'reposts'
 
 const isOwner = computed(() => (
   isLoggedIn.value
   && normalizePublicAccount(session.value?.user.account ?? '')
   === normalizePublicAccount(space.profile.account)
 ))
+const viewingAsVisitor = ref(false)
+const showOwnerControls = computed(() => isOwner.value && !viewingAsVisitor.value)
 const followState = ref<PublicUserFollowState>({
   following: false,
   followerCount: space.profile.followerCount
@@ -211,10 +214,10 @@ const handleBlockClick = async () => {
   blockDialogOpen.value = true
 }
 const canViewLikes = computed(() => (
-  isOwner.value || space.profile.likesVisible !== false
+  showOwnerControls.value || space.profile.likesVisible !== false
 ))
 const canViewFavorites = computed(() => (
-  isOwner.value || space.profile.favoritesVisible !== false
+  showOwnerControls.value || space.profile.favoritesVisible !== false
 ))
 const activeSection = computed<UserSpaceSection>(() => {
   const section = Array.isArray(route.query.section)
@@ -226,6 +229,7 @@ const activeSection = computed<UserSpaceSection>(() => {
   if (section === 'favorites') {
     return canViewFavorites.value ? 'favorites' : 'activity'
   }
+  if (section === 'photos') return 'photos'
   return section === 'reposts' ? 'reposts' : 'activity'
 })
 const selectSection = (section: UserSpaceSection) => {
@@ -295,6 +299,9 @@ const sectionLoading = computed(() => {
   return requestLoading(dynamicsRequest.status.value, dynamics.value)
 })
 const ensureSectionData = async (section: UserSpaceSection) => {
+  if (section === 'photos') {
+    return
+  }
   if (section === 'activity') {
     await dynamicsRequest.refresh()
   } else if (section === 'likes' && canViewLikes.value) {
@@ -377,12 +384,15 @@ useSeoMeta({
       :can-block="!isOwner"
       :can-chat="!isOwner && !space.blockedByOwner && !blockState.blocked"
       :chat-path="`/notifications/chat/${encodeURIComponent(space.profile.account)}`"
+      :can-switch-view="isOwner"
+      :visitor-view="viewingAsVisitor"
       @follow="handleFollowClick"
       @block="handleBlockClick"
+      @switch-view="viewingAsVisitor = !viewingAsVisitor"
     />
     <UserSpaceNav
       :account="space.profile.account"
-      :is-owner="isOwner"
+      :is-owner="showOwnerControls"
       :active-section="activeSection"
       :show-likes="canViewLikes"
       :show-favorites="canViewFavorites"
@@ -392,8 +402,14 @@ useSeoMeta({
       name="space-section"
       mode="out-in"
     >
+      <UserSpacePhotos
+        v-if="activeSection === 'photos'"
+        key="photos"
+        :account="space.profile.account"
+        :is-owner="showOwnerControls"
+      />
       <UserSpaceActivity
-        v-if="activeSection === 'activity'"
+        v-else-if="activeSection === 'activity'"
         key="activity"
         :account="space.profile.account"
         :dynamics="dynamics"
@@ -401,6 +417,7 @@ useSeoMeta({
         :joined-at="joinedAt"
         :loading="sectionLoading"
         :blocked-by-owner="space.blockedByOwner"
+        :read-only="viewingAsVisitor"
         @changed="handleSpaceActivityChanged"
       />
       <UserSpaceActivity
@@ -415,6 +432,7 @@ useSeoMeta({
         :empty-message="emptySection.message"
         :loading="sectionLoading"
         :blocked-by-owner="space.blockedByOwner"
+        :read-only="viewingAsVisitor"
         @changed="handleSpaceActivityChanged"
       />
       <UserSpaceActivity
@@ -429,6 +447,7 @@ useSeoMeta({
         :empty-message="emptySection.message"
         :loading="sectionLoading"
         :blocked-by-owner="space.blockedByOwner"
+        :read-only="viewingAsVisitor"
         @changed="handleSpaceActivityChanged"
       />
       <UserSpaceActivity
@@ -444,6 +463,7 @@ useSeoMeta({
         :empty-message="emptySection.message"
         :loading="sectionLoading"
         :blocked-by-owner="space.blockedByOwner"
+        :read-only="viewingAsVisitor"
         @changed="handleSpaceActivityChanged"
       />
     </Transition>

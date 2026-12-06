@@ -1,0 +1,72 @@
+import type { ApiResponse } from './types'
+import {
+  uploadFileWithPresignedFlow,
+  type PresignedUploadTicket,
+  type UploadProgressHandler
+} from '@/utils/presigned-upload'
+
+export interface UserPhoto {
+  id: number
+  url: string
+  mimeType: string
+  sizeBytes: number
+  createdAt: string
+}
+
+interface PhotoUploadTicket extends PresignedUploadTicket {
+  objectKey: string
+  expiresAt: string
+}
+
+export function fetchPublicUserPhotos(
+  request: typeof $fetch,
+  account: string,
+  accessToken?: string
+): Promise<ApiResponse<UserPhoto[]>> {
+  return request<ApiResponse<UserPhoto[]>>(
+    `/api/users/public/${encodeURIComponent(account)}/photos`,
+    {
+      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
+      retry: 0,
+      timeout: 15000
+    }
+  )
+}
+
+export async function uploadUserPhoto(
+  request: typeof $fetch,
+  accessToken: string,
+  file: File,
+  onProgress?: UploadProgressHandler
+): Promise<ApiResponse<UserPhoto>> {
+  return uploadFileWithPresignedFlow<UserPhoto, PhotoUploadTicket>({
+    request,
+    accessToken,
+    file,
+    onProgress,
+    createPath: '/api/users/me/photos/presign',
+    createBody: {
+      contentType: file.type,
+      sizeBytes: file.size
+    },
+    completePath: '/api/users/me/photos/complete',
+    completeBody: ticket => ({ assetId: ticket.assetId }),
+    discardPath: '/api/uploads/assets/discard',
+    discardBody: ticket => ({ assetIds: [ticket.assetId] })
+  })
+}
+
+export function deleteUserPhoto(
+  request: typeof $fetch,
+  accessToken: string,
+  photoId: number
+) {
+  return request<ApiResponse<null>>(`/api/users/me/photos/${photoId}`, {
+    method: 'DELETE',
+    headers: {
+      Authorization: `Bearer ${accessToken}`
+    },
+    retry: 0,
+    timeout: 15000
+  })
+}

@@ -1,4 +1,9 @@
 import type { ApiResponse } from './types'
+import {
+  uploadFileWithPresignedFlow,
+  type PresignedUploadTicket,
+  type UploadProgressHandler
+} from '@/utils/presigned-upload'
 
 export interface DynamicLocation {
   latitude: number
@@ -68,11 +73,8 @@ export interface UploadedDynamicMedia {
   expiresAt: string
 }
 
-interface DynamicUploadTicket {
-  assetId: number
+interface DynamicUploadTicket extends PresignedUploadTicket {
   objectKey: string
-  uploadUrl: string
-  headers: Record<string, string>
   expiresAt: string
 }
 
@@ -404,7 +406,7 @@ export function discardUploadedAssets(
   })
 }
 
-export type UploadProgressHandler = (progress: number) => void
+export type { UploadProgressHandler } from '@/utils/presigned-upload'
 
 function uploadDynamicMedia(
   request: typeof $fetch,
@@ -442,79 +444,21 @@ async function uploadDynamicMediaDirect(
   type: 'image' | 'video',
   onProgress?: UploadProgressHandler
 ): Promise<ApiResponse<UploadedDynamicMedia>> {
-  const ticketResponse = await request<ApiResponse<DynamicUploadTicket>>(
-    '/api/uploads/dynamic/presign',
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${accessToken}`
-      },
-      body: {
-        mediaType: type === 'image' ? 'IMAGE' : 'VIDEO',
-        contentType: file.type,
-        sizeBytes: file.size
-      },
-      retry: 0,
-      timeout: 15000
-    }
-  )
-  if (!['0', '200'].includes(String(ticketResponse.code)) || !ticketResponse.data) {
-    throw new Error(ticketResponse.message || ticketResponse.msg || '创建上传任务失败')
-  }
-
-  const ticket = ticketResponse.data
-  try {
-    await putFileToRustFs(ticket, file, onProgress)
-    const completed = await request<ApiResponse<UploadedDynamicMedia>>(
-      '/api/uploads/dynamic/complete',
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`
-        },
-        body: { assetId: ticket.assetId },
-        retry: 0,
-        timeout: 30000
-      }
-    )
-    if (!['0', '200'].includes(String(completed.code)) || !completed.data) {
-      throw new Error(completed.message || completed.msg || '媒体校验失败')
-    }
-    return completed
-  } catch (error) {
-    void discardUploadedAssets(request, accessToken, [ticket.assetId]).catch(() => undefined)
-    throw error
-  }
-}
-
-function putFileToRustFs(
-  ticket: DynamicUploadTicket,
-  file: File,
-  onProgress?: UploadProgressHandler
-) {
-  return new Promise<void>((resolve, reject) => {
-    const xhr = new XMLHttpRequest()
-    xhr.open('PUT', ticket.uploadUrl)
-    xhr.timeout = 210000
-    for (const [name, value] of Object.entries(ticket.headers)) {
-      xhr.setRequestHeader(name, value)
-    }
-    onProgress?.(0)
-    xhr.upload.addEventListener('progress', (event) => {
-      if (!event.lengthComputable) return
-      onProgress?.(Math.round((event.loaded / event.total) * 100))
-    })
-    xhr.addEventListener('load', () => {
-      if (xhr.status < 200 || xhr.status >= 300) {
-        reject(new Error(`文件直传失败 (${xhr.status})`))
-        return
-      }
-      onProgress?.(100)
-      resolve()
-    })
-    xhr.addEventListener('error', () => reject(new Error('文件直传网络异常')))
-    xhr.addEventListener('timeout', () => reject(new Error('文件直传超时')))
-    xhr.send(file)
+  return uploadFileWithPresignedFlow<UploadedDynamicMedia, DynamicUploadTicket>({
+    request,
+    accessToken,
+    file,
+    onProgress,
+    createPath: '/api/uploads/dynamic/presign',
+    createBody: {
+      mediaType: type === 'image' ? 'IMAGE' : 'VIDEO',
+      contentType: file.type,
+      sizeBytes: file.size
+    },
+    completePath: '/api/uploads/dynamic/complete',
+    completeBody: ticket => ({ assetId: ticket.assetId }),
+    discardPath: '/api/uploads/assets/discard',
+    discardBody: ticket => ({ assetIds: [ticket.assetId] })
   })
 }
 

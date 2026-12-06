@@ -2,6 +2,8 @@
 <script setup lang="ts">
 import {
   CalendarDays,
+  Eye,
+  EyeOff,
   ExternalLink,
   Link2,
   MapPin,
@@ -25,11 +27,14 @@ const props = defineProps<{
   canBlock?: boolean
   canChat?: boolean
   chatPath?: string
+  canSwitchView?: boolean
+  visitorView?: boolean
 }>()
 
 const emit = defineEmits<{
   follow: []
   block: []
+  switchView: []
 }>()
 
 const bannerFailed = ref(false)
@@ -145,9 +150,27 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
           </p>
         </div>
         <div
-          v-if="canChat || canFollow || canBlock"
+          v-if="canChat || canFollow || canBlock || canSwitchView"
           class="space-banner-actions"
         >
+          <button
+            v-if="canSwitchView"
+            type="button"
+            class="space-view-button"
+            :class="{ active: visitorView }"
+            :aria-pressed="visitorView"
+            @click="emit('switchView')"
+          >
+            <EyeOff
+              v-if="visitorView"
+              :size="16"
+            />
+            <Eye
+              v-else
+              :size="16"
+            />
+            {{ visitorView ? '返回本人视角' : '访客视角' }}
+          </button>
           <NuxtLink
             v-if="canChat && chatPath"
             :to="chatPath"
@@ -358,6 +381,37 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
   align-items: center;
   gap: 0.45rem;
   margin-left: auto;
+}
+
+.space-view-button {
+  display: inline-flex;
+  min-height: 38px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0 0.85rem;
+  color: var(--nn-text-soft);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+  background: rgb(15 23 42 / 58%);
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 999px;
+  backdrop-filter: blur(10px);
+}
+
+.space-view-button:hover,
+.space-view-button.active {
+  color: var(--nn-text);
+  background: rgb(91 206 250 / 20%);
+  border-color: var(--nn-line-sky);
+}
+
+.space-view-button:focus-visible {
+  outline: 3px solid var(--nn-sky);
+  outline-offset: 3px;
 }
 
 .space-chat-button {
