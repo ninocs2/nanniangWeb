@@ -20,33 +20,41 @@ export default defineNuxtPlugin({
   dependsOn: ['alert'],
   setup(nuxtApp) {
     const { session, setSession, clearSession } = useAuthSession()
-    let syncPromise: Promise<void> | null = null
+    let syncPromise: Promise<boolean> | null = null
 
-    const syncAuthSession = async () => {
+    const syncAuthSession = async (forceRefresh = false): Promise<boolean> => {
       if (syncPromise) return syncPromise
 
       syncPromise = (async () => {
         const currentSession = session.value
-        if (!currentSession) return
+        if (!currentSession) return false
 
         const expiresAt = Date.parse(currentSession.expiresAt)
         const remaining = expiresAt - Date.now()
 
         try {
-          if (!isAccessTokenValid(currentSession)
+          if (forceRefresh
+            || !isAccessTokenValid(currentSession)
             || (Number.isFinite(expiresAt) && remaining <= TOKEN_REFRESH_THRESHOLD_MS)) {
-            const refreshed = await refreshAuth(nuxtApp.$api, currentSession.refreshToken)
-            if (isAuthSuccess(refreshed) && refreshed.data) {
+            try {
+              const refreshed = await refreshAuth($fetch, currentSession.refreshToken)
+              if (!isAuthSuccess(refreshed) || !refreshed.data) {
+                throw new Error(
+                  refreshed.message || refreshed.msg || '登录续期失败'
+                )
+              }
               setSession(refreshed.data)
-            } else {
-              throw new Error(refreshed.message || refreshed.msg || '登录续期失败')
+              return true
+            } catch (error) {
+              if (!isUnauthorizedError(error)) throw error
+              clearSession()
+              return false
             }
-            return
           }
 
           try {
             const response = await fetchCurrentUserSpace(
-              nuxtApp.$api,
+              $fetch,
               currentSession.accessToken
             )
             if (!isAuthSuccess(response) || !response.data) {
@@ -57,17 +65,34 @@ export default defineNuxtPlugin({
               ...currentSession,
               user: response.data
             })
+            return true
           } catch (error) {
             if (!isUnauthorizedError(error)) throw error
 
-            const refreshed = await refreshAuth(nuxtApp.$api, currentSession.refreshToken)
-            if (!isAuthSuccess(refreshed) || !refreshed.data) {
-              throw new Error(refreshed.message || refreshed.msg || '登录续期失败', { cause: error })
+            try {
+              const refreshed = await refreshAuth($fetch, currentSession.refreshToken)
+              if (!isAuthSuccess(refreshed) || !refreshed.data) {
+                throw new Error(
+                  refreshed.message || refreshed.msg || '登录续期失败',
+                  { cause: error }
+                )
+              }
+              setSession(refreshed.data)
+              return true
+            } catch (refreshError) {
+              if (!isUnauthorizedError(refreshError)) {
+                throw new Error('登录续期失败', { cause: refreshError })
+              }
+              clearSession()
+              return false
             }
-            setSession(refreshed.data)
           }
         } catch (error) {
-          if (isUnauthorizedError(error)) clearSession()
+          if (isUnauthorizedError(error)) {
+            clearSession()
+            return false
+          }
+          throw error
         }
       })().finally(() => {
         syncPromise = null
@@ -77,10 +102,16 @@ export default defineNuxtPlugin({
     }
 
     nuxtApp.hook('app:mounted', () => {
-      void syncAuthSession()
+      void syncAuthSession().catch(() => undefined)
     })
     nuxtApp.hook('page:finish', () => {
-      void syncAuthSession()
+      void syncAuthSession().catch(() => undefined)
     })
+
+    return {
+      provide: {
+        refreshAuthSession: (force = false) => syncAuthSession(force)
+      }
+    }
   }
 })

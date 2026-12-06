@@ -1,20 +1,21 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
 import {
-  Bell,
   Home,
   LogOut,
-  MessageCircle,
   Moon,
   MoreHorizontal,
+  Search,
   Settings,
   SquarePen,
-  Sun
+  Sun,
+  Users
 } from 'lucide-vue-next'
 import { sideMenuItems } from '@/utils/side-menu'
 import type { SideMenuItem } from '@/utils/side-menu'
 import { useSystemConfig } from '@/api/system'
 import { useNotificationUnread } from '@/composables/useNotificationUnread'
+import { useOnlinePresence } from '@/composables/useOnlinePresence'
 
 const emit = defineEmits<{
   logout: []
@@ -23,6 +24,7 @@ const emit = defineEmits<{
 const { session, isLoggedIn, accessToken } = useAuthSession()
 const { data: systemConfig } = useSystemConfig()
 const { unread, refresh: refreshNotificationUnread } = useNotificationUnread()
+const { onlineCount, connected: onlinePresenceConnected } = useOnlinePresence()
 const route = useRoute()
 const router = useRouter()
 const colorMode = useColorMode()
@@ -53,22 +55,31 @@ const menuItems = computed<SideMenuItem[]>(() => sideMenuItems.map((item) => {
   return item
 }))
 const desktopMenuItems = computed(() => (
-  menuItems.value.filter(item => item.to !== '/activities/new')
+  menuItems.value.filter(item => (
+    item.to !== '/activities/new'
+    && (!isLoggedIn.value || item.to !== '/')
+  ))
 ))
-const messageUnread = computed(() => (
-  Math.max(0, unread.value.total - unread.value.privateMessage)
-))
-const messageUnreadBadge = computed(() => (
-  messageUnread.value > 99 ? '99+' : String(messageUnread.value)
-))
-const privateUnreadBadge = computed(() => (
-  unread.value.privateMessage > 99 ? '99+' : String(unread.value.privateMessage)
+const onlinePresenceLabel = computed(() => {
+  if (!onlinePresenceConnected.value || onlineCount.value === null) {
+    return '在线人数连接中'
+  }
+  return `${onlineCount.value} 人在线`
+})
+const mobileOnlinePresenceLabel = computed(() => (
+  onlinePresenceConnected.value && onlineCount.value !== null
+    ? `${onlineCount.value} 人在线`
+    : '在线连接中'
 ))
 const mobileProfilePath = computed(() => (
   isLoggedIn.value && userAccount.value ? `/@${userAccount.value}` : '/taffy'
 ))
 const mobileNavItems = computed<SideMenuItem[]>(() => {
-  const items = menuItems.value.filter(item => item.to !== '/notifications' && item.to !== '/').flatMap(item => (
+  const hiddenMobilePaths = new Set(['/', '/activities/new', '/discover'])
+  const items = menuItems.value.filter(item => (
+    !hiddenMobilePaths.has(item.to ?? '')
+    && (isLoggedIn.value || item.to !== '/notifications')
+  )).flatMap(item => (
     item.to ? [item] : (item.children?.filter(child => Boolean(child.to)) ?? [])
   ))
   return isLoggedIn.value
@@ -159,6 +170,21 @@ if (import.meta.client) {
           :item="item"
         />
       </nav>
+
+      <div
+        class="side-menu-online"
+        :class="{ connected: onlinePresenceConnected }"
+        role="status"
+        aria-live="polite"
+        :title="onlinePresenceConnected ? '实时在线连接数' : '正在连接服务器'"
+      >
+        <span
+          class="side-menu-online-dot"
+          aria-hidden="true"
+        />
+        <Users :size="15" />
+        <span>{{ onlinePresenceLabel }}</span>
+      </div>
 
       <NuxtLink
         to="/activities/new"
@@ -282,13 +308,46 @@ if (import.meta.client) {
         >
         <span class="mobile-user-copy">
           <strong>{{ userDisplayName }}</strong>
-          <small v-if="isLoggedIn">@{{ userAccount }}</small>
-          <small v-else>点击登录账户</small>
+          <small
+            v-if="isLoggedIn"
+            class="mobile-user-meta"
+          >
+            <span>@{{ userAccount }}</span>
+            <span aria-hidden="true">·</span>
+            <span
+              class="mobile-user-online"
+              :class="{ connected: onlinePresenceConnected }"
+            >
+              <span
+                class="mobile-user-online-dot"
+                aria-hidden="true"
+              />
+              {{ mobileOnlinePresenceLabel }}
+            </span>
+          </small>
+          <small
+            v-else
+            class="mobile-user-meta"
+          >
+            <span>点击登录账户</span>
+            <span aria-hidden="true">·</span>
+            <span
+              class="mobile-user-online"
+              :class="{ connected: onlinePresenceConnected }"
+            >
+              <span
+                class="mobile-user-online-dot"
+                aria-hidden="true"
+              />
+              {{ mobileOnlinePresenceLabel }}
+            </span>
+          </small>
         </span>
       </NuxtLink>
 
       <div class="mobile-header-actions">
         <NuxtLink
+          v-if="!isLoggedIn"
           to="/"
           class="mobile-notification"
           :class="{ active: route.path === '/' }"
@@ -298,32 +357,13 @@ if (import.meta.client) {
           <Home :size="19" />
         </NuxtLink>
         <NuxtLink
-          v-if="isLoggedIn"
-          to="/notifications/chat"
+          to="/discover"
           class="mobile-notification"
-          :aria-label="unread.privateMessage > 0
-            ? `私聊，${unread.privateMessage} 条未读`
-            : '私聊'"
-          title="私聊"
+          :class="{ active: route.path.startsWith('/discover') }"
+          aria-label="搜索"
+          title="搜索"
         >
-          <MessageCircle :size="19" />
-          <span
-            v-if="unread.privateMessage > 0"
-            class="mobile-notification-badge"
-          >{{ privateUnreadBadge }}</span>
-        </NuxtLink>
-        <NuxtLink
-          v-if="isLoggedIn"
-          to="/notifications"
-          class="mobile-notification"
-          :aria-label="messageUnread > 0 ? `消息，${messageUnread} 条未读` : '消息'"
-          title="消息"
-        >
-          <Bell :size="19" />
-          <span
-            v-if="messageUnread > 0"
-            class="mobile-notification-badge"
-          >{{ messageUnreadBadge }}</span>
+          <Search :size="19" />
         </NuxtLink>
         <div
           ref="mobileMoreWrap"
@@ -398,6 +438,16 @@ if (import.meta.client) {
       </div>
     </header>
 
+    <NuxtLink
+      to="/activities/new"
+      class="mobile-publish-fab"
+      :class="{ active: route.path === '/activities/new' }"
+      aria-label="发动态"
+      title="发动态"
+    >
+      <SquarePen :size="22" />
+    </NuxtLink>
+
     <nav
       class="mobile-bottom-nav"
       aria-label="移动端主导航"
@@ -408,13 +458,15 @@ if (import.meta.client) {
         :to="item.to"
         class="mobile-nav-item"
         :class="{ active: isMobileNavActive(item) }"
+        :aria-label="item.label"
         :aria-current="isMobileNavActive(item) ? 'page' : undefined"
       >
         <UIcon
           v-if="item.icon"
           :name="item.icon"
+          class="mobile-nav-icon"
         />
-        <span>{{ item.label }}</span>
+        <span class="sr-only">{{ item.label }}</span>
         <span
           v-if="(item.badge ?? 0) > 0"
           class="mobile-nav-badge"
@@ -486,6 +538,41 @@ if (import.meta.client) {
   gap: 3px;
   padding: 1rem 0.8rem;
   overflow-y: auto;
+}
+
+.side-menu-online {
+  display: flex;
+  min-height: 34px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.42rem;
+  margin: 0 0.8rem 0.55rem;
+  padding: 0 0.72rem;
+  color: var(--nn-text-muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  background: rgb(148 163 184 / 7%);
+  border: 1px solid rgb(148 163 184 / 14%);
+  border-radius: 9px;
+}
+
+.side-menu-online-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  background: #64748b;
+  border-radius: 50%;
+}
+
+.side-menu-online.connected {
+  color: var(--nn-text-soft);
+  background: rgb(74 222 128 / 8%);
+  border-color: rgb(74 222 128 / 20%);
+}
+
+.side-menu-online.connected .side-menu-online-dot {
+  background: #4ade80;
+  box-shadow: 0 0 0 3px rgb(74 222 128 / 13%);
 }
 
 .side-menu-publish {
@@ -713,7 +800,8 @@ if (import.meta.client) {
 }
 
 .mobile-header,
-.mobile-bottom-nav {
+.mobile-bottom-nav,
+.mobile-publish-fab {
   display: none;
 }
 
@@ -786,6 +874,37 @@ if (import.meta.client) {
     font-size: 0.7rem;
   }
 
+  .mobile-user-meta,
+  .mobile-user-online {
+    display: flex;
+    align-items: center;
+  }
+
+  .mobile-user-meta {
+    gap: 0.28rem;
+  }
+
+  .mobile-user-online {
+    gap: 0.24rem;
+  }
+
+  .mobile-user-meta .mobile-user-online-dot {
+    width: 6px;
+    height: 6px;
+    flex: 0 0 auto;
+    background: #64748b;
+    border-radius: 50%;
+  }
+
+  .mobile-user-online.connected {
+    color: var(--nn-text-soft);
+  }
+
+  .mobile-user-online.connected .mobile-user-online-dot {
+    background: #4ade80;
+    box-shadow: 0 0 0 2px rgb(74 222 128 / 13%);
+  }
+
   .mobile-header-actions {
     display: flex;
     flex: 0 0 auto;
@@ -856,12 +975,40 @@ if (import.meta.client) {
     height: calc(56px + env(safe-area-inset-bottom));
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
-    padding: 0.25rem 0.55rem env(safe-area-inset-bottom);
+    padding: 4px 0.2rem env(safe-area-inset-bottom);
     pointer-events: auto;
     background: color-mix(in srgb, var(--nn-raised) 96%, transparent);
     border-top: 1px solid rgb(148 163 184 / 14%);
     box-shadow: 0 -8px 24px rgb(0 0 0 / 18%);
     backdrop-filter: blur(16px);
+  }
+
+  .mobile-publish-fab {
+    display: grid;
+    position: fixed;
+    right: 1rem;
+    bottom: calc(64px + env(safe-area-inset-bottom));
+    z-index: 65;
+    width: 52px;
+    height: 52px;
+    color: var(--nn-ink);
+    pointer-events: auto;
+    text-decoration: none;
+    background: var(--nn-brand);
+    border-radius: 16px;
+    box-shadow:
+      0 10px 28px rgb(0 0 0 / 30%),
+      0 0 0 1px rgb(255 255 255 / 18%);
+    place-items: center;
+    transition:
+      filter 0.18s ease,
+      transform 0.18s ease;
+  }
+
+  .mobile-publish-fab:hover,
+  .mobile-publish-fab.active {
+    filter: brightness(1.07);
+    transform: translateY(-2px);
   }
 
   .mobile-nav-item {
@@ -871,8 +1018,7 @@ if (import.meta.client) {
     align-items: center;
     flex-direction: column;
     justify-content: center;
-    gap: 1px;
-    padding: 0.25rem;
+    padding: 0;
     color: var(--nn-text-muted);
     font-size: 0.68rem;
     text-decoration: none;
@@ -882,27 +1028,22 @@ if (import.meta.client) {
       background-color 0.18s ease;
   }
 
-  .mobile-nav-item > span {
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
+  .mobile-nav-icon,
   .mobile-nav-item :deep(svg) {
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
+    font-size: 24px;
   }
 
   .mobile-nav-item.active {
-    color: var(--nn-sky);
-    background: rgb(91 206 250 / 14%);
+    color: var(--nn-text);
+    background: transparent;
   }
 
   .mobile-nav-badge {
     position: absolute;
-    top: 1px;
-    right: calc(50% - 24px);
+    top: calc(50% - 18px);
+    right: calc(50% - 20px);
     min-width: 16px;
     height: 16px;
     padding: 0 0.2rem;

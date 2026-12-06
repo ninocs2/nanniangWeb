@@ -769,14 +769,6 @@ useSeoMeta({
           还没有评论，来发表第一条吧。
         </p>
       </section>
-
-      <footer class="detail-footer">
-        <span>动态 #{{ dynamic.id }}</span>
-        <NuxtLink to="/activities/new">
-          <SquarePen :size="15" />
-          发布我的动态
-        </NuxtLink>
-      </footer>
     </article>
 
     <Teleport to="body">
@@ -1645,26 +1637,6 @@ useSeoMeta({
   cursor: pointer;
   background: transparent;
   border: 0;
-}
-
-.detail-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding-top: 1.2rem;
-  margin-top: 1.2rem;
-  color: var(--nn-text-muted);
-  font-size: 0.72rem;
-  border-top: 1px solid var(--nn-line);
-}
-
-.detail-footer a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  color: var(--nn-sky);
-  text-decoration: none;
 }
 
 .detail-footer a:hover {

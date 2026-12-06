@@ -40,7 +40,7 @@ function statusMessage(status: number): string {
 
 export default defineNuxtPlugin({
   name: 'alert',
-  setup() {
+  setup(nuxtApp) {
     if (import.meta.client) {
       alertService.init()
     }
@@ -53,7 +53,7 @@ export default defineNuxtPlugin({
       secure: import.meta.env.PROD,
       maxAge: 60 * 60 * 24 * 7
     })
-    const api = $fetch.create({
+    const rawApi = $fetch.create({
       onRequest({ options }) {
         const session = authSession.value
         if (!isAccessTokenValid(session)) return
@@ -75,14 +75,91 @@ export default defineNuxtPlugin({
       },
       onResponseError({ response }) {
         if (!import.meta.client) return
-        if (response.status === 401) {
-          authSession.value = null
-          authCookie.value = null
-          localStorage.removeItem(LEGACY_AUTH_STORAGE_KEY)
-        }
+        if (response.status === 401) return
         alertService.error(readMessage(response._data, statusMessage(response.status)))
       }
     })
+
+    const clearAuth = () => {
+      authSession.value = null
+      authCookie.value = null
+      if (import.meta.client) localStorage.removeItem(LEGACY_AUTH_STORAGE_KEY)
+    }
+
+    const responseStatus = (error: unknown) => {
+      const record = asRecord(error)
+      const response = asRecord(record?.response)
+      return response?.status === 401 ? 401 : 0
+    }
+
+    const requestPath = (request: Parameters<typeof $fetch>[0]) => {
+      if (typeof request === 'string') return request
+      if (request instanceof Request) return new URL(request.url).pathname
+      return ''
+    }
+
+    const api = (async (
+      request: Parameters<typeof $fetch>[0],
+      options?: Parameters<typeof $fetch>[1]
+    ) => {
+      let retried = false
+      while (true) {
+        try {
+          return await rawApi(request, options)
+        } catch (error) {
+          if (!import.meta.client || responseStatus(error) !== 401) throw error
+          const record = asRecord(error)
+          const response = asRecord(record?.response)
+          const originalMessage = readMessage(
+            record?.data ?? response?._data,
+            statusMessage(401)
+          )
+          if (!authSession.value?.refreshToken) {
+            alertService.error(originalMessage)
+            throw error
+          }
+          if (retried || requestPath(request).includes('/api/auth/refresh')) {
+            clearAuth()
+            alertService.error('登录状态已失效，请重新登录')
+            throw error
+          }
+
+          const refreshSession = (
+            nuxtApp as unknown as {
+              $refreshAuthSession?: (force?: boolean) => Promise<boolean>
+            }
+          ).$refreshAuthSession
+          if (!refreshSession) {
+            clearAuth()
+            alertService.error('登录状态已失效，请重新登录')
+            throw error
+          }
+          try {
+            if (!(await refreshSession(true))) {
+              clearAuth()
+              alertService.error('登录状态已失效，请重新登录')
+              throw error
+            }
+          } catch (refreshError) {
+            if (responseStatus(refreshError) === 401) {
+              clearAuth()
+              alertService.error('登录状态已失效，请重新登录')
+              throw refreshError
+            }
+            throw new Error('登录续期暂时失败', { cause: refreshError })
+          }
+
+          retried = true
+          const retryHeaders = new Headers(options?.headers)
+          retryHeaders.delete('Authorization')
+          options = {
+            ...options,
+            headers: retryHeaders,
+            retry: 0
+          }
+        }
+      }
+    }) as typeof $fetch
 
     return {
       provide: {

@@ -23,7 +23,7 @@ export default defineNuxtPlugin((nuxtApp) => {
   }
 
   router.beforeEach((to, from) => {
-    if (to.fullPath === from.fullPath) return
+    if (!from.name || to.path === from.path || to.fullPath === from.fullPath) return
     start()
   })
   router.afterEach(() => {

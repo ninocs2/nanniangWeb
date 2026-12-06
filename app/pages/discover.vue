@@ -142,7 +142,6 @@ const loadUsers = async () => {
   requestController = controller
   loading.value = true
   error.value = ''
-  hiddenBanners.value = {}
   try {
     if (mode.value === 'search' && hasRegion) {
       const level: AmapDistrictLevel = district.value.trim()
@@ -176,6 +175,7 @@ const loadUsers = async () => {
       }, controller.signal)
     }
     searched.value = true
+    hiddenBanners.value = {}
   } catch (cause) {
     if (controller.signal.aborted) return
     users.value = []
@@ -264,9 +264,6 @@ onBeforeUnmount(() => {
   <main class="discover-page">
     <section class="discover-shell">
       <header class="discover-header">
-        <p class="discover-eyebrow">
-          Discover
-        </p>
         <h1>发现用户</h1>
         <p>同城约 50 公里，或按账号、昵称、简介及省市区搜索。</p>
       </header>
@@ -306,35 +303,41 @@ onBeforeUnmount(() => {
         </span>
       </div>
 
-      <form
-        v-if="mode === 'search'"
-        class="discover-search"
-        @submit.prevent="submitSearch"
-      >
-        <Search :size="18" />
-        <input
-          v-model="query"
-          type="search"
-          maxlength="64"
-          placeholder="输入账号、昵称或简介"
-          autocomplete="off"
+      <Transition name="discover-panel">
+        <form
+          v-if="mode === 'search'"
+          class="discover-search"
+          @submit.prevent="submitSearch"
         >
-        <button
-          type="submit"
-          :disabled="loading"
-        >
-          {{ loading ? '搜索中…' : '搜索' }}
-        </button>
-        <button
-          type="button"
-          class="discover-region-trigger"
-          @click="regionPickerOpen = true"
-        >
-          <MapPin :size="16" />
-          <span>{{ selectedRegionLabel }}</span>
-          <ChevronRight :size="16" />
-        </button>
-      </form>
+          <div class="discover-query">
+            <Search :size="18" />
+            <input
+              v-model="query"
+              type="search"
+              maxlength="64"
+              placeholder="输入账号、昵称或简介"
+              aria-label="搜索账号、昵称或简介"
+              autocomplete="off"
+            >
+            <button
+              type="submit"
+              class="discover-submit"
+              :disabled="loading"
+            >
+              {{ loading ? '搜索中…' : '搜索' }}
+            </button>
+          </div>
+          <button
+            type="button"
+            class="discover-region-trigger"
+            @click="regionPickerOpen = true"
+          >
+            <MapPin :size="16" />
+            <span>{{ selectedRegionLabel }}</span>
+            <ChevronRight :size="16" />
+          </button>
+        </form>
+      </Transition>
 
       <div
         v-if="error"
@@ -351,16 +354,17 @@ onBeforeUnmount(() => {
       </div>
 
       <div
-        v-if="loading"
+        v-if="loading && !users.length"
         class="discover-grid"
         role="status"
         aria-busy="true"
       >
         <span class="discover-sr-only">正在寻找用户…</span>
         <article
-          v-for="item in skeletonCards"
+          v-for="(item, index) in skeletonCards"
           :key="item"
           class="discover-user-card discover-skeleton-card"
+          :style="{ '--discover-i': index }"
           aria-hidden="true"
         >
           <span class="nn-skeleton discover-skeleton-cover" />
@@ -385,13 +389,16 @@ onBeforeUnmount(() => {
       <div
         v-else-if="users.length"
         class="discover-grid"
+        :class="{ 'is-refreshing': loading }"
+        :aria-busy="loading"
       >
         <NuxtLink
-          v-for="user in users"
+          v-for="(user, index) in users"
           :key="user.account"
           :to="publicProfilePath(user.account)"
           class="discover-user-card"
           :class="{ 'has-banner': Boolean(bannerFor(user)) }"
+          :style="{ '--discover-i': Math.min(index, 8) }"
         >
           <span class="discover-card-cover">
             <img
@@ -472,21 +479,17 @@ onBeforeUnmount(() => {
 }
 
 .discover-shell {
-  width: min(100%, calc(320px * 3 + 0.7rem * 2));
+  width: min(100%, 1080px);
   margin: 0 auto;
 }
 
-.discover-header {
-  max-width: 40rem;
+.discover-header,
+.discover-toolbar {
+  animation: discover-rise 0.38s ease both;
 }
 
-.discover-eyebrow {
-  margin: 0 0 0.3rem;
-  color: var(--nn-sky);
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+.discover-toolbar {
+  animation-delay: 0.05s;
 }
 
 .discover-header h1 {
@@ -497,8 +500,8 @@ onBeforeUnmount(() => {
   line-height: 1.2;
 }
 
-.discover-header p:last-child {
-  margin: 0.4rem 0 0;
+.discover-header p {
+  margin: 0.45rem 0 0;
   color: var(--nn-text-muted);
   font-size: 15px;
   line-height: 1.65;
@@ -513,9 +516,12 @@ onBeforeUnmount(() => {
 }
 
 .discover-count {
+  padding: 0.28rem 0.65rem;
   color: var(--nn-text-muted);
   font-size: 13px;
   white-space: nowrap;
+  background: var(--nn-fill);
+  border-radius: 999px;
 }
 
 .discover-tabs {
@@ -558,7 +564,8 @@ onBeforeUnmount(() => {
 }
 
 .discover-tabs button:focus-visible,
-.discover-search button:focus-visible,
+.discover-submit:focus-visible,
+.discover-region-trigger:focus-visible,
 .discover-user-card:focus-visible {
   outline: 2px solid var(--nn-sky);
   outline-offset: 2px;
@@ -566,11 +573,17 @@ onBeforeUnmount(() => {
 
 .discover-search {
   display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(220px, 0.8fr);
+  gap: 0.65rem;
+  margin-top: 0.85rem;
+}
+
+.discover-query {
+  display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.65rem;
-  padding: 0.35rem 0.4rem 0.35rem 0.85rem;
-  margin-top: 0.85rem;
+  padding: 0.3rem 0.35rem 0.3rem 0.85rem;
   color: var(--nn-text-muted);
   background: var(--nn-field);
   border: 1px solid var(--nn-line);
@@ -580,14 +593,14 @@ onBeforeUnmount(() => {
     box-shadow 0.16s ease;
 }
 
-.discover-search:focus-within {
+.discover-query:focus-within {
   border-color: var(--nn-sky);
   box-shadow: 0 0 0 3px rgb(91 206 250 / 24%);
 }
 
-.discover-search input {
+.discover-query input {
   min-width: 0;
-  height: 46px;
+  height: 44px;
   color: var(--nn-text);
   font: inherit;
   font-size: 15px;
@@ -596,7 +609,7 @@ onBeforeUnmount(() => {
   outline: none;
 }
 
-.discover-search button {
+.discover-submit {
   min-width: 76px;
   height: 40px;
   color: var(--nn-ink);
@@ -609,27 +622,30 @@ onBeforeUnmount(() => {
   border-radius: 10px;
 }
 
-.discover-search button:disabled {
+.discover-submit:disabled {
   cursor: wait;
   opacity: 0.55;
 }
 
 .discover-region-trigger {
   display: flex;
-  min-height: 42px;
-  grid-column: 1 / -1;
+  min-width: 0;
+  min-height: 50px;
   align-items: center;
   gap: 0.45rem;
-  padding: 0 0.75rem;
+  padding: 0 0.85rem;
   color: var(--nn-sky);
   font: inherit;
-  font-size: 0.82rem;
+  font-size: 0.86rem;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
   background: var(--nn-surface);
   border: 1px solid var(--nn-line);
-  border-radius: 9px;
+  border-radius: 12px;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease;
 }
 
 .discover-region-trigger span {
@@ -641,8 +657,8 @@ onBeforeUnmount(() => {
 }
 
 .discover-region-trigger:hover {
-  border-color: var(--nn-line-sky);
   background: var(--nn-surface-hover);
+  border-color: var(--nn-line-sky);
 }
 
 .discover-notice {
@@ -670,11 +686,15 @@ onBeforeUnmount(() => {
 .discover-empty {
   display: grid;
   gap: 0.35rem;
-  justify-items: start;
+  justify-items: center;
   margin-top: 1.25rem;
-  padding: 1.25rem 0 0.25rem;
+  padding: 2.25rem 1.25rem;
   color: var(--nn-text-muted);
-  border-top: 1px solid var(--nn-line);
+  text-align: center;
+  background: var(--nn-well);
+  border: 1px dashed var(--nn-line);
+  border-radius: var(--nn-radius-md);
+  animation: discover-rise 0.32s ease both;
 }
 
 .discover-empty strong {
@@ -751,9 +771,14 @@ onBeforeUnmount(() => {
 .discover-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.7rem;
+  gap: 0.85rem;
   align-items: stretch;
   margin-top: 1rem;
+}
+
+.discover-grid.is-refreshing {
+  opacity: 0.72;
+  pointer-events: none;
 }
 
 .discover-user-card {
@@ -766,11 +791,18 @@ onBeforeUnmount(() => {
   background: var(--nn-surface);
   border: 1px solid var(--nn-line);
   border-radius: var(--nn-radius-md);
-  transition: border-color 0.16s ease;
+  animation: discover-card-in 0.42s ease both;
+  animation-delay: calc(var(--discover-i, 0) * 42ms);
+  transition:
+    border-color 0.18s ease,
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
 .discover-user-card:hover {
   border-color: var(--nn-line-sky);
+  box-shadow: var(--nn-shadow);
+  transform: translateY(-3px);
 }
 
 .discover-card-cover {
@@ -794,6 +826,11 @@ onBeforeUnmount(() => {
 .discover-card-banner {
   object-fit: cover;
   object-position: center;
+  transition: transform 0.35s ease;
+}
+
+.discover-user-card:hover .discover-card-banner {
+  transform: scale(1.05);
 }
 
 .has-banner .discover-card-shade {
@@ -885,12 +922,18 @@ onBeforeUnmount(() => {
   border-radius: 999px;
 }
 
+@media (max-width: 1100px) {
+  .discover-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 900px) {
   .discover-page {
     padding: 1rem 1rem 1.5rem;
   }
 
-  .discover-grid {
+  .discover-search {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -900,11 +943,88 @@ onBeforeUnmount(() => {
   }
 }
 
+@media (max-width: 680px) {
+  .discover-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .discover-count {
+    align-self: flex-start;
+  }
+
+  .discover-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .discover-query {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .discover-submit {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+}
+
+.discover-panel-enter-active,
+.discover-panel-leave-active {
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+.discover-panel-enter-from,
+.discover-panel-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+@keyframes discover-rise {
+  from {
+    translate: 0 8px;
+  }
+
+  to {
+    translate: 0;
+  }
+}
+
+@keyframes discover-card-in {
+  from {
+    translate: 0 8px;
+  }
+
+  to {
+    translate: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .discover-header,
+  .discover-toolbar,
+  .discover-empty,
+  .discover-user-card,
+  .discover-card-banner,
   .discover-tabs button,
-  .discover-search,
-  .discover-user-card {
+  .discover-query,
+  .discover-region-trigger,
+  .discover-panel-enter-active,
+  .discover-panel-leave-active {
     transition: none;
+    animation: none;
+  }
+
+  .discover-user-card:hover,
+  .discover-user-card:hover .discover-card-banner,
+  .discover-panel-enter-from,
+  .discover-panel-leave-to {
+    transform: none;
+    translate: none;
+  }
+
+  .discover-grid.is-refreshing {
+    opacity: 1;
   }
 }
 </style>
