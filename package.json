@@ -50,6 +50,7 @@
     "nuxt": "^4.7",
     "qrcode": "^1.5.4",
     "tailwindcss": "^4.3.3",
+    "typed.js": "^3.0.0",
     "vue-advanced-cropper": "^2.8.9"
   },
   "devDependencies": {

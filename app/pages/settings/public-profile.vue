@@ -1,7 +1,6 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
-import { computed, onMounted, provide, reactive, ref, watch } from 'vue'
-import { onBeforeRouteLeave } from 'vue-router'
+import { computed, provide, reactive, ref, watch } from 'vue'
 import { Camera, Mail, Save, UserRound } from 'lucide-vue-next'
 import {
   updateCurrentUserProfile,
@@ -28,23 +27,20 @@ const userInfo = computed(() => session.value?.user ?? null)
 const saving = ref(false)
 const avatarUploading = ref(false)
 const bannerUploading = ref(false)
-const avatarAssetId = ref<number | null>(null)
-const bannerAssetId = ref<number | null>(null)
 const avatarInput = ref<HTMLInputElement | null>(null)
 const bannerInput = ref<HTMLInputElement | null>(null)
 const cropSrc = ref('')
 const bioTextarea = ref<HTMLTextAreaElement | null>(null)
-let uploadedAssetsCommitted = false
+const imageBusy = computed(() => avatarUploading.value || bannerUploading.value)
+let preserveFormOnNextUserSync = false
 
-const form = reactive<UpdateProfileRequest>({
+const form = reactive<Omit<UpdateProfileRequest, 'avatarAssetId' | 'bannerAssetId'>>({
   userName: '',
   avatarUrl: '',
   defaultUserBannerUrl: '',
   bio: '',
   birthday: null,
-  sexualOrientation: '',
-  avatarAssetId: null,
-  bannerAssetId: null
+  sexualOrientation: ''
 })
 
 useMobileAutoGrowTextarea(bioTextarea, () => form.bio)
@@ -71,10 +67,38 @@ const fillForm = () => {
   form.sexualOrientation = user.sexualOrientation ?? ''
 }
 
-watch(userInfo, fillForm, { immediate: true })
+watch(userInfo, (user) => {
+  if (!user) return
+  if (preserveFormOnNextUserSync) {
+    preserveFormOnNextUserSync = false
+    return
+  }
+  fillForm()
+}, { immediate: true })
 
 const redirectToLogin = () => {
   void router.replace('/taffy?login=1')
+}
+
+watch(isLoggedIn, (loggedIn) => {
+  if (!loggedIn) redirectToLogin()
+}, { immediate: true })
+
+const profilePayload = (
+  overrides: Partial<UpdateProfileRequest> = {}
+): UpdateProfileRequest => {
+  const user = userInfo.value
+  return {
+    userName: user?.userName ?? '',
+    avatarUrl: user?.avatarUrl ?? '',
+    defaultUserBannerUrl: user?.defaultUserBannerUrl ?? '',
+    bio: user?.bio ?? '',
+    birthday: user?.birthday ?? null,
+    sexualOrientation: user?.sexualOrientation ?? '',
+    avatarAssetId: null,
+    bannerAssetId: null,
+    ...overrides
+  }
 }
 
 const discardAsset = async (assetId: number | null) => {
@@ -86,31 +110,45 @@ const discardAsset = async (assetId: number | null) => {
   }
 }
 
-const discardPendingAssets = async () => {
-  const assetIds = [avatarAssetId.value, bannerAssetId.value]
-    .filter((id): id is number => Boolean(id))
-  if (!assetIds.length || uploadedAssetsCommitted) return
-  try {
-    await discardUploadedAssets($api, accessToken.value, assetIds)
-  } catch {
-    // 离开页面不因清理失败而阻塞。
+const commitUploadedAsset = async (
+  asset: UploadedProfileImage,
+  type: 'avatar' | 'banner'
+) => {
+  if (!userInfo.value || !session.value || !accessToken.value) {
+    throw new Error('登录状态已失效')
   }
-  avatarAssetId.value = null
-  bannerAssetId.value = null
-  form.avatarAssetId = null
-  form.bannerAssetId = null
+
+  const response = await updateCurrentUserProfile($api, accessToken.value, profilePayload({
+    avatarUrl: type === 'avatar' ? asset.url : userInfo.value.avatarUrl ?? '',
+    defaultUserBannerUrl: type === 'banner'
+      ? asset.url
+      : userInfo.value.defaultUserBannerUrl ?? '',
+    avatarAssetId: type === 'avatar' ? asset.assetId : null,
+    bannerAssetId: type === 'banner' ? asset.assetId : null
+  }))
+  if (!isAuthSuccess(response) || !response.data) {
+    throw new Error(response.message || response.msg || '图片保存失败')
+  }
+
+  preserveFormOnNextUserSync = true
+  setSession({
+    ...session.value,
+    user: response.data
+  })
+  form.avatarUrl = response.data.avatarUrl ?? ''
+  form.defaultUserBannerUrl = response.data.defaultUserBannerUrl ?? ''
 }
 
-const applyUploadedAsset = (asset: UploadedProfileImage) => {
-  if (asset.assetPurpose === 'AVATAR') {
-    avatarAssetId.value = asset.assetId
-    form.avatarAssetId = asset.assetId
-    form.avatarUrl = asset.url
-  } else {
-    bannerAssetId.value = asset.assetId
-    form.bannerAssetId = asset.assetId
-    form.defaultUserBannerUrl = asset.url
+const validateImage = (file: File) => {
+  if (!/^image\/(png|jpeg|webp|gif)$/i.test(file.type)) {
+    alertService.warning('仅支持 PNG、JPEG、WebP、GIF 图片')
+    return false
   }
+  if (file.size > 20 * 1024 * 1024) {
+    alertService.warning('图片不能超过 20MB')
+    return false
+  }
+  return true
 }
 
 const handleUploadedAsset = async (
@@ -118,17 +156,9 @@ const handleUploadedAsset = async (
   type: 'avatar' | 'banner'
 ) => {
   if (!accessToken.value) return
-  if (!/^image\/(png|jpeg|webp|gif)$/i.test(file.type)) {
-    alertService.warning('仅支持 PNG、JPEG、WebP、GIF 图片')
-    return
-  }
-  if (file.size > 20 * 1024 * 1024) {
-    alertService.warning('图片不能超过 20MB')
-    return
-  }
+  if (!validateImage(file) || imageBusy.value) return
   const uploading = type === 'avatar' ? avatarUploading : bannerUploading
-  const previousAssetId = type === 'avatar' ? avatarAssetId.value : bannerAssetId.value
-  uploadedAssetsCommitted = false
+  let uploadedAsset: UploadedProfileImage | null = null
   uploading.value = true
   try {
     const response = type === 'avatar'
@@ -137,10 +167,12 @@ const handleUploadedAsset = async (
     if (!isAuthSuccess(response) || !response.data) {
       throw new Error(response.message || response.msg || '图片上传失败')
     }
-    if (previousAssetId) void discardAsset(previousAssetId)
-    applyUploadedAsset(response.data)
+    uploadedAsset = response.data
+    await commitUploadedAsset(uploadedAsset, type)
+    alertService.success(type === 'avatar' ? '头像已保存' : '横幅已保存')
   } catch {
-    alertService.error('图片上传失败，请稍后重试')
+    if (uploadedAsset) await discardAsset(uploadedAsset.assetId)
+    alertService.error('图片上传或保存失败，请稍后重试')
   } finally {
     uploading.value = false
   }
@@ -156,15 +188,7 @@ const handleAvatarFile = (event: Event) => {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
-  if (!file) return
-  if (!/^image\/(png|jpeg|webp|gif)$/i.test(file.type)) {
-    alertService.warning('仅支持 PNG、JPEG、WebP、GIF 图片')
-    return
-  }
-  if (file.size > 20 * 1024 * 1024) {
-    alertService.warning('图片不能超过 20MB')
-    return
-  }
+  if (!file || !validateImage(file)) return
   revokeCropSrc()
   cropSrc.value = URL.createObjectURL(file)
 }
@@ -181,63 +205,16 @@ const handleBannerFile = async (event: Event) => {
   if (file) await handleUploadedAsset(file, 'banner')
 }
 
-const removeAvatarUpload = () => {
-  if (avatarAssetId.value) void discardAsset(avatarAssetId.value)
-  avatarAssetId.value = null
-  form.avatarAssetId = null
-  form.avatarUrl = userInfo.value?.avatarUrl ?? ''
-}
-
-const removeBannerUpload = () => {
-  if (bannerAssetId.value) void discardAsset(bannerAssetId.value)
-  bannerAssetId.value = null
-  form.bannerAssetId = null
-  form.defaultUserBannerUrl = userInfo.value?.defaultUserBannerUrl ?? ''
-}
-
-onMounted(() => {
-  if (!isLoggedIn.value) redirectToLogin()
-})
-
-watch(isLoggedIn, (loggedIn) => {
-  if (!loggedIn) redirectToLogin()
-})
-
-const pendingAssetIds = () => (
-  [avatarAssetId.value, bannerAssetId.value]
-    .filter((id): id is number => Boolean(id))
-)
-
-const handleBeforeUnload = () => {
-  const assetIds = pendingAssetIds()
-  if (!assetIds.length || !accessToken.value || uploadedAssetsCommitted) return
-  void fetch('/api/uploads/assets/discard', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${accessToken.value}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({ assetIds }),
-    keepalive: true
-  })
-}
-
-onBeforeRouteLeave(() => {
-  if (!uploadedAssetsCommitted) void discardPendingAssets()
-  return true
-})
-
 if (import.meta.client) {
-  onMounted(() => window.addEventListener('beforeunload', handleBeforeUnload))
   onBeforeUnmount(() => {
-    window.removeEventListener('beforeunload', handleBeforeUnload)
     revokeCropSrc()
-    if (!uploadedAssetsCommitted) void discardPendingAssets()
   })
 }
 
 const handleSubmit = async () => {
-  if (saving.value || !session.value) return
+  if (saving.value || imageBusy.value || !session.value) {
+    return
+  }
   const userName = form.userName.trim()
   if (!userName) {
     alertService.warning('昵称不能为空')
@@ -254,16 +231,14 @@ const handleSubmit = async () => {
 
   saving.value = true
   try {
-    const response = await updateCurrentUserProfile($api, accessToken.value, {
+    const response = await updateCurrentUserProfile($api, accessToken.value, profilePayload({
       userName,
       avatarUrl: form.avatarUrl.trim(),
       defaultUserBannerUrl: form.defaultUserBannerUrl.trim(),
       bio: form.bio.trim(),
       birthday: form.birthday || null,
-      sexualOrientation: form.sexualOrientation.trim(),
-      avatarAssetId: avatarAssetId.value,
-      bannerAssetId: bannerAssetId.value
-    })
+      sexualOrientation: form.sexualOrientation.trim()
+    }))
     if (!isAuthSuccess(response) || !response.data) {
       throw new Error(response.message || response.msg || '账户资料保存失败')
     }
@@ -271,12 +246,6 @@ const handleSubmit = async () => {
       ...session.value,
       user: response.data
     })
-    uploadedAssetsCommitted = true
-    avatarAssetId.value = null
-    bannerAssetId.value = null
-    form.avatarAssetId = null
-    form.bannerAssetId = null
-    uploadedAssetsCommitted = false
     fillForm()
     alertService.success('账户资料已保存')
   } catch {
@@ -315,14 +284,16 @@ const handleSubmit = async () => {
           >
             <div class="form-heading">
               <h2>编辑资料</h2>
-              <p>修改会同步显示在左侧菜单上方，保存后正式更新</p>
+              <p>头像和横幅上传后自动保存，其他文字资料点击保存后更新</p>
             </div>
 
             <section class="avatar-section">
               <div class="avatar-copy">
-                <h3><Camera :size="17" />头像</h3>
-                <p>左键拖动、滚轮缩放，圆形区域即头像。导出为 1:1，不超过 2MB，保存资料后正式更新</p>
-                <div class="profile-upload-row">
+                <div class="media-setting-row">
+                  <div class="media-setting-copy">
+                    <h3><Camera :size="17" />头像</h3>
+                    <p>拖动或缩放图片，确认裁剪后立即保存。导出为 1:1，不超过 2MB。</p>
+                  </div>
                   <input
                     ref="avatarInput"
                     type="file"
@@ -333,26 +304,20 @@ const handleSubmit = async () => {
                   <button
                     type="button"
                     class="profile-upload-btn"
-                    :disabled="avatarUploading || saving"
+                    :disabled="imageBusy || saving"
                     @click="avatarInput?.click()"
                   >
-                    {{ avatarUploading ? '上传中…' : '上传头像' }}
-                  </button>
-                  <button
-                    v-if="avatarAssetId"
-                    type="button"
-                    class="profile-upload-remove"
-                    :disabled="saving"
-                    @click="removeAvatarUpload"
-                  >
-                    移除预览
+                    {{ avatarUploading ? '保存中…' : '更换头像' }}
                   </button>
                 </div>
-                <h3 class="banner-heading">
-                  <Camera :size="17" />
-                  横幅
-                </h3>
-                <div class="profile-upload-row">
+                <div class="media-setting-row banner-heading">
+                  <div class="media-setting-copy">
+                    <h3>
+                      <Camera :size="17" />
+                      横幅
+                    </h3>
+                    <p>选择图片后自动上传并保存。</p>
+                  </div>
                   <input
                     ref="bannerInput"
                     type="file"
@@ -363,19 +328,10 @@ const handleSubmit = async () => {
                   <button
                     type="button"
                     class="profile-upload-btn"
-                    :disabled="bannerUploading || saving"
+                    :disabled="imageBusy || saving"
                     @click="bannerInput?.click()"
                   >
-                    {{ bannerUploading ? '上传中…' : '上传横幅' }}
-                  </button>
-                  <button
-                    v-if="bannerAssetId"
-                    type="button"
-                    class="profile-upload-remove"
-                    :disabled="saving"
-                    @click="removeBannerUpload"
-                  >
-                    移除预览
+                    {{ bannerUploading ? '保存中…' : '更换横幅' }}
                   </button>
                 </div>
               </div>
@@ -450,7 +406,7 @@ const handleSubmit = async () => {
               <button
                 type="submit"
                 class="save-btn"
-                :disabled="saving"
+                :disabled="saving || imageBusy"
               >
                 <Save :size="17" />
                 {{ saving ? '保存中…' : '保存资料' }}
@@ -539,16 +495,20 @@ const handleSubmit = async () => {
   border-radius: var(--nn-radius-sm);
 }
 
-.profile-upload-row {
+.media-setting-row {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 0.2rem 0 0.7rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
 }
 
-.profile-upload-btn,
-.profile-upload-remove {
+.media-setting-copy {
+  min-width: 0;
+}
+
+.profile-upload-btn {
   min-height: 36px;
+  flex: 0 0 auto;
   padding: 0 0.8rem;
   font: inherit;
   font-size: 0.78rem;
@@ -567,20 +527,15 @@ const handleSubmit = async () => {
   background: rgb(91 206 250 / 12%);
 }
 
-.profile-upload-remove {
-  color: #fecaca;
-  background: rgb(248 113 113 / 12%);
-  border: 1px solid rgb(248 113 113 / 42%);
-}
-
-.profile-upload-btn:disabled,
-.profile-upload-remove:disabled {
+.profile-upload-btn:disabled {
   cursor: wait;
   opacity: 0.55;
 }
 
 .banner-heading {
-  margin-top: 1.1rem;
+  padding-top: 1rem;
+  margin-top: 1rem;
+  border-top: 1px solid var(--nn-line);
 }
 
 .avatar-copy h3 {
@@ -592,17 +547,9 @@ const handleSubmit = async () => {
 }
 
 .avatar-copy p {
-  margin: 0.3rem 0 0.7rem;
+  margin: 0.3rem 0 0;
   color: var(--nn-text-muted);
   font-size: 0.8rem;
-}
-
-.avatar-copy .field-label {
-  margin-top: 0.65rem;
-}
-
-.avatar-copy .text-input {
-  margin-bottom: 0.65rem;
 }
 
 .form-field {
@@ -700,8 +647,7 @@ select.text-input {
 }
 
 .save-btn,
-.profile-upload-btn,
-.profile-upload-remove {
+.profile-upload-btn {
   transition:
     background-color 0.16s ease,
     border-color 0.16s ease,
@@ -711,7 +657,6 @@ select.text-input {
 
 .save-btn:focus-visible,
 .profile-upload-btn:focus-visible,
-.profile-upload-remove:focus-visible,
 .text-input:focus-visible {
   outline: 2px solid var(--nn-sky);
   outline-offset: 2px;
@@ -723,6 +668,34 @@ select.text-input {
 }
 
 @media (max-width: 900px) {
+  .settings-form {
+    gap: 0.85rem;
+    padding: 0.85rem;
+  }
+
+  .avatar-section {
+    padding: 0.75rem;
+  }
+
+  .media-setting-row {
+    gap: 0.65rem;
+  }
+
+  .profile-upload-btn {
+    min-height: 40px;
+    padding-inline: 0.65rem;
+    white-space: nowrap;
+  }
+
+  .avatar-copy p {
+    font-size: 0.76rem;
+    line-height: 1.55;
+  }
+
+  .banner-heading {
+    margin-top: 0.9rem;
+  }
+
   .form-actions {
     align-items: stretch;
     flex-direction: column;
@@ -741,7 +714,6 @@ select.text-input {
 @media (prefers-reduced-motion: reduce) {
   .save-btn,
   .profile-upload-btn,
-  .profile-upload-remove,
   .text-input {
     transition: none;
   }

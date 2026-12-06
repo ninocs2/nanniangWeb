@@ -68,6 +68,14 @@ export interface UploadedDynamicMedia {
   expiresAt: string
 }
 
+interface DynamicUploadTicket {
+  assetId: number
+  objectKey: string
+  uploadUrl: string
+  headers: Record<string, string>
+  expiresAt: string
+}
+
 export interface DynamicComment {
   id: number
   userAccount: string
@@ -406,7 +414,13 @@ function uploadDynamicMedia(
   onProgress?: UploadProgressHandler
 ): Promise<ApiResponse<UploadedDynamicMedia>> {
   if (import.meta.client) {
-    return uploadDynamicMediaWithProgress(accessToken, file, type, onProgress)
+    return uploadDynamicMediaDirect(
+      request,
+      accessToken,
+      file,
+      type,
+      onProgress
+    )
   }
   const form = new FormData()
   form.append('file', file)
@@ -421,41 +435,86 @@ function uploadDynamicMedia(
   })
 }
 
-function uploadDynamicMediaWithProgress(
+async function uploadDynamicMediaDirect(
+  request: typeof $fetch,
   accessToken: string,
   file: File,
   type: 'image' | 'video',
   onProgress?: UploadProgressHandler
 ): Promise<ApiResponse<UploadedDynamicMedia>> {
-  return new Promise((resolve, reject) => {
-    const form = new FormData()
-    form.append('file', file)
+  const ticketResponse = await request<ApiResponse<DynamicUploadTicket>>(
+    '/api/uploads/dynamic/presign',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`
+      },
+      body: {
+        mediaType: type === 'image' ? 'IMAGE' : 'VIDEO',
+        contentType: file.type,
+        sizeBytes: file.size
+      },
+      retry: 0,
+      timeout: 15000
+    }
+  )
+  if (!['0', '200'].includes(String(ticketResponse.code)) || !ticketResponse.data) {
+    throw new Error(ticketResponse.message || ticketResponse.msg || '创建上传任务失败')
+  }
+
+  const ticket = ticketResponse.data
+  try {
+    await putFileToRustFs(ticket, file, onProgress)
+    const completed = await request<ApiResponse<UploadedDynamicMedia>>(
+      '/api/uploads/dynamic/complete',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`
+        },
+        body: { assetId: ticket.assetId },
+        retry: 0,
+        timeout: 30000
+      }
+    )
+    if (!['0', '200'].includes(String(completed.code)) || !completed.data) {
+      throw new Error(completed.message || completed.msg || '媒体校验失败')
+    }
+    return completed
+  } catch (error) {
+    void discardUploadedAssets(request, accessToken, [ticket.assetId]).catch(() => undefined)
+    throw error
+  }
+}
+
+function putFileToRustFs(
+  ticket: DynamicUploadTicket,
+  file: File,
+  onProgress?: UploadProgressHandler
+) {
+  return new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest()
-    xhr.open('POST', `/api/uploads/dynamic/${type}`)
+    xhr.open('PUT', ticket.uploadUrl)
     xhr.timeout = 210000
-    xhr.setRequestHeader('Authorization', `Bearer ${accessToken}`)
+    for (const [name, value] of Object.entries(ticket.headers)) {
+      xhr.setRequestHeader(name, value)
+    }
+    onProgress?.(0)
     xhr.upload.addEventListener('progress', (event) => {
       if (!event.lengthComputable) return
-      onProgress?.(Math.min(90, Math.round((event.loaded / event.total) * 100)))
+      onProgress?.(Math.round((event.loaded / event.total) * 100))
     })
     xhr.addEventListener('load', () => {
-      let payload: ApiResponse<UploadedDynamicMedia>
-      try {
-        payload = JSON.parse(xhr.responseText) as ApiResponse<UploadedDynamicMedia>
-      } catch {
-        reject(new Error('媒体上传响应格式不正确'))
-        return
-      }
       if (xhr.status < 200 || xhr.status >= 300) {
-        reject(new Error(payload.message || payload.msg || `媒体上传失败 (${xhr.status})`))
+        reject(new Error(`文件直传失败 (${xhr.status})`))
         return
       }
       onProgress?.(100)
-      resolve(payload)
+      resolve()
     })
-    xhr.addEventListener('error', () => reject(new Error('媒体上传网络异常')))
-    xhr.addEventListener('timeout', () => reject(new Error('媒体上传超时')))
-    xhr.send(form)
+    xhr.addEventListener('error', () => reject(new Error('文件直传网络异常')))
+    xhr.addEventListener('timeout', () => reject(new Error('文件直传超时')))
+    xhr.send(file)
   })
 }
 

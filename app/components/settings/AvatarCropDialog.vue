@@ -24,6 +24,7 @@ type AvatarCropper = {
 const cropperRef = ref<AvatarCropper | null>(null)
 const ready = ref(false)
 const exporting = ref(false)
+let previousBodyOverflow = ''
 
 const stencilSize = ({ boundaries }: { boundaries: { width: number, height: number } }) => {
   const size = Math.floor(Math.min(boundaries.width, boundaries.height))
@@ -49,12 +50,13 @@ const onKeydown = (event: KeyboardEvent) => {
 }
 
 onMounted(() => {
+  previousBodyOverflow = document.body.style.overflow
   document.body.style.overflow = 'hidden'
   window.addEventListener('keydown', onKeydown)
 })
 
 onBeforeUnmount(() => {
-  document.body.style.overflow = ''
+  document.body.style.overflow = previousBodyOverflow
   window.removeEventListener('keydown', onKeydown)
 })
 
@@ -124,7 +126,7 @@ const confirmCrop = async () => {
   <Teleport to="body">
     <div
       class="avatar-crop-overlay"
-      @mousedown.self="requestClose"
+      @click.self="requestClose"
       @wheel.prevent
     >
       <section
@@ -206,7 +208,7 @@ const confirmCrop = async () => {
   inset: 0;
   z-index: 2200;
   display: grid;
-  padding: 1.25rem;
+  padding: 0.9rem;
   background: var(--nn-overlay);
   backdrop-filter: blur(6px);
   place-items: center;
@@ -214,8 +216,12 @@ const confirmCrop = async () => {
 }
 
 .avatar-crop-panel {
-  width: min(100%, 640px);
-  padding: 1.25rem;
+  width: min(100%, 520px);
+  max-height: calc(100dvh - 1.8rem);
+  padding: 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   background: var(--nn-surface);
   border: 1px solid var(--nn-line);
   border-radius: var(--nn-radius-lg);
@@ -224,17 +230,17 @@ const confirmCrop = async () => {
 }
 
 .avatar-crop-header h2 {
-  margin: 0.2rem 0 0.35rem;
+  margin: 0.15rem 0 0.3rem;
   color: var(--nn-text);
-  font-size: 1.35rem;
+  font-size: 1.2rem;
   font-weight: 650;
 }
 
 .avatar-crop-header p {
   margin: 0;
   color: var(--nn-text-muted);
-  font-size: 0.84rem;
-  line-height: 1.6;
+  font-size: 0.78rem;
+  line-height: 1.5;
 }
 
 .avatar-crop-eyebrow {
@@ -247,17 +253,18 @@ const confirmCrop = async () => {
 }
 
 .avatar-crop-stage {
-  margin-top: 1rem;
+  margin-top: 0.8rem;
 }
 
 .avatar-cropper {
-  width: min(100%, calc(100dvh - 240px));
+  width: min(100%, 52dvh, 420px);
   aspect-ratio: 1;
   margin-inline: auto;
   overflow: hidden;
   background: #000;
   border-radius: var(--nn-radius-md);
   cursor: grab;
+  touch-action: none;
 }
 
 .avatar-cropper:active {
@@ -293,12 +300,12 @@ const confirmCrop = async () => {
   display: flex;
   gap: 0.6rem;
   justify-content: flex-end;
-  margin-top: 1rem;
+  margin-top: 0.8rem;
 }
 
 .avatar-crop-cancel,
 .avatar-crop-confirm {
-  min-height: 36px;
+  min-height: 38px;
   padding: 0 0.95rem;
   font: inherit;
   font-size: 0.82rem;
@@ -346,6 +353,67 @@ const confirmCrop = async () => {
   .avatar-crop-overlay,
   .avatar-crop-panel {
     animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .avatar-crop-overlay {
+    align-items: end;
+    padding: 0.4rem 0.4rem max(0.4rem, env(safe-area-inset-bottom));
+    backdrop-filter: blur(4px);
+  }
+
+  .avatar-crop-panel {
+    width: min(100%, 360px);
+    max-height: calc(100dvh - 0.8rem - env(safe-area-inset-bottom));
+    padding: 0.8rem;
+    border-radius: 16px;
+  }
+
+  .avatar-crop-eyebrow {
+    font-size: 10px;
+  }
+
+  .avatar-crop-header h2 {
+    font-size: 1.08rem;
+  }
+
+  .avatar-crop-header p {
+    font-size: 0.72rem;
+    line-height: 1.4;
+  }
+
+  .avatar-crop-stage {
+    margin-top: 0.65rem;
+  }
+
+  .avatar-cropper {
+    width: min(100%, 46dvh, 320px);
+    border-radius: 12px;
+  }
+
+  .avatar-crop-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 0.5rem;
+    margin-top: 0.65rem;
+  }
+
+  .avatar-crop-cancel,
+  .avatar-crop-confirm {
+    width: 100%;
+    min-height: 40px;
+    padding-inline: 0.6rem;
+  }
+}
+
+@media (max-width: 640px) and (max-height: 650px) {
+  .avatar-crop-header p {
+    display: none;
+  }
+
+  .avatar-cropper {
+    width: min(100%, 42dvh, 260px);
   }
 }
 </style>

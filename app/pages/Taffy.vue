@@ -5,7 +5,10 @@
     class="login-container"
   >
     <!-- 左侧图片区域 -->
-    <div class="left-section">
+    <div
+      class="left-section"
+      aria-hidden="true"
+    >
       <div
         class="image-placeholder"
         :class="{ visible: !imageLoaded && !imageFailed }"
@@ -20,6 +23,7 @@
           :src="currentImage"
           alt="登录背景"
           class="login-bg"
+          loading="eager"
           decoding="async"
           fetchpriority="high"
           @load="handleImageLoad"
@@ -30,15 +34,18 @@
         :class="{ show: imageLoaded || imageFailed }"
       >
         <div class="typewriter-container">
-          <div class="typewriter">
-            <span
-              class="typewriter-text"
-              :class="{ typing: isTyping }"
-            >{{ currentText }}</span>
-            <span
-              class="cursor"
-              :class="{ blink: isBlinking }"
-            >|</span>
+          <div
+            class="typewriter"
+            aria-hidden="true"
+          >
+            <span class="typewriter-sizer">{{ currentFullText }}</span>
+            <span class="typewriter-live">
+              <span v-if="reducedMotion">{{ texts[0] }}</span>
+              <span
+                v-else
+                ref="typedTextEl"
+              />
+            </span>
           </div>
         </div>
       </div>
@@ -269,6 +276,20 @@ import { useSystemConfig } from '@/api/system'
 definePageMeta({
   title: '账户-登录',
   middleware: 'already-authenticated'
+})
+
+useHead({
+  link: [
+    {
+      rel: 'preconnect',
+      href: 'https://s3.api.ernai.net',
+      crossorigin: 'anonymous'
+    },
+    {
+      rel: 'dns-prefetch',
+      href: 'https://s3.api.ernai.net'
+    }
+  ]
 })
 
 type AuthModalMode = 'login' | 'register' | null
@@ -604,14 +625,14 @@ const texts = [
   '一切奇迹的起点',
   '科技不是高高在上，而是服务人民。——雷军'
 ]
-const currentText = ref('')
-const currentIndex = ref(0)
-const isTyping = ref(true)
-const isBlinking = ref(true)
+const typedTextEl = ref<HTMLElement | null>(null)
+const currentFullText = ref(texts[0] ?? '')
+const reducedMotion = ref(false)
+let typed: { destroy: () => void } | null = null
 
 // 背景图片数组
 const backgroundImages = Array.from({ length: 6 }, (_, i) =>
-  `https://s3.api.ernai.net/pictures/web/contexts/login/start_${i + 1}.jpg`
+  `https://s3.api.ernai.net/nanniang-prod/pictures/background/login/start_${i}.jpg`
 )
 
 // 当前显示的图片
@@ -625,15 +646,22 @@ const preloadImage = (url: string) => {
     const image = new Image()
     image.decoding = 'async'
     image.setAttribute('fetchpriority', 'high')
+    const timeout = window.setTimeout(() => resolve(false), 5000)
     image.onload = () => {
+      window.clearTimeout(timeout)
       void image.decode().catch(() => undefined).finally(() => resolve(true))
     }
-    image.onerror = () => resolve(false)
+    image.onerror = () => {
+      window.clearTimeout(timeout)
+      resolve(false)
+    }
     image.src = url
   })
 }
 
 const loadRandomImage = async () => {
+  imageLoaded.value = false
+  imageFailed.value = false
   const candidates = [...backgroundImages]
   for (let index = candidates.length - 1; index > 0; index--) {
     const randomIndex = Math.floor(Math.random() * (index + 1))
@@ -646,6 +674,7 @@ const loadRandomImage = async () => {
     if (disposed) return
     if (await preloadImage(url)) {
       currentImage.value = url
+      imageLoaded.value = true
       return
     }
   }
@@ -657,30 +686,26 @@ const handleImageLoad = () => {
   imageLoaded.value = true
 }
 
-// 打字效果函数
-const typeText = async () => {
-  while (true) {
-    const text = texts[currentIndex.value] ?? ''
-    isTyping.value = true
+const startTypewriter = async () => {
+  reducedMotion.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (reducedMotion.value || !typedTextEl.value) return
 
-    // 打字效果
-    for (let i = 0; i <= text.length; i++) {
-      currentText.value = text.substring(0, i)
-      await new Promise(resolve => setTimeout(resolve, 100)) // 打字速度
+  const { default: Typed } = await import('typed.js')
+  if (disposed || !typedTextEl.value) return
+  typed = new Typed(typedTextEl.value, {
+    strings: texts,
+    typeSpeed: 72,
+    backSpeed: 38,
+    backDelay: 1800,
+    startDelay: 420,
+    loop: true,
+    smartBackspace: true,
+    cursorChar: '|',
+    autoInsertCss: false,
+    onStringTyped: (index) => {
+      currentFullText.value = texts[index] ?? currentFullText.value
     }
-
-    isTyping.value = false
-    await new Promise(resolve => setTimeout(resolve, 2000)) // 等待时间
-
-    // 删除效果
-    for (let i = text.length; i >= 0; i--) {
-      currentText.value = text.substring(0, i)
-      await new Promise(resolve => setTimeout(resolve, 50)) // 删除速度
-    }
-
-    currentIndex.value = (currentIndex.value + 1) % texts.length
-    await new Promise(resolve => setTimeout(resolve, 500)) // 切换文本前的等待时间
-  }
+  })
 }
 
 // 组件挂载时选择随机图片并启动打字机效果
@@ -690,7 +715,7 @@ onMounted(() => {
     return
   }
   void loadRandomImage()
-  void typeText()
+  void startTypewriter()
   void handleGithubCallback()
   void handleGoogleCallback()
   void handleXCallback()
@@ -698,6 +723,8 @@ onMounted(() => {
 
 onUnmounted(() => {
   disposed = true
+  typed?.destroy()
+  typed = null
 })
 
 const handleGithubLogin = () => {
@@ -722,6 +749,7 @@ const handleXLogin = () => {
 <style scoped>
 .login-container {
   display: flex;
+  position: relative;
   height: calc(100vh - var(--nn-announcement-height, 0px));
   height: calc(100dvh - var(--nn-announcement-height, 0px));
   width: 100%;
@@ -799,26 +827,42 @@ const handleXLogin = () => {
 }
 
 .typewriter-container {
+  width: 100%;
   text-align: center;
 }
 
 .typewriter {
-  display: inline-block;
-  position: relative;
+  display: inline-grid;
+  max-width: min(92%, 960px);
+  align-items: center;
+  justify-items: center;
+  font-size: clamp(1.75rem, 2.4vw, 2.2rem);
 }
 
-.typewriter-text {
-  font-size: 2.2rem;
+.typewriter-sizer,
+.typewriter-live {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+
+.typewriter-sizer {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.typewriter-live {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: inherit;
   color: var(--nn-text);
   text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
   white-space: nowrap;
 }
 
-.cursor {
-  display: inline-block;
-  width: 2px;
-  margin-left: 2px;
-  background-color: var(--nn-text);
+.typewriter-live :deep(.typed-cursor) {
+  margin-left: 3px;
+  color: var(--nn-text);
   animation: blink 1s infinite;
 }
 
@@ -1087,16 +1131,61 @@ const handleXLogin = () => {
 
 /* 响应式调整 */
 @media (max-width: 768px) {
-  /* 隐藏左侧区域 */
+  /* 移动端将桌面左右区域合并到同一背景层。 */
+  .login-container {
+    min-height: 100dvh;
+  }
+
   .left-section {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .left-section .overlay {
+    background:
+      linear-gradient(180deg, rgb(2 6 23 / 38%), rgb(2 6 23 / 76%)),
+      linear-gradient(90deg, rgb(2 6 23 / 18%), rgb(2 6 23 / 35%));
+  }
+
+  .typewriter-container {
     display: none;
+  }
+
+  .login-bg {
+    object-position: center;
+    transform: none;
+  }
+
+  .login-bg:hover {
+    transform: none;
   }
 
   /* 右侧区域占满宽度 */
   .right-section {
+    position: relative;
+    z-index: 2;
     flex: 1;
     width: 100%;
-    padding: 1.5rem;
+    min-height: 0;
+    justify-content: flex-start;
+    padding:
+      max(1.5rem, env(safe-area-inset-top))
+      1.5rem
+      max(1.5rem, env(safe-area-inset-bottom));
+    overflow-y: auto;
+    background: linear-gradient(
+      180deg,
+      rgb(7 11 24 / 28%) 0%,
+      rgb(7 11 24 / 68%) 42%,
+      rgb(7 11 24 / 88%) 100%
+    );
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
   }
 
   /* 调整欢迎区域样式 */
