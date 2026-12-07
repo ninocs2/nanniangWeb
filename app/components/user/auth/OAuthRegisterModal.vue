@@ -4,6 +4,7 @@ import { Check, Eye, EyeOff, MapPin, UserPlus, X } from 'lucide-vue-next'
 import {
   completeOAuthRegistration,
   isAuthSuccess,
+  sendOAuthRegistrationEmailCode,
   type LoginResult,
   type OAuthRegistrationChallenge
 } from '@/api/auth'
@@ -23,6 +24,8 @@ const emit = defineEmits<{
 const { $api } = useNuxtApp()
 const form = reactive({
   account: '',
+  email: '',
+  emailCode: '',
   userName: props.challenge.suggestedUserName || '',
   password: '',
   confirmPassword: ''
@@ -31,6 +34,9 @@ const showPassword = ref(false)
 const showConfirmPassword = ref(false)
 const agreementChecked = ref(false)
 const loading = ref(false)
+const emailCodeLoading = ref(false)
+const emailCodeCountdown = ref(0)
+let emailCodeTimer: number | undefined
 const {
   status: locationStatus,
   requestLocation
@@ -53,8 +59,20 @@ const locationHint = computed(() => {
   return '注册时会请求一次定位，位置默认不公开，可稍后在隐私设置中开启'
 })
 
+const requiresEmail = computed(() => (
+  props.challenge.provider === 'telegram' && !props.challenge.email
+))
+
+const normalizedEmail = () => form.email.trim().toLowerCase()
+
+const validEmail = computed(() => (
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail())
+))
+
 const isFormComplete = computed(() => (
   Boolean(form.account.trim())
+  && (!requiresEmail.value || Boolean(form.email.trim()))
+  && (!requiresEmail.value || form.emailCode.trim().length === 6)
   && Boolean(form.userName.trim())
   && Boolean(form.password)
   && Boolean(form.confirmPassword)
@@ -65,12 +83,72 @@ const handleAccountBlur = () => {
   void checkAccount(form.account)
 }
 
+const stopEmailCodeCountdown = () => {
+  if (emailCodeTimer !== undefined) {
+    window.clearInterval(emailCodeTimer)
+    emailCodeTimer = undefined
+  }
+}
+
+const startEmailCodeCountdown = (seconds: number) => {
+  stopEmailCodeCountdown()
+  emailCodeCountdown.value = Math.max(0, seconds)
+  if (emailCodeCountdown.value === 0) return
+  emailCodeTimer = window.setInterval(() => {
+    emailCodeCountdown.value = Math.max(0, emailCodeCountdown.value - 1)
+    if (emailCodeCountdown.value === 0) stopEmailCodeCountdown()
+  }, 1000)
+}
+
+watch(() => form.email, () => {
+  form.emailCode = ''
+  emailCodeCountdown.value = 0
+  stopEmailCodeCountdown()
+})
+
+const sendEmailCode = async () => {
+  if (emailCodeLoading.value || emailCodeCountdown.value > 0) return
+  if (!validEmail.value) {
+    alertService.warning('请输入有效邮箱')
+    return
+  }
+  emailCodeLoading.value = true
+  try {
+    const response = await sendOAuthRegistrationEmailCode(
+      $api,
+      props.challenge.provider,
+      {
+        registrationToken: props.challenge.registrationToken,
+        email: normalizedEmail()
+      }
+    )
+    if (!isAuthSuccess(response) || !response.data) {
+      throw new Error(response.message || response.msg || '验证码发送失败')
+    }
+    alertService.success('邮箱验证码已发送')
+    startEmailCodeCountdown(response.data.resendAfter)
+  } catch {
+    // 全局 $api 已显示服务端错误。
+  } finally {
+    emailCodeLoading.value = false
+  }
+}
+
 const submit = async () => {
   if (loading.value) return
   const account = form.account.trim().toLowerCase()
   const userName = form.userName.trim()
   if (!/^[a-z0-9_-]{4,32}$/.test(account)) {
     alertService.warning('登录账户须为 4 至 32 位字母、数字、下划线或连字符')
+    return
+  }
+  const email = form.email.trim().toLowerCase()
+  if (requiresEmail.value && !validEmail.value) {
+    alertService.warning('请输入有效邮箱')
+    return
+  }
+  if (requiresEmail.value && !/^\d{6}$/.test(form.emailCode.trim())) {
+    alertService.warning('请输入 6 位数字邮箱验证码')
     return
   }
   if (!userName || userName.length > 64) {
@@ -110,6 +188,9 @@ const submit = async () => {
         account,
         userName,
         password: form.password,
+        ...(requiresEmail.value
+          ? { email, emailCode: form.emailCode.trim() }
+          : {}),
         ...(coordinates
           ? {
               latitude: coordinates.latitude,
@@ -128,6 +209,8 @@ const submit = async () => {
     loading.value = false
   }
 }
+
+onUnmounted(stopEmailCodeCountdown)
 </script>
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
@@ -175,10 +258,56 @@ const submit = async () => {
           <span>{{ locationHint }}</span>
         </p>
 
-        <div class="oauth-register-email">
+        <div
+          v-if="!requiresEmail"
+          class="oauth-register-email"
+        >
           <span>已验证邮箱</span>
           <strong>{{ challenge.email }}</strong>
         </div>
+
+        <template v-else>
+          <label>
+            <span>邮箱</span>
+            <input
+              v-model="form.email"
+              type="email"
+              autocomplete="email"
+              maxlength="254"
+              required
+              placeholder="Telegram 未提供邮箱，请填写真实邮箱"
+              :disabled="loading || emailCodeLoading"
+            >
+            <small>用于账户通知和安全验证，请填写可正常接收邮件的地址</small>
+          </label>
+
+          <label>
+            <span>邮箱验证码</span>
+            <span class="oauth-register-email-code">
+              <input
+                v-model="form.emailCode"
+                type="text"
+                inputmode="numeric"
+                pattern="[0-9]{6}"
+                maxlength="6"
+                autocomplete="one-time-code"
+                placeholder="6 位数字验证码"
+                :disabled="loading"
+              >
+              <button
+                type="button"
+                :disabled="loading || emailCodeLoading || emailCodeCountdown > 0 || !validEmail"
+                @click="sendEmailCode"
+              >
+                {{ emailCodeLoading
+                  ? '发送中…'
+                  : emailCodeCountdown > 0
+                    ? `${emailCodeCountdown}s`
+                    : '发送验证码' }}
+              </button>
+            </span>
+          </label>
+        </template>
 
         <label>
           <span>登录账户</span>
@@ -528,6 +657,32 @@ const submit = async () => {
 .oauth-register-password button:hover {
   color: var(--nn-text);
   background: var(--nn-fill-hover);
+}
+
+.oauth-register-email-code {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.55rem;
+}
+
+.oauth-register-email-code button {
+  min-width: 112px;
+  padding: 0 0.9rem;
+  color: var(--nn-text);
+  white-space: nowrap;
+  cursor: pointer;
+  background: var(--nn-fill-hover);
+  border: 1px solid var(--nn-line);
+  border-radius: 10px;
+}
+
+.oauth-register-email-code button:hover:not(:disabled) {
+  border-color: var(--nn-line-sky);
+}
+
+.oauth-register-email-code button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 .oauth-register-agreement {

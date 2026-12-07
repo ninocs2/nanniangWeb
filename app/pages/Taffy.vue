@@ -132,6 +132,25 @@
 
           <button
             type="button"
+            class="social-btn telegram-btn"
+            :disabled="telegramLoading"
+            @click="handleTelegramLogin"
+          >
+            <svg
+              class="social-icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                fill="currentColor"
+                d="M21.8 3.1 2.9 10.4c-1.3.5-1.3 1.3-.2 1.6l4.8 1.5 1.9 5.8c.2.7.1 1 .9 1 .6 0 .9-.3 1.3-.7l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.2-15.2c.3-1.2-.5-1.8-1.8-1.8Zm-13.7 10 10.8-6.8c.5-.3 1-.1.6.2L10 15l-.4 3.5-1.5-5.4Z"
+              />
+            </svg>
+            <span>{{ telegramLoading ? '正在前往 Telegram…' : '通过 Telegram 继续' }}</span>
+          </button>
+
+          <button
+            type="button"
             class="social-btn x-btn"
             :disabled="xLoading"
             @click="handleXLogin"
@@ -256,6 +275,7 @@ import { useRoute, useRouter } from 'vue-router'
 import {
   exchangeGithubCode,
   exchangeGoogleCode,
+  exchangeTelegramCode,
   exchangeXCode,
   isAuthSuccess,
   isOAuthRegistrationChallenge,
@@ -328,9 +348,10 @@ const showRegisterModal = ref(initialAuthMode === 'register')
 const loginInitialAccount = ref('')
 const githubLoading = ref(false)
 const googleLoading = ref(false)
+const telegramLoading = ref(false)
 const xLoading = ref(false)
 const oauthTotpChallenge = ref<TotpChallenge | null>(null)
-const oauthTotpProvider = ref<'GitHub' | 'Google' | 'X'>('GitHub')
+const oauthTotpProvider = ref<'GitHub' | 'Google' | 'Telegram' | 'X'>('GitHub')
 const oauthRegistrationChallenge = ref<OAuthRegistrationChallenge | null>(null)
 let accessDenied = false
 let removeOAuthBrowserListener: (() => void) | null = null
@@ -422,13 +443,19 @@ const queryText = (value: unknown) => {
   return typeof current === 'string' ? current : ''
 }
 
-const oauthSuccessMessage = (provider: 'GitHub' | 'Google' | 'X', result: LoginResult) => (
+const oauthSuccessMessage = (
+  provider: 'GitHub' | 'Google' | 'Telegram' | 'X',
+  result: LoginResult
+) => (
   result.pendingDeletionCancelled
     ? `${provider} 登录成功，注销申请已撤销`
     : `${provider} 登录成功`
 )
 
-const finishOAuthLogin = (provider: 'GitHub' | 'Google' | 'X', result: AuthLoginResult) => {
+const finishOAuthLogin = (
+  provider: 'GitHub' | 'Google' | 'Telegram' | 'X',
+  result: AuthLoginResult
+) => {
   if (isTotpChallenge(result)) {
     oauthTotpChallenge.value = result
     oauthTotpProvider.value = provider
@@ -441,7 +468,7 @@ const finishOAuthLogin = (provider: 'GitHub' | 'Google' | 'X', result: AuthLogin
 }
 
 const finishOAuthExchange = (
-  provider: 'GitHub' | 'Google' | 'X',
+  provider: 'GitHub' | 'Google' | 'Telegram' | 'X',
   result: OAuthExchangeResult
 ) => {
   if (isOAuthRegistrationChallenge(result)) {
@@ -568,6 +595,55 @@ const handleGoogleCallback = async () => {
   }
 }
 
+const clearTelegramQuery = () => {
+  if (route.query.telegram_code === undefined
+    && route.query.telegram_error === undefined
+    && route.query.app_nonce === undefined) return
+  const query = { ...route.query }
+  delete query.telegram_code
+  delete query.telegram_error
+  delete query.app_nonce
+  delete query.oauth_checked
+  void router.replace({ query }).catch((error: unknown) => {
+    console.error('清理 Telegram 登录参数失败:', error)
+  })
+}
+
+const handleTelegramCallback = async () => {
+  const callbackError = queryText(route.query.telegram_error)
+  const code = queryText(route.query.telegram_code)
+  if (!callbackError && !code) return
+  if (!consumeOAuthNonce(queryText(route.query.app_nonce), 'telegram')) {
+    alertService.error('Telegram 登录请求已失效，请重新发起登录')
+    clearTelegramQuery()
+    return
+  }
+  if (callbackError) {
+    alertService.error(callbackError)
+    clearTelegramQuery()
+    return
+  }
+
+  telegramLoading.value = true
+  try {
+    const response = await exchangeTelegramCode($api, code)
+    if (!isAuthSuccess(response) || !response.data) {
+      throw new Error(response.message || response.msg || 'Telegram 登录失败')
+    }
+
+    if (finishOAuthExchange('Telegram', response.data)) {
+      await router.replace('/')
+    }
+  } catch (error) {
+    console.error('Telegram 登录失败:', error)
+    if (typeof error === 'object' && error !== null && 'response' in error) return
+    alertService.error(error instanceof Error ? error.message : 'Telegram 登录失败，请重试')
+  } finally {
+    telegramLoading.value = false
+    clearTelegramQuery()
+  }
+}
+
 const clearXQuery = () => {
   if (route.query.x_code === undefined
     && route.query.x_error === undefined
@@ -631,6 +707,8 @@ const oauthCallbackQueryKey = () => [
   route.query.github_error,
   route.query.google_code,
   route.query.google_error,
+  route.query.telegram_code,
+  route.query.telegram_error,
   route.query.x_code,
   route.query.x_error
 ].map(queryText).join('|')
@@ -639,6 +717,7 @@ const handleOAuthCallbackQueries = () => {
   if (!import.meta.client) return
   void handleGithubCallback()
   void handleGoogleCallback()
+  void handleTelegramCallback()
   void handleXCallback()
 }
 
@@ -768,6 +847,7 @@ onMounted(() => {
   void onOAuthBrowserFinished(() => {
     githubLoading.value = false
     googleLoading.value = false
+    telegramLoading.value = false
     xLoading.value = false
   }).then((remove) => {
     removeOAuthBrowserListener = remove
@@ -801,6 +881,17 @@ const handleGoogleLogin = async () => {
   } catch {
     googleLoading.value = false
     alertService.error('无法打开 Google 登录页面')
+  }
+}
+
+const handleTelegramLogin = async () => {
+  if (telegramLoading.value) return
+  telegramLoading.value = true
+  try {
+    await startOAuthFlow('telegram')
+  } catch {
+    telegramLoading.value = false
+    alertService.error('无法打开 Telegram 登录页面')
   }
 }
 
@@ -1391,6 +1482,25 @@ const handleXLogin = async () => {
 }
 
 .google-btn:disabled {
+  cursor: wait;
+  opacity: 0.68;
+  transform: none;
+}
+
+.telegram-btn {
+  color: #fff;
+  background: #229ed9;
+  border-color: rgb(255 255 255 / 38%);
+}
+
+.telegram-btn:hover {
+  background: #168ac0;
+  border-color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgb(34 158 217 / 32%);
+}
+
+.telegram-btn:disabled {
   cursor: wait;
   opacity: 0.68;
   transform: none;

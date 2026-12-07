@@ -73,7 +73,9 @@ const socialLinks = computed(() => (
   Array.isArray(props.profile.socialLinks)
     ? props.profile.socialLinks.filter(link => (
         link
-        && (link.provider === 'github' || link.provider === 'x')
+        && (link.provider === 'github'
+          || link.provider === 'telegram'
+          || link.provider === 'x')
         && typeof link.url === 'string'
         && link.url.startsWith('https://')
       ))
@@ -232,7 +234,9 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
           <UIcon
             :name="link.provider === 'github'
               ? 'i-simple-icons-github'
-              : 'i-simple-icons-x'"
+              : link.provider === 'telegram'
+                ? 'i-simple-icons-telegram'
+                : 'i-simple-icons-x'"
             class="space-social-icon"
           />
           <span>{{ link.label || link.provider }}</span>

@@ -7,6 +7,7 @@ const OAUTH_CALLBACK_PATHS = new Set([
 const LOGIN_CALLBACK_PARAMS = [
   ['github_code', 'github_error'],
   ['google_code', 'google_error'],
+  ['telegram_code', 'telegram_error'],
   ['x_code', 'x_error']
 ] as const
 

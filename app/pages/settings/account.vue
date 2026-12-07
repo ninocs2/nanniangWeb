@@ -42,9 +42,18 @@ const { session, isLoggedIn, accessToken, setSession, clearSession } = useAuthSe
 const userInfo = computed(() => session.value?.user ?? null)
 
 const bindings = ref<OAuthBinding[]>([])
+const bindingsLoading = ref(true)
+const bindingsLoadFailed = ref(false)
+const oauthProviders = [
+  { provider: 'github', label: 'GitHub' },
+  { provider: 'google', label: 'Google' },
+  { provider: 'telegram', label: 'Telegram' },
+  { provider: 'x', label: 'X' }
+] as const
 const bindingLoading = reactive<Record<string, boolean>>({
   github: false,
   google: false,
+  telegram: false,
   x: false
 })
 const pendingUnbind = ref<OAuthBinding | null>(null)
@@ -119,6 +128,8 @@ const clearBindingQuery = () => {
 
 const loadBindings = async () => {
   if (!accessToken.value) return
+  bindingsLoading.value = true
+  bindingsLoadFailed.value = false
   try {
     const response = await fetchOAuthBindings($api, accessToken.value)
     if (!isAuthSuccess(response) || !response.data) {
@@ -126,13 +137,17 @@ const loadBindings = async () => {
     }
     bindings.value = response.data
   } catch {
+    bindingsLoadFailed.value = true
     // 全局 $api 已展示错误。
+  } finally {
+    bindingsLoading.value = false
   }
 }
 
 const oauthProviderLabel = (provider: string) => {
   if (provider === 'github') return 'GitHub'
   if (provider === 'google') return 'Google'
+  if (provider === 'telegram') return 'Telegram'
   if (provider === 'x') return 'X'
   return provider
 }
@@ -140,8 +155,50 @@ const oauthProviderLabel = (provider: string) => {
 const oauthProviderIcon = (provider: string) => {
   if (provider === 'github') return 'i-simple-icons-github'
   if (provider === 'google') return 'i-simple-icons-google'
+  if (provider === 'telegram') return 'i-simple-icons-telegram'
   if (provider === 'x') return 'i-simple-icons-x'
   return 'i-lucide-link'
+}
+
+const displayBindings = computed<OAuthBinding[]>(() => {
+  const current = new Map(bindings.value.map(binding => [binding.provider, binding]))
+  return oauthProviders.map(({ provider, label }) => (
+    current.get(provider) ?? {
+      provider,
+      label,
+      connected: false,
+      email: null,
+      updatedAt: null
+    }
+  ))
+})
+
+const bindingStatusText = (binding: OAuthBinding) => {
+  if (bindingsLoading.value) return '正在读取绑定状态…'
+  if (bindingsLoadFailed.value) return '绑定状态读取失败'
+  if (!binding.connected) return '未绑定'
+  return binding.provider === 'telegram'
+    ? '已绑定 Telegram'
+    : binding.email || '已绑定'
+}
+
+const bindingActionText = (binding: OAuthBinding) => {
+  if (bindingsLoading.value) return '读取中…'
+  if (bindingsLoadFailed.value) return '重试'
+  return binding.connected ? '解除绑定' : '立即绑定'
+}
+
+const bindingActionDisabled = (binding: OAuthBinding) => (
+  bindingsLoading.value || bindingLoading[binding.provider]
+)
+
+const handleBindingAction = async (binding: OAuthBinding) => {
+  if (bindingsLoading.value) return
+  if (bindingsLoadFailed.value) {
+    await loadBindings()
+    return
+  }
+  await handleBinding(binding)
 }
 
 const handleBindingResult = () => {
@@ -153,7 +210,7 @@ const handleBindingResult = () => {
     clearBindingQuery()
     return
   }
-  if (provider && !['github', 'google', 'x'].includes(provider)) {
+  if (provider && !['github', 'google', 'telegram', 'x'].includes(provider)) {
     alertService.error('第三方账号绑定响应无效，请重新发起绑定')
     clearBindingQuery()
     return
@@ -487,9 +544,13 @@ watch(
 
             <div class="binding-list">
               <div
-                v-for="binding in bindings"
+                v-for="binding in displayBindings"
                 :key="binding.provider"
                 class="binding-row"
+                :class="{
+                  'is-loading': bindingsLoading,
+                  'is-error': bindingsLoadFailed
+                }"
               >
                 <div class="binding-main">
                   <UIcon
@@ -499,17 +560,17 @@ watch(
                   />
                   <div>
                     <strong>{{ binding.label }}</strong>
-                    <span>{{ binding.connected ? binding.email || '已绑定' : '未绑定' }}</span>
+                    <span>{{ bindingStatusText(binding) }}</span>
                   </div>
                 </div>
                 <button
                   type="button"
                   class="secondary-btn"
                   :class="{ danger: binding.connected }"
-                  :disabled="bindingLoading[binding.provider]"
-                  @click="handleBinding(binding)"
+                  :disabled="bindingActionDisabled(binding)"
+                  @click="handleBindingAction(binding)"
                 >
-                  {{ binding.connected ? '解除绑定' : '立即绑定' }}
+                  {{ bindingActionText(binding) }}
                 </button>
               </div>
             </div>
@@ -862,6 +923,14 @@ watch(
   border: 1px solid var(--nn-line);
   border-radius: var(--nn-radius-sm);
   transition: border-color 0.16s ease;
+}
+
+.binding-row.is-loading .binding-provider-icon {
+  opacity: 0.55;
+}
+
+.binding-row.is-error {
+  border-color: rgb(248 113 113 / 32%);
 }
 
 .account-details dt {

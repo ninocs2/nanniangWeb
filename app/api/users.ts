@@ -23,7 +23,7 @@ export interface PublicUserProfile {
 }
 
 export interface PublicSocialLink {
-  provider: 'github' | 'x'
+  provider: 'github' | 'telegram' | 'x'
   label: string
   url: string
 }
@@ -87,7 +87,7 @@ export interface UploadedProfileImage {
 }
 
 export interface OAuthBinding {
-  provider: 'github' | 'google' | 'x'
+  provider: 'github' | 'google' | 'telegram' | 'x'
   label: string
   connected: boolean
   email: string | null

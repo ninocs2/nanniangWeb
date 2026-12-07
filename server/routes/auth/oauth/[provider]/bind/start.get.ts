@@ -1,4 +1,4 @@
-const OAUTH_PROVIDERS = new Set(['github', 'google', 'x'])
+const OAUTH_PROVIDERS = new Set(['github', 'google', 'telegram', 'x'])
 const OAUTH_COOKIE_NAME = 'nanniang_oauth_pending'
 const OAUTH_COOKIE_MAX_AGE = 30 * 60
 const NONCE_PATTERN = /^[A-Za-z0-9_-]{16,128}$/

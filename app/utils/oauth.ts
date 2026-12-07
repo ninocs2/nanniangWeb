@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 
-export type OAuthProvider = 'github' | 'google' | 'x'
+export type OAuthProvider = 'github' | 'google' | 'telegram' | 'x'
 
 const OAUTH_PENDING_STORAGE_KEY = 'nanniang:oauth-pending'
 const OAUTH_PENDING_MAX_AGE_MS = 30 * 60 * 1000

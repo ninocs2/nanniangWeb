@@ -13,6 +13,7 @@ const AUTH_ENDPOINTS = {
   me: '/api/auth/me',
   githubExchange: '/api/auth/oauth/github/exchange',
   googleExchange: '/api/auth/oauth/google/exchange',
+  telegramExchange: '/api/auth/oauth/telegram/exchange',
   xExchange: '/api/auth/oauth/x/exchange'
 } as const
 
@@ -115,9 +116,9 @@ export type AuthLoginResult = LoginResult | TotpChallenge
 
 export interface OAuthRegistrationChallenge {
   registrationToken: string
-  provider: 'github' | 'google' | 'x'
+  provider: 'github' | 'google' | 'telegram' | 'x'
   providerLabel: string
-  email: string
+  email: string | null
   suggestedUserName: string
   expiresIn: number
 }
@@ -132,8 +133,15 @@ export interface OAuthRegistrationRequest {
   account: string
   userName: string
   password: string
+  email?: string
+  emailCode?: string
   latitude?: number
   longitude?: number
+}
+
+export interface OAuthRegistrationEmailCodeRequest {
+  registrationToken: string
+  email: string
 }
 
 export interface RefreshRequest {
@@ -149,6 +157,10 @@ export interface GoogleExchangeRequest {
 }
 
 export interface XExchangeRequest {
+  code: string
+}
+
+export interface TelegramExchangeRequest {
   code: string
 }
 
@@ -337,6 +349,18 @@ export function exchangeGoogleCode(
   })
 }
 
+export function exchangeTelegramCode(
+  request: typeof $fetch,
+  code: string
+): Promise<OAuthExchangeResponse> {
+  return request<OAuthExchangeResponse>(AUTH_ENDPOINTS.telegramExchange, {
+    method: 'POST',
+    body: { code } satisfies TelegramExchangeRequest,
+    retry: 0,
+    timeout: 15000
+  })
+}
+
 export function exchangeXCode(
   request: typeof $fetch,
   code: string
@@ -356,6 +380,22 @@ export function completeOAuthRegistration(
 ): Promise<OAuthRegistrationResponse> {
   return request<OAuthRegistrationResponse>(
     `/api/auth/oauth/${encodeURIComponent(provider)}/register`,
+    {
+      method: 'POST',
+      body,
+      retry: 0,
+      timeout: 15000
+    }
+  )
+}
+
+export function sendOAuthRegistrationEmailCode(
+  request: typeof $fetch,
+  provider: OAuthRegistrationChallenge['provider'],
+  body: OAuthRegistrationEmailCodeRequest
+): Promise<ApiResponse<LoginCodeSendResult>> {
+  return request<ApiResponse<LoginCodeSendResult>>(
+    `/api/auth/oauth/${encodeURIComponent(provider)}/register/email-code`,
     {
       method: 'POST',
       body,

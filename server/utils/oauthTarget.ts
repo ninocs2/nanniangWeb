@@ -13,6 +13,10 @@ const PROVIDER_AUTHORIZE_RULES: Record<string, ProviderAuthorizeRule> = {
     hosts: ['accounts.google.com'],
     path: /^\/o\/oauth2\/(?:v2\/)?auth\/?$/i
   },
+  telegram: {
+    hosts: ['oauth.telegram.org'],
+    path: /^\/auth\/?$/i
+  },
   x: {
     hosts: ['x.com', 'twitter.com'],
     path: /^\/i\/oauth2\/authorize\/?$/i
