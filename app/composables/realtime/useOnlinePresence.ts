@@ -26,6 +26,37 @@ const HEARTBEAT_INTERVAL_MS = 25_000
 const STALE_CONNECTION_MS = 60_000
 const MAX_RECONNECT_DELAY_MS = 30_000
 
+async function fetchOnlineWebSocketConfig(
+  request: typeof $fetch,
+  accessToken: string
+): Promise<OnlineWebSocketConfig> {
+  const runtimeConfig = useRuntimeConfig()
+  if (runtimeConfig.public.capacitor !== true) {
+    return request<OnlineWebSocketConfig>(CONFIG_PATH, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      timeout: 5000,
+      retry: 0
+    })
+  }
+
+  const response = await request<{
+    data?: { ticket?: unknown }
+  }>('/api/system/online-websocket/ticket', {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    timeout: 5000,
+    retry: 0
+  })
+  const ticket = typeof response.data?.ticket === 'string' ? response.data.ticket : ''
+  if (!ticket) throw new Error('在线连接票据签发失败')
+
+  const base = String(runtimeConfig.public.apiBase || '').trim().replace(/\/+$/, '')
+  const backend = new URL(base)
+  backend.protocol = backend.protocol === 'https:' ? 'wss:' : 'ws:'
+  backend.pathname = `${backend.pathname.replace(/\/+$/, '')}/ws/online`
+  backend.searchParams.set('ticket', ticket)
+  return { url: backend.toString() }
+}
+
 export function useOnlinePresenceState() {
   const onlineCount = useState<number | null>('online-presence-count', () => null)
   const onlineUserCount = useState<number>('online-presence-user-count', () => 0)
@@ -40,6 +71,7 @@ export function useOnlinePresenceState() {
 }
 
 export function useOnlinePresence() {
+  const { $api } = useNuxtApp()
   const {
     onlineCount,
     onlineUserCount,
@@ -142,13 +174,7 @@ export function useOnlinePresence() {
 
     const currentAttempt = ++connectAttempt
     try {
-      const config = await $fetch<OnlineWebSocketConfig>(CONFIG_PATH, {
-        headers: accessToken.value
-          ? { Authorization: `Bearer ${accessToken.value}` }
-          : undefined,
-        timeout: 5000,
-        retry: 0
-      })
+      const config = await fetchOnlineWebSocketConfig($api, accessToken.value)
       if (disposed || currentAttempt !== connectAttempt || !config.url) return
 
       const activeSocket = new WebSocket(config.url)

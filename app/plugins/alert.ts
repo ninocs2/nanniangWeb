@@ -41,6 +41,11 @@ function statusMessage(status: number): string {
 export default defineNuxtPlugin({
   name: 'alert',
   setup(nuxtApp) {
+    const runtimeConfig = useRuntimeConfig()
+    const isCapacitorBuild = runtimeConfig.public.capacitor === true
+    const apiBase = String(runtimeConfig.public.apiBase || '').trim().replace(/\/+$/, '')
+    const trustedApiOrigin = apiBase ? new URL(apiBase).origin : ''
+
     if (import.meta.client) {
       alertService.init()
     }
@@ -53,6 +58,33 @@ export default defineNuxtPlugin({
       secure: import.meta.env.PROD,
       maxAge: 60 * 60 * 24 * 7
     })
+    const resolveRequest = (request: Parameters<typeof $fetch>[0]) => {
+      if (!isCapacitorBuild) return request
+      if (!apiBase) throw new Error('CAPACITOR 构建缺少线上 API 地址')
+
+      if (typeof request === 'string') {
+        if (/^https?:\/\//i.test(request)) {
+          if (new URL(request).origin !== trustedApiOrigin) {
+            throw new Error('拒绝向非线上 API 域名发送认证请求')
+          }
+          return request
+        }
+        return `${apiBase}${request.replace(/^\/api(?=\/|$)/, '') || '/'}`
+      }
+
+      if (request instanceof Request) {
+        const url = new URL(request.url)
+        if (!['http:', 'https:'].includes(url.protocol)) return request
+        if (url.origin !== trustedApiOrigin) {
+          throw new Error('拒绝向非线上 API 域名发送认证请求')
+        }
+        url.pathname = url.pathname.replace(/^\/api(?=\/|$)/, '') || '/'
+        return new Request(url, request)
+      }
+
+      return request
+    }
+
     const rawApi = $fetch.create({
       onRequest({ options }) {
         const session = authSession.value
@@ -105,7 +137,7 @@ export default defineNuxtPlugin({
       let retried = false
       while (true) {
         try {
-          return await rawApi(request, options)
+          return await rawApi(resolveRequest(request), options)
         } catch (error) {
           if (!import.meta.client || responseStatus(error) !== 401) throw error
           const record = asRecord(error)
@@ -161,10 +193,18 @@ export default defineNuxtPlugin({
       }
     }) as typeof $fetch
 
+    /* 不做 401 自动续期的客户端：续期/同步自己处理 401，
+       否则会形成「同步等刷新、刷新等同步」的自等待。 */
+    const apiRaw = (async (
+      request: Parameters<typeof $fetch>[0],
+      options?: Parameters<typeof $fetch>[1]
+    ) => rawApi(resolveRequest(request), options)) as typeof $fetch
+
     return {
       provide: {
         alert: alertService,
-        api
+        api,
+        apiRaw
       }
     }
   }

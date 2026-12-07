@@ -1,6 +1,6 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
-import { Image, ImageOff, ImagePlus, Trash2 } from 'lucide-vue-next'
+import { Image, ImagePlus } from 'lucide-vue-next'
 import {
   deleteUserPhoto,
   fetchPublicUserPhotos,
@@ -8,6 +8,11 @@ import {
   uploadUserPhoto,
   type UserPhoto
 } from '@/api/userPhotos'
+import {
+  isNativeCapacitor,
+  nativeMediaErrorMessage,
+  pickNativeImages
+} from '@/utils/native-media'
 import { alertService } from '@/utils/alertService'
 import ConfirmDialog from '@/components/window/ConfirmDialog.vue'
 import MediaLightbox from '@/components/media/MediaLightbox.vue'
@@ -26,6 +31,10 @@ const ORDER_SAVE_DELAY_MS = 1000
 const GHOST_SETTLE_MS = 280
 /** 后端没有返回尺寸时的兜底比例。 */
 const FALLBACK_ASPECT_RATIO = 4 / 3
+/** 触摸设备上要按住这么久才开始拖照片，短距离滑动留给页面滚动。 */
+const LONG_PRESS_MS = 180
+/** 长按等待期间手指移动超过这个距离就判定成滚动。 */
+const TOUCH_PRESS_SLOP = 10
 
 const photos = ref<UserPhoto[]>([])
 const loading = ref(true)
@@ -40,23 +49,6 @@ const activePhoto = ref<UserPhoto | null>(null)
 const savingOrder = ref(false)
 const gridRef = ref<HTMLElement | null>(null)
 const ghostRef = ref<HTMLElement | null>(null)
-
-/* 每张照片单独记录加载状态：未加载完成先显示骨架，加载失败显示占位图标。 */
-const loadedPhotoIds = reactive(new Set<number>())
-const failedPhotoIds = reactive(new Set<number>())
-
-const isPhotoLoaded = (id: number) => loadedPhotoIds.has(id)
-const isPhotoFailed = (id: number) => failedPhotoIds.has(id)
-
-const markPhotoLoaded = (id: number) => {
-  failedPhotoIds.delete(id)
-  loadedPhotoIds.add(id)
-}
-
-const markPhotoFailed = (id: number) => {
-  loadedPhotoIds.delete(id)
-  failedPhotoIds.add(id)
-}
 
 interface PhotoLayoutItem {
   photo: UserPhoto
@@ -126,12 +118,6 @@ const photoGridHeight = computed(() => (
   photoLayout.value.reduce((height, item) => Math.max(height, item.y + item.height), 0)
 ))
 
-const photoCardStyle = (item: PhotoLayoutItem) => ({
-  width: `${item.width}px`,
-  height: `${item.height}px`,
-  transform: `translate3d(${item.x}px, ${item.y}px, 0)`
-})
-
 const gridStyle = computed(() => (
   photoGridHeight.value > 0 ? { height: `${photoGridHeight.value}px` } : undefined
 ))
@@ -189,6 +175,8 @@ interface DropPreview {
 /* 拖动只更新 dropPreview，松手时才真正换序，避免手指下卡片来回跳。 */
 const drag = reactive({
   id: null as number | null,
+  /* armed：长按已到位，但手指还没动；此时松手仍按点击处理。 */
+  armed: false,
   moved: false
 })
 
@@ -215,6 +203,7 @@ const dragSession = {
   reorderDistance: 16,
   card: null as HTMLElement | null,
   captureTarget: null as HTMLElement | null,
+  pressTimer: 0,
   frame: 0
 }
 
@@ -273,6 +262,62 @@ const liftGhost = (photo: UserPhoto, card: HTMLElement) => {
     settling: false
   }
   void nextTick(moveGhostToPointer)
+}
+
+const clearPressTimer = () => {
+  if (!dragSession.pressTimer) return
+  window.clearTimeout(dragSession.pressTimer)
+  dragSession.pressTimer = 0
+}
+
+/** 长按进入拖动后锁住页面滚动，否则手指一动照片墙就跟着滚。 */
+const blockTouchScroll = (event: TouchEvent) => {
+  if (event.cancelable) event.preventDefault()
+}
+
+const enableTouchScrollLock = () => {
+  window.addEventListener('touchmove', blockTouchScroll, { passive: false })
+}
+
+const disableTouchScrollLock = () => {
+  window.removeEventListener('touchmove', blockTouchScroll)
+}
+
+/**
+ * 长按计时器到点：只标记“已就绪”，不抬 ghost、不锁滚动。
+ * 手指随后真的移动了才开始拖，按住不动松手仍然算点击。
+ */
+const armPhotoDrag = () => {
+  dragSession.pressTimer = 0
+  if (drag.id === null || drag.moved) return
+  drag.armed = true
+}
+
+/**
+ * 真正进入拖动：抬起 ghost、锁住指针。
+ * 鼠标/触控笔越过移动阈值时调用；触摸则要长按就绪后再移动。
+ */
+const startPhotoDrag = (viaLongPress: boolean) => {
+  if (drag.id === null || drag.moved || !dragSession.card) return
+  const photo = photos.value.find(item => item.id === drag.id)
+  if (!photo) return
+  clearPressTimer()
+  drag.moved = true
+  liftGhost(photo, dragSession.card)
+  if (viaLongPress) {
+    enableTouchScrollLock()
+    /* 长按到位给一点触觉反馈，部分浏览器不支持时静默忽略。 */
+    if (typeof navigator.vibrate === 'function') navigator.vibrate(12)
+  } else if (dragSession.captureTarget) {
+    /* 触摸指针本来就有隐式捕获（落在 pointerdown 的目标上），
+       再改卡到 grid 会触发一次 lostpointercapture 把拖动自己取消掉。 */
+    try {
+      dragSession.captureTarget.setPointerCapture(dragSession.pointerId as number)
+    } catch {
+      dragSession.captureTarget = null
+    }
+  }
+  if (!dragSession.frame) dragSession.frame = requestAnimationFrame(flushDragFrame)
 }
 
 const isPastReorderDistance = () => {
@@ -373,15 +418,34 @@ const updateDropPreview = () => {
   dropPreview.value = preview
 }
 
+let previewX = 0
+let previewY = 0
+let previewAt = 0
+
+/* 落点预览不需要 60fps：位移超过 12px 或间隔超过 50ms 才重新模拟一次。 */
+const shouldRefreshPreview = () => {
+  const now = performance.now()
+  const dx = dragSession.x - previewX
+  const dy = dragSession.y - previewY
+  if (now - previewAt < 50 && dx * dx + dy * dy < 144) return false
+  previewAt = now
+  previewX = dragSession.x
+  previewY = dragSession.y
+  return true
+}
+
 const flushDragFrame = () => {
   dragSession.frame = 0
   if (drag.id === null || !ghost.value || ghost.value.settling) return
   moveGhostToPointer()
-  updateDropPreview()
+  if (shouldRefreshPreview()) updateDropPreview()
 }
 
 const resetDragSession = () => {
+  clearPressTimer()
+  disableTouchScrollLock()
   drag.id = null
+  drag.armed = false
   drag.moved = false
   dropPreview.value = null
   const pointerId = dragSession.pointerId
@@ -473,7 +537,7 @@ const schedulePersistOrder = () => {
   }, ORDER_SAVE_DELAY_MS)
 }
 
-const beginPhotoDrag = (photo: UserPhoto, event: PointerEvent) => {
+const beginPhotoDrag = (photo: UserPhoto, event: PointerEvent, card: HTMLElement) => {
   if (!props.isOwner
     || !event.isPrimary
     || event.button !== 0
@@ -492,14 +556,20 @@ const beginPhotoDrag = (photo: UserPhoto, event: PointerEvent) => {
   dragSession.y = event.clientY
   dragSession.startDistance = event.pointerType === 'touch' ? 12 : 8
   dragSession.reorderDistance = event.pointerType === 'touch' ? 24 : 16
-  dragSession.card = event.currentTarget as HTMLElement
-  const rect = dragSession.card.getBoundingClientRect()
+  dragSession.card = card
+  const rect = card.getBoundingClientRect()
   dragSession.grabX = event.clientX - rect.left
   dragSession.grabY = event.clientY - rect.top
   drag.id = photo.id
+  drag.armed = false
   drag.moved = false
   dropPreview.value = null
   dragSession.captureTarget = gridRef.value
+  clearPressTimer()
+  /* 触摸设备：先按住不动 180ms 才“就绪”，就绪后手指再移动才开始拖。 */
+  if (event.pointerType === 'touch') {
+    dragSession.pressTimer = window.setTimeout(armPhotoDrag, LONG_PRESS_MS)
+  }
 }
 
 const handlePointerMove = (event: PointerEvent) => {
@@ -511,21 +581,30 @@ const handlePointerMove = (event: PointerEvent) => {
   if (!drag.moved) {
     const dx = event.clientX - dragSession.startX
     const dy = event.clientY - dragSession.startY
-    if (dx * dx + dy * dy < dragSession.startDistance * dragSession.startDistance) {
-      return
-    }
-    const photo = photos.value.find(item => item.id === drag.id)
-    if (!photo) return
-    drag.moved = true
-    liftGhost(photo, dragSession.card)
-    /* 触摸指针本来就有隐式捕获（落在 pointerdown 的目标上），
-       再改卡到 grid 会触发一次 lostpointercapture 把拖动自己取消掉。 */
-    if (event.pointerType !== 'touch' && dragSession.captureTarget) {
-      try {
-        dragSession.captureTarget.setPointerCapture(event.pointerId)
-      } catch {
-        dragSession.captureTarget = null
+    const beyondSlop = dx * dx + dy * dy > TOUCH_PRESS_SLOP * TOUCH_PRESS_SLOP
+    if (event.pointerType === 'touch') {
+      if (!drag.armed) {
+        /* 还没到长按就动手：当作滚动，取消拖动意图，交给浏览器。 */
+        if (beyondSlop) {
+          clearPressTimer()
+          resetDragSession()
+          /* 手指没真正滚起来就松开时，别把这次滑动当成点击打开大图。 */
+          ignoreClick = true
+          window.clearTimeout(ignoreClickTimer)
+          ignoreClickTimer = window.setTimeout(() => {
+            ignoreClick = false
+          })
+        }
+        return
       }
+      /* 长按已就绪：手指真的动了才开始拖，避免慢速点击被当成拖动。 */
+      if (!beyondSlop) return
+      startPhotoDrag(true)
+    } else {
+      if (dx * dx + dy * dy < dragSession.startDistance * dragSession.startDistance) {
+        return
+      }
+      startPhotoDrag(false)
     }
   }
   if (!dragSession.frame) dragSession.frame = requestAnimationFrame(flushDragFrame)
@@ -605,8 +684,20 @@ const loadPhotos = async () => {
   }
 }
 
-const choosePhoto = () => {
+const choosePhoto = async () => {
   if (uploading.value) return
+  if (isNativeCapacitor()) {
+    try {
+      const [file] = await pickNativeImages(1, 20 * 1024 * 1024)
+      if (file) await uploadPhotoFile(file)
+    } catch (error) {
+      alertService.error(nativeMediaErrorMessage(
+        error,
+        '无法打开图片选择器，请稍后重试'
+      ))
+    }
+    return
+  }
   fileInput.value?.click()
 }
 
@@ -623,10 +714,7 @@ const handlePhotoClick = (photo: UserPhoto) => {
   openPhoto(photo)
 }
 
-const handleFile = async (event: Event) => {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
+const uploadPhotoFile = async (file: File | undefined) => {
   if (!file || !props.isOwner) return
   if (!/^image\/(png|jpeg|webp|gif)$/i.test(file.type)) {
     alertService.warning('仅支持 PNG、JPEG、WebP、GIF 图片')
@@ -662,6 +750,13 @@ const handleFile = async (event: Event) => {
   }
 }
 
+const handleFile = async (event: Event) => {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  await uploadPhotoFile(file)
+}
+
 const confirmDelete = async () => {
   const target = deleteTarget.value
   if (!target || !accessToken.value || deleting.value) return
@@ -672,8 +767,6 @@ const confirmDelete = async () => {
       throw new Error(response.message || response.msg || '照片删除失败')
     }
     photos.value = photos.value.filter(photo => photo.id !== target.id)
-    loadedPhotoIds.delete(target.id)
-    failedPhotoIds.delete(target.id)
     rememberSavedOrder()
     alertService.success('照片已删除')
   } catch {
@@ -699,6 +792,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('pointerup', handlePointerUp)
   window.removeEventListener('pointercancel', handlePointerCancel)
   window.removeEventListener('lostpointercapture', handleLostPointerCapture)
+  clearPressTimer()
+  disableTouchScrollLock()
   gridResizeObserver?.disconnect()
   gridResizeObserver = null
   window.clearTimeout(ghostTimer)
@@ -715,6 +810,10 @@ onBeforeUnmount(() => {
       v-if="isOwner"
       class="user-photos-header"
     >
+      <p class="photo-hint">
+        <span class="photo-hint-pointer">拖动照片可调整顺序</span>
+        <span class="photo-hint-touch">长按照片可拖动排序</span>
+      </p>
       <input
         ref="fileInput"
         type="file"
@@ -789,64 +888,23 @@ onBeforeUnmount(() => {
       :class="{ 'is-sorting': drag.moved || settlingId !== null }"
       :style="gridStyle"
     >
-      <figure
+      <UserSpacePhotoCard
         v-for="(item, index) in photoLayout"
         :key="item.photo.id"
-        class="photo-card"
-        :class="{
-          'can-drag': isOwner,
-          'is-drag-source': drag.moved && drag.id === item.photo.id,
-          'is-settling': settlingId === item.photo.id
-        }"
-        :data-photo-id="item.photo.id"
-        :style="photoCardStyle(item)"
-        :title="isOwner ? '拖动调整顺序' : undefined"
-        @dragstart.prevent
-        @pointerdown="beginPhotoDrag(item.photo, $event)"
-      >
-        <button
-          type="button"
-          class="photo-open"
-          :aria-label="`查看第 ${index + 1} 张照片`"
-          :aria-busy="!isPhotoLoaded(item.photo.id) && !isPhotoFailed(item.photo.id)"
-          @click="handlePhotoClick(item.photo)"
-        >
-          <img
-            :src="item.photo.url"
-            :alt="`${account} 的照片 ${index + 1}`"
-            :class="{ 'is-loaded': isPhotoLoaded(item.photo.id) }"
-            decoding="async"
-            draggable="false"
-            loading="lazy"
-            @load="markPhotoLoaded(item.photo.id)"
-            @error="markPhotoFailed(item.photo.id)"
-          >
-          <span
-            v-if="isPhotoFailed(item.photo.id)"
-            class="photo-image-fallback"
-            aria-hidden="true"
-          >
-            <ImageOff :size="22" />
-          </span>
-          <span
-            v-else
-            class="nn-skeleton photo-image-skeleton"
-            :class="{ 'is-hidden': isPhotoLoaded(item.photo.id) }"
-            aria-hidden="true"
-          />
-        </button>
-        <button
-          v-if="isOwner"
-          type="button"
-          class="photo-delete"
-          title="删除照片"
-          aria-label="删除照片"
-          @pointerdown.stop
-          @click="deleteTarget = item.photo"
-        >
-          <Trash2 :size="16" />
-        </button>
-      </figure>
+        :photo="item.photo"
+        :index="index"
+        :account="account"
+        :owner="isOwner"
+        :x="item.x"
+        :y="item.y"
+        :width="item.width"
+        :height="item.height"
+        :dragging="drag.moved && drag.id === item.photo.id"
+        :settling="settlingId === item.photo.id"
+        @open="handlePhotoClick"
+        @remove="deleteTarget = $event"
+        @dragstart="beginPhotoDrag"
+      />
 
       <div
         v-if="dropPreview"
@@ -909,8 +967,33 @@ onBeforeUnmount(() => {
 
 .user-photos-header {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
   margin-bottom: 0.65rem;
+}
+
+/* 拖动排序的提示：鼠标端直接拖，触摸端要长按。 */
+.photo-hint {
+  min-width: 0;
+  margin: 0;
+  color: var(--nn-text-muted);
+  font-size: 0.74rem;
+  line-height: 1.4;
+}
+
+.photo-hint-touch {
+  display: none;
+}
+
+@media (hover: none) {
+  .photo-hint-pointer {
+    display: none;
+  }
+
+  .photo-hint-touch {
+    display: inline;
+  }
 }
 
 .photo-upload-btn {
@@ -981,18 +1064,6 @@ onBeforeUnmount(() => {
   columns: auto;
 }
 
-.photo-card {
-  position: absolute;
-  top: 0;
-  left: 0;
-  overflow: hidden;
-  background: var(--nn-well);
-  transition:
-    opacity 0.16s ease,
-    outline-color 0.16s ease,
-    background-color 0.16s ease;
-}
-
 .photo-masonry.is-sorting > .photo-card {
   transition:
     transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
@@ -1001,7 +1072,6 @@ onBeforeUnmount(() => {
     opacity 0.16s ease,
     outline-color 0.16s ease,
     background-color 0.16s ease;
-  will-change: transform;
 }
 
 /* 拖动时预测的落点：虚线占位框会跟着指针左右移动。 */
@@ -1019,113 +1089,6 @@ onBeforeUnmount(() => {
     transform 0.16s ease,
     width 0.16s ease,
     height 0.16s ease;
-}
-
-.photo-open {
-  display: block;
-  position: relative;
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  overflow: hidden;
-  cursor: zoom-in;
-  background: transparent;
-  border: 0;
-}
-
-.photo-card img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transition:
-    opacity 0.32s ease,
-    transform 0.22s ease;
-}
-
-.photo-card img.is-loaded {
-  opacity: 1;
-}
-
-/* 图片解码完成前铺骨架，加载完成后淡出。 */
-.photo-image-skeleton {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(
-      100deg,
-      rgb(148 163 184 / 9%) 20%,
-      rgb(148 163 184 / 18%) 38%,
-      rgb(148 163 184 / 9%) 56%
-    ),
-    var(--nn-surface);
-  background-size: 220% 100%;
-  border-radius: 0;
-  transition: opacity 0.32s ease;
-}
-
-.photo-image-skeleton.is-hidden {
-  opacity: 0;
-  pointer-events: none;
-  animation: none;
-}
-
-.photo-image-fallback {
-  display: grid;
-  position: absolute;
-  inset: 0;
-  color: var(--nn-text-muted);
-  background: var(--nn-well);
-  place-items: center;
-}
-
-.photo-card.can-drag {
-  touch-action: none;
-  cursor: grab;
-  user-select: none;
-}
-
-.photo-card.can-drag .photo-open {
-  cursor: grab;
-}
-
-.photo-card.is-drag-source,
-.photo-card.is-settling {
-  opacity: 0.35;
-  outline: 1px dashed var(--nn-line-sky);
-  outline-offset: -1px;
-}
-
-.photo-card.is-drag-source {
-  background: var(--nn-fill);
-  opacity: 1;
-}
-
-.photo-card.is-drag-source::before {
-  position: absolute;
-  z-index: 1;
-  inset: 8px;
-  background: linear-gradient(135deg, rgb(255 255 255 / 4%), transparent);
-  border: 1px dashed var(--nn-line-sky);
-  border-radius: 10px;
-  content: '';
-}
-
-.photo-card.is-drag-source .photo-open {
-  opacity: 0.18;
-  filter: grayscale(1);
-  pointer-events: none;
-}
-
-.photo-card.is-drag-source .photo-delete {
-  display: none;
-}
-
-.photo-card.is-drag-source .photo-open,
-.photo-card.is-drag-source img {
-  cursor: grabbing;
-  transform: none;
 }
 
 .photo-ghost {
@@ -1152,22 +1115,6 @@ onBeforeUnmount(() => {
 
 .photo-ghost.is-settling {
   transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.photo-delete {
-  display: grid;
-  position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
-  width: 34px;
-  height: 34px;
-  color: #fff;
-  cursor: pointer;
-  background: rgb(15 23 42 / 72%);
-  border: 1px solid rgb(255 255 255 / 20%);
-  border-radius: 9px;
-  place-items: center;
-  backdrop-filter: blur(8px);
 }
 
 .photo-empty {
@@ -1237,20 +1184,17 @@ onBeforeUnmount(() => {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .photo-card:hover img {
+  .photo-masonry :deep(.photo-card:hover img) {
     transform: scale(1.025);
   }
 
-  .photo-grid.is-sorting .photo-card:hover img {
+  .photo-masonry.is-sorting :deep(.photo-card:hover img) {
     transform: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .photo-card,
   .photo-masonry.is-sorting > .photo-card,
-  .photo-card img,
-  .photo-image-skeleton,
   .photo-upload-progress span,
   .photo-ghost.is-settling {
     transition: none;

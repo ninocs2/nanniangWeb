@@ -23,6 +23,12 @@ import {
   type UploadedDynamicMedia
 } from '@/api/dynamics'
 import { alertService } from '@/utils/alertService'
+import {
+  isNativeCapacitor,
+  nativeMediaErrorMessage,
+  pickNativeImages,
+  pickNativeVideos
+} from '@/utils/native-media'
 
 definePageMeta({
   title: '发布动态'
@@ -184,10 +190,7 @@ const createLocalId = () => (
   || `${Date.now()}-${Math.random().toString(36).slice(2)}`
 )
 
-const handleImages = async (event: Event) => {
-  const input = event.target as HTMLInputElement
-  const files = [...(input.files ?? [])]
-  input.value = ''
+const uploadImageFiles = async (files: File[]) => {
   if (!files.length || !accessToken.value) return
   if (imageCount.value + files.length > 9) {
     alertService.warning('动态最多上传 9 张图片')
@@ -196,16 +199,54 @@ const handleImages = async (event: Event) => {
   await uploadSelectedMedia(files, 'IMAGE')
 }
 
-const handleVideo = async (event: Event) => {
-  const input = event.target as HTMLInputElement
-  const files = [...(input.files ?? [])]
-  input.value = ''
+const uploadVideoFiles = async (files: File[]) => {
   if (!files.length || !accessToken.value) return
   if (videoCount.value + files.length > 1) {
     alertService.warning('动态最多上传 1 个视频')
     return
   }
   await uploadSelectedMedia(files, 'VIDEO')
+}
+
+const handleImages = async (event: Event) => {
+  const input = event.target as HTMLInputElement
+  const files = [...(input.files ?? [])]
+  input.value = ''
+  await uploadImageFiles(files)
+}
+
+const handleVideo = async (event: Event) => {
+  const input = event.target as HTMLInputElement
+  const files = [...(input.files ?? [])]
+  input.value = ''
+  await uploadVideoFiles(files)
+}
+
+const chooseImages = async () => {
+  if (!isNativeCapacitor()) {
+    imageInput.value?.click()
+    return
+  }
+  try {
+    await uploadImageFiles(await pickNativeImages(
+      9 - imageCount.value,
+      10 * 1024 * 1024
+    ))
+  } catch (error) {
+    alertService.error(nativeMediaErrorMessage(error, '无法打开图片选择器，请稍后重试'))
+  }
+}
+
+const chooseVideo = async () => {
+  if (!isNativeCapacitor()) {
+    videoInput.value?.click()
+    return
+  }
+  try {
+    await uploadVideoFiles(await pickNativeVideos(1, 200 * 1024 * 1024))
+  } catch (error) {
+    alertService.error(nativeMediaErrorMessage(error, '无法打开视频选择器，请稍后重试'))
+  }
 }
 
 const uploadSelectedMedia = async (
@@ -616,7 +657,7 @@ onBeforeUnmount(() => {
                 :disabled="imageCount >= 9 || uploadingMedia"
                 aria-label="添加图片"
                 :title="`添加图片 ${imageCount}/9`"
-                @click="imageInput?.click()"
+                @click="chooseImages"
               >
                 <ImagePlus :size="17" />
                 <span
@@ -629,7 +670,7 @@ onBeforeUnmount(() => {
                 :disabled="videoCount >= 1 || uploadingMedia"
                 aria-label="添加视频"
                 :title="`添加视频 ${videoCount}/1`"
-                @click="videoInput?.click()"
+                @click="chooseVideo"
               >
                 <Video :size="17" />
                 <span

@@ -27,6 +27,12 @@ import ChatMessageSkeleton from '@/components/notifications/ChatMessageSkeleton.
 import { normalizePublicAccount, publicProfilePath } from '@/api/users'
 import { useNotificationUnread } from '@/composables/realtime/useNotificationUnread'
 import { useSystemConfig } from '@/api/system'
+import {
+  isNativeCapacitor,
+  nativeMediaErrorMessage,
+  pickNativeImages,
+  pickNativeVideos
+} from '@/utils/native-media'
 
 definePageMeta({
   title: '私聊'
@@ -301,6 +307,10 @@ const handleImage = async (event: Event) => {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
+  selectImageFile(file)
+}
+
+const selectImageFile = (file: File | undefined) => {
   if (!file) return
   if (!/^image\/(png|jpeg|webp|gif)$/i.test(file.type)) {
     errorMessage.value = '仅支持 PNG、JPEG、WebP、GIF 图片'
@@ -317,6 +327,10 @@ const handleVideo = async (event: Event) => {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
+  selectVideoFile(file)
+}
+
+const selectVideoFile = (file: File | undefined) => {
   if (!file) return
   if (!/^video\/(mp4|webm)$/i.test(file.type)) {
     errorMessage.value = '仅支持 MP4、WebM 视频'
@@ -327,6 +341,38 @@ const handleVideo = async (event: Event) => {
     return
   }
   selectMedia(file, 'VIDEO')
+}
+
+const chooseImage = async () => {
+  if (!isNativeCapacitor()) {
+    imageInput.value?.click()
+    return
+  }
+  try {
+    const [file] = await pickNativeImages(1, 10 * 1024 * 1024)
+    selectImageFile(file)
+  } catch (error) {
+    errorMessage.value = nativeMediaErrorMessage(
+      error,
+      '无法打开图片选择器，请稍后重试'
+    )
+  }
+}
+
+const chooseVideo = async () => {
+  if (!isNativeCapacitor()) {
+    videoInput.value?.click()
+    return
+  }
+  try {
+    const [file] = await pickNativeVideos(1, 200 * 1024 * 1024)
+    selectVideoFile(file)
+  } catch (error) {
+    errorMessage.value = nativeMediaErrorMessage(
+      error,
+      '无法打开视频选择器，请稍后重试'
+    )
+  }
 }
 
 const openLocationDialog = () => {
@@ -729,7 +775,7 @@ watch(isLoggedIn, (loggedIn) => {
               aria-label="发送图片"
               title="发送图片"
               :disabled="uploadingMedia || sending"
-              @click="imageInput?.click()"
+              @click="chooseImage"
             >
               <ImagePlus :size="17" />
             </button>
@@ -738,7 +784,7 @@ watch(isLoggedIn, (loggedIn) => {
               aria-label="发送视频"
               title="发送视频"
               :disabled="uploadingMedia || sending"
-              @click="videoInput?.click()"
+              @click="chooseVideo"
             >
               <Video :size="17" />
             </button>

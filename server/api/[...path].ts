@@ -23,13 +23,13 @@ export default defineEventHandler((event) => {
   }
 
   const url = getRequestURL(event)
-  const oauthAuthorizePath = /^\/api\/auth\/oauth\/[a-z0-9_-]+\/authorize$/i
-  if (oauthAuthorizePath.test(url.pathname)
+  const legacyOAuthAuthorizePath = /^\/api\/auth\/oauth\/[a-z0-9_-]+\/authorize$/i
+  if (legacyOAuthAuthorizePath.test(url.pathname)
     || url.pathname === '/api/auth/github/authorize') {
-    // OAuth 入口必须让浏览器接收 302；通用 proxyRequest 的 redirect: follow
-    // 会在 Nitro 内部请求 GitHub，导致浏览器停在前端代理地址。
-    const backendPath = url.pathname.replace(/^\/api/, '')
-    return sendRedirect(event, `${base}${backendPath}`, 302)
+    // 旧入口不经过 /auth/oauth/{provider}/start，无法建立 pending cookie，
+    // 回调一定会被判成“登录请求已失效”。直接送回登录页，让用户走新入口。
+    setResponseHeader(event, 'cache-control', 'no-store')
+    return sendRedirect(event, '/taffy?login=1', 302)
   }
 
   // 只去掉本地 /api 前缀，保留查询参数；目标主机只取自服务端配置。

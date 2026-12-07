@@ -19,6 +19,10 @@ export default defineNuxtPlugin({
   name: 'auth-sync',
   dependsOn: ['alert'],
   setup(nuxtApp) {
+    /* 用不自动续期的客户端：syncAuthSession 自己处理 401。
+       否则 $api 会回调 $refreshAuthSession，而它返回的正是这里的 syncPromise，
+       形成自等待，续期会永远挂起。 */
+    const { $apiRaw } = useNuxtApp()
     const { session, setSession, clearSession } = useAuthSession()
     let syncPromise: Promise<boolean> | null = null
 
@@ -37,7 +41,7 @@ export default defineNuxtPlugin({
             || !isAccessTokenValid(currentSession)
             || (Number.isFinite(expiresAt) && remaining <= TOKEN_REFRESH_THRESHOLD_MS)) {
             try {
-              const refreshed = await refreshAuth($fetch, currentSession.refreshToken)
+              const refreshed = await refreshAuth($apiRaw, currentSession.refreshToken)
               if (!isAuthSuccess(refreshed) || !refreshed.data) {
                 throw new Error(
                   refreshed.message || refreshed.msg || '登录续期失败'
@@ -54,7 +58,7 @@ export default defineNuxtPlugin({
 
           try {
             const response = await fetchCurrentUserSpace(
-              $fetch,
+              $apiRaw,
               currentSession.accessToken
             )
             if (!isAuthSuccess(response) || !response.data) {
@@ -70,7 +74,7 @@ export default defineNuxtPlugin({
             if (!isUnauthorizedError(error)) throw error
 
             try {
-              const refreshed = await refreshAuth($fetch, currentSession.refreshToken)
+              const refreshed = await refreshAuth($apiRaw, currentSession.refreshToken)
               if (!isAuthSuccess(refreshed) || !refreshed.data) {
                 throw new Error(
                   refreshed.message || refreshed.msg || '登录续期失败',

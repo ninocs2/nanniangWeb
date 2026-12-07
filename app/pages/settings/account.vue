@@ -24,6 +24,12 @@ import { alertService } from '@/utils/alertService'
 import ConfirmDialog from '@/components/window/ConfirmDialog.vue'
 import SettingsNav from '@/components/settings/SettingsNav.vue'
 import TotpAuthenticator from '@/components/settings/TotpAuthenticator.vue'
+import {
+  consumeOAuthNonce,
+  onOAuthBrowserFinished,
+  resolveOAuthTargetUrl,
+  startOAuthBindingFlow
+} from '@/utils/oauth'
 
 definePageMeta({
   title: '账户-账户信息'
@@ -56,6 +62,7 @@ const deletionCountdown = ref(0)
 const deletionAcknowledged = ref(false)
 let emailTimer: number | undefined
 let deletionTimer: number | undefined
+let removeOAuthBrowserListener: (() => void) | null = null
 
 const emailForm = reactive({
   email: '',
@@ -99,10 +106,14 @@ const queryText = (value: unknown) => {
 }
 
 const clearBindingQuery = () => {
-  if (route.query.binding === undefined && route.query.binding_error === undefined) return
+  if (route.query.binding === undefined
+    && route.query.binding_error === undefined
+    && route.query.app_nonce === undefined) return
   const query = { ...route.query }
   delete query.binding
   delete query.binding_error
+  delete query.app_nonce
+  delete query.oauth_checked
   void router.replace({ query })
 }
 
@@ -136,6 +147,17 @@ const oauthProviderIcon = (provider: string) => {
 const handleBindingResult = () => {
   const provider = queryText(route.query.binding)
   const error = queryText(route.query.binding_error)
+  if (!provider && !error) return
+  if (!consumeOAuthNonce(queryText(route.query.app_nonce))) {
+    alertService.error('第三方账号绑定请求已失效，请重新发起绑定')
+    clearBindingQuery()
+    return
+  }
+  if (provider && !['github', 'google', 'x'].includes(provider)) {
+    alertService.error('第三方账号绑定响应无效，请重新发起绑定')
+    clearBindingQuery()
+    return
+  }
   if (provider) alertService.success(`${oauthProviderLabel(provider)} 绑定成功`)
   if (error) alertService.error(error)
   clearBindingQuery()
@@ -153,9 +175,14 @@ const handleBinding = async (binding: OAuthBinding) => {
     if (!isAuthSuccess(response) || !response.data?.authorizeUrl) {
       throw new Error(response.message || response.msg || '无法发起绑定')
     }
-    window.location.assign(response.data.authorizeUrl)
+    const authorizeUrl = resolveOAuthTargetUrl(response.data.authorizeUrl)
+    if (!/^https:\/\//i.test(authorizeUrl)) {
+      throw new Error('第三方绑定地址无效')
+    }
+    await startOAuthBindingFlow(binding.provider, authorizeUrl)
   } catch {
     bindingLoading[binding.provider] = false
+    alertService.error('无法发起第三方账号绑定，请稍后重试')
   }
 }
 
@@ -370,16 +397,34 @@ onMounted(() => {
   }
   handleBindingResult()
   void loadBindings()
+  void onOAuthBrowserFinished(() => {
+    for (const provider of Object.keys(bindingLoading)) {
+      bindingLoading[provider] = false
+    }
+  }).then((remove) => {
+    removeOAuthBrowserListener = remove
+  })
 })
 
 onUnmounted(() => {
   if (emailTimer !== undefined) window.clearInterval(emailTimer)
   if (deletionTimer !== undefined) window.clearInterval(deletionTimer)
+  removeOAuthBrowserListener?.()
+  removeOAuthBrowserListener = null
 })
 
 watch(isLoggedIn, (loggedIn) => {
   if (!loggedIn) redirectToLogin()
 })
+
+watch(
+  () => [route.query.binding, route.query.binding_error].map(queryText).join('|'),
+  () => {
+    if (!isLoggedIn.value) return
+    handleBindingResult()
+    void loadBindings()
+  }
+)
 </script>
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->

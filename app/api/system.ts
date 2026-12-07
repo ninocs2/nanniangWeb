@@ -26,8 +26,9 @@ const emptyConfig = (): SystemConfig => ({
 
 export function useSystemConfig() {
   // 配置属于可选增强项；请求失败时使用安全默认值，避免整个页面升级为 502。
+  const { $api } = useNuxtApp()
   return useAsyncData('system-config', async () => {
-    const response = await $fetch<ApiResponse<SystemConfig>>('/api/system/config', {
+    const response = await $api<ApiResponse<SystemConfig>>('/api/system/config', {
       timeout: 5000,
       retry: 0
     })

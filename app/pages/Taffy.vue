@@ -272,6 +272,11 @@ import RegisterModal from '@/components/user/auth/RegisterModal.vue'
 import TotpChallengeDialog from '@/components/user/auth/TotpChallengeDialog.vue'
 import { alertService } from '@/utils/alertService'
 import { useSystemConfig } from '@/api/system'
+import {
+  consumeOAuthNonce,
+  onOAuthBrowserFinished,
+  startOAuthFlow
+} from '@/utils/oauth'
 
 definePageMeta({
   title: '账户-登录',
@@ -328,6 +333,7 @@ const oauthTotpChallenge = ref<TotpChallenge | null>(null)
 const oauthTotpProvider = ref<'GitHub' | 'Google' | 'X'>('GitHub')
 const oauthRegistrationChallenge = ref<OAuthRegistrationChallenge | null>(null)
 let accessDenied = false
+let removeOAuthBrowserListener: (() => void) | null = null
 
 const syncAuthQuery = (mode: AuthModalMode) => {
   const hasLoginQuery = isQueryFlagEnabled(route.query.login)
@@ -465,10 +471,14 @@ const handleOAuthTotpSuccess = (result: LoginResult) => {
 }
 
 const clearGithubQuery = () => {
-  if (route.query.github_code === undefined && route.query.github_error === undefined) return
+  if (route.query.github_code === undefined
+    && route.query.github_error === undefined
+    && route.query.app_nonce === undefined) return
   const query = { ...route.query }
   delete query.github_code
   delete query.github_error
+  delete query.app_nonce
+  delete query.oauth_checked
   void router.replace({ query }).catch((error: unknown) => {
     console.error('清理 GitHub 登录参数失败:', error)
   })
@@ -476,14 +486,18 @@ const clearGithubQuery = () => {
 
 const handleGithubCallback = async () => {
   const callbackError = queryText(route.query.github_error)
+  const code = queryText(route.query.github_code)
+  if (!callbackError && !code) return
+  if (!consumeOAuthNonce(queryText(route.query.app_nonce), 'github')) {
+    alertService.error('GitHub 登录请求已失效，请重新发起登录')
+    clearGithubQuery()
+    return
+  }
   if (callbackError) {
     alertService.error(callbackError)
     clearGithubQuery()
     return
   }
-
-  const code = queryText(route.query.github_code)
-  if (!code) return
 
   githubLoading.value = true
   try {
@@ -506,10 +520,14 @@ const handleGithubCallback = async () => {
 }
 
 const clearGoogleQuery = () => {
-  if (route.query.google_code === undefined && route.query.google_error === undefined) return
+  if (route.query.google_code === undefined
+    && route.query.google_error === undefined
+    && route.query.app_nonce === undefined) return
   const query = { ...route.query }
   delete query.google_code
   delete query.google_error
+  delete query.app_nonce
+  delete query.oauth_checked
   void router.replace({ query }).catch((error: unknown) => {
     console.error('清理 Google 登录参数失败:', error)
   })
@@ -517,14 +535,18 @@ const clearGoogleQuery = () => {
 
 const handleGoogleCallback = async () => {
   const callbackError = queryText(route.query.google_error)
+  const code = queryText(route.query.google_code)
+  if (!callbackError && !code) return
+  if (!consumeOAuthNonce(queryText(route.query.app_nonce), 'google')) {
+    alertService.error('Google 登录请求已失效，请重新发起登录')
+    clearGoogleQuery()
+    return
+  }
   if (callbackError) {
     alertService.error(callbackError)
     clearGoogleQuery()
     return
   }
-
-  const code = queryText(route.query.google_code)
-  if (!code) return
 
   googleLoading.value = true
   try {
@@ -547,10 +569,14 @@ const handleGoogleCallback = async () => {
 }
 
 const clearXQuery = () => {
-  if (route.query.x_code === undefined && route.query.x_error === undefined) return
+  if (route.query.x_code === undefined
+    && route.query.x_error === undefined
+    && route.query.app_nonce === undefined) return
   const query = { ...route.query }
   delete query.x_code
   delete query.x_error
+  delete query.app_nonce
+  delete query.oauth_checked
   void router.replace({ query }).catch((error: unknown) => {
     console.error('清理 X 登录参数失败:', error)
   })
@@ -558,14 +584,18 @@ const clearXQuery = () => {
 
 const handleXCallback = async () => {
   const callbackError = queryText(route.query.x_error)
+  const code = queryText(route.query.x_code)
+  if (!callbackError && !code) return
+  if (!consumeOAuthNonce(queryText(route.query.app_nonce), 'x')) {
+    alertService.error('X 登录请求已失效，请重新发起登录')
+    clearXQuery()
+    return
+  }
   if (callbackError) {
     alertService.error(callbackError)
     clearXQuery()
     return
   }
-
-  const code = queryText(route.query.x_code)
-  if (!code) return
 
   xLoading.value = true
   try {
@@ -596,6 +626,22 @@ const denyAuthenticatedAccess = () => {
   void router.replace('/')
 }
 
+const oauthCallbackQueryKey = () => [
+  route.query.github_code,
+  route.query.github_error,
+  route.query.google_code,
+  route.query.google_error,
+  route.query.x_code,
+  route.query.x_error
+].map(queryText).join('|')
+
+const handleOAuthCallbackQueries = () => {
+  if (!import.meta.client) return
+  void handleGithubCallback()
+  void handleGoogleCallback()
+  void handleXCallback()
+}
+
 watch(
   () => [route.query.login, route.query.register, isLoggedIn.value],
   () => {
@@ -611,6 +657,8 @@ watch(
   },
   { immediate: true }
 )
+
+watch(oauthCallbackQueryKey, handleOAuthCallbackQueries)
 
 watch(registrationEnabled, (enabled) => {
   if (enabled) return
@@ -716,33 +764,55 @@ onMounted(() => {
   }
   void loadRandomImage()
   void startTypewriter()
-  void handleGithubCallback()
-  void handleGoogleCallback()
-  void handleXCallback()
+  handleOAuthCallbackQueries()
+  void onOAuthBrowserFinished(() => {
+    githubLoading.value = false
+    googleLoading.value = false
+    xLoading.value = false
+  }).then((remove) => {
+    removeOAuthBrowserListener = remove
+  })
 })
 
 onUnmounted(() => {
   disposed = true
+  removeOAuthBrowserListener?.()
+  removeOAuthBrowserListener = null
   typed?.destroy()
   typed = null
 })
 
-const handleGithubLogin = () => {
+const handleGithubLogin = async () => {
   if (githubLoading.value) return
   githubLoading.value = true
-  window.location.assign('/api/auth/oauth/github/authorize')
+  try {
+    await startOAuthFlow('github')
+  } catch {
+    githubLoading.value = false
+    alertService.error('无法打开 GitHub 登录页面')
+  }
 }
 
-const handleGoogleLogin = () => {
+const handleGoogleLogin = async () => {
   if (googleLoading.value) return
   googleLoading.value = true
-  window.location.assign('/api/auth/oauth/google/authorize')
+  try {
+    await startOAuthFlow('google')
+  } catch {
+    googleLoading.value = false
+    alertService.error('无法打开 Google 登录页面')
+  }
 }
 
-const handleXLogin = () => {
+const handleXLogin = async () => {
   if (xLoading.value) return
   xLoading.value = true
-  window.location.assign('/api/auth/oauth/x/authorize')
+  try {
+    await startOAuthFlow('x')
+  } catch {
+    xLoading.value = false
+    alertService.error('无法打开 X 登录页面')
+  }
 }
 </script>
 

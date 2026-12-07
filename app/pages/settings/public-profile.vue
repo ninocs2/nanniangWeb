@@ -16,6 +16,12 @@ import { useMobileAutoGrowTextarea } from '@/composables/ui/useMobileAutoGrowTex
 import AvatarCropDialog from '@/components/settings/AvatarCropDialog.vue'
 import SettingsNav from '@/components/settings/SettingsNav.vue'
 import { settingsProfilePreviewKey } from '@/components/settings/profile-preview'
+import {
+  isNativeCapacitor,
+  nativeMediaErrorMessage,
+  pickNativeImages,
+  takeNativePhoto
+} from '@/utils/native-media'
 
 definePageMeta({
   title: '账户-公开资料'
@@ -33,6 +39,7 @@ const bannerInput = ref<HTMLInputElement | null>(null)
 const cropSrc = ref('')
 const bioTextarea = ref<HTMLTextAreaElement | null>(null)
 const imageBusy = computed(() => avatarUploading.value || bannerUploading.value)
+const nativeApp = isNativeCapacitor()
 let preserveFormOnNextUserSync = false
 
 const form = reactive<Omit<UpdateProfileRequest, 'avatarAssetId' | 'bannerAssetId'>>({
@@ -185,13 +192,17 @@ const revokeCropSrc = () => {
   cropSrc.value = ''
 }
 
+const selectAvatarFile = (file: File | undefined) => {
+  if (!file || !validateImage(file)) return
+  revokeCropSrc()
+  cropSrc.value = URL.createObjectURL(file)
+}
+
 const handleAvatarFile = (event: Event) => {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
-  if (!file || !validateImage(file)) return
-  revokeCropSrc()
-  cropSrc.value = URL.createObjectURL(file)
+  selectAvatarFile(file)
 }
 
 const confirmAvatarCrop = async (file: File) => {
@@ -199,11 +210,50 @@ const confirmAvatarCrop = async (file: File) => {
   await handleUploadedAsset(file, 'avatar')
 }
 
+const uploadBannerFile = async (file: File | undefined) => {
+  if (file) await handleUploadedAsset(file, 'banner')
+}
+
 const handleBannerFile = async (event: Event) => {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
-  if (file) await handleUploadedAsset(file, 'banner')
+  await uploadBannerFile(file)
+}
+
+const chooseAvatar = async () => {
+  if (!nativeApp) {
+    avatarInput.value?.click()
+    return
+  }
+  try {
+    const [file] = await pickNativeImages(1, 20 * 1024 * 1024)
+    selectAvatarFile(file)
+  } catch (error) {
+    alertService.error(nativeMediaErrorMessage(error, '无法打开图片选择器，请稍后重试'))
+  }
+}
+
+const captureAvatar = async () => {
+  try {
+    const file = await takeNativePhoto(20 * 1024 * 1024)
+    selectAvatarFile(file ?? undefined)
+  } catch (error) {
+    alertService.error(nativeMediaErrorMessage(error, '无法打开相机，请稍后重试'))
+  }
+}
+
+const chooseBanner = async () => {
+  if (!nativeApp) {
+    bannerInput.value?.click()
+    return
+  }
+  try {
+    const [file] = await pickNativeImages(1, 20 * 1024 * 1024)
+    await uploadBannerFile(file)
+  } catch (error) {
+    alertService.error(nativeMediaErrorMessage(error, '无法打开图片选择器，请稍后重试'))
+  }
 }
 
 if (import.meta.client) {
@@ -306,9 +356,18 @@ const handleSubmit = async () => {
                     type="button"
                     class="profile-upload-btn"
                     :disabled="imageBusy || saving"
-                    @click="avatarInput?.click()"
+                    @click="chooseAvatar"
                   >
                     {{ avatarUploading ? '保存中…' : '更换头像' }}
+                  </button>
+                  <button
+                    v-if="nativeApp"
+                    type="button"
+                    class="profile-upload-btn"
+                    :disabled="imageBusy || saving"
+                    @click="captureAvatar"
+                  >
+                    拍照
                   </button>
                 </div>
                 <div class="media-setting-row banner-heading">
@@ -330,7 +389,7 @@ const handleSubmit = async () => {
                     type="button"
                     class="profile-upload-btn"
                     :disabled="imageBusy || saving"
-                    @click="bannerInput?.click()"
+                    @click="chooseBanner"
                   >
                     {{ bannerUploading ? '保存中…' : '更换横幅' }}
                   </button>

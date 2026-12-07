@@ -4,3 +4,7 @@ allowBuilds:
   esbuild: false
   unrs-resolver: false
   vue-demi: false
+minimumReleaseAgeExclude:
+  - '@capacitor/android@9.1.1'
+  - '@capacitor/core@9.1.1'
+  - '@capacitor/cli@9.1.1'
