@@ -6,7 +6,7 @@ import {
   type PrivateConversationPreview
 } from '@/api/notifications'
 import ChatConversationSkeleton from '@/components/notifications/ChatConversationSkeleton.vue'
-import { useNotificationUnread } from '@/composables/useNotificationUnread'
+import { useNotificationUnread } from '@/composables/realtime/useNotificationUnread'
 
 const route = useRoute()
 const router = useRouter()

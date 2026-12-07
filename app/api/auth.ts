@@ -7,6 +7,7 @@ const AUTH_ENDPOINTS = {
   forgotPassword: '/api/auth/password/forgot',
   resetPassword: '/api/auth/password/reset',
   register: '/api/auth/register',
+  registerAccountAvailability: '/api/auth/register/account-available',
   activate: '/api/auth/activate',
   refresh: '/api/auth/refresh',
   me: '/api/auth/me',
@@ -75,6 +76,8 @@ export interface RegisterRequest {
   password: string
   email: string
   avatarUrl?: string | null
+  latitude?: number
+  longitude?: number
   lot_number: string
   captcha_output: string
   pass_token: string
@@ -84,6 +87,10 @@ export interface RegisterRequest {
 export interface RegistrationResult {
   email: string
   activationExpiresAt: string
+}
+
+export interface RegistrationAccountAvailability {
+  available: boolean
 }
 
 export interface LoginResult {
@@ -125,6 +132,8 @@ export interface OAuthRegistrationRequest {
   account: string
   userName: string
   password: string
+  latitude?: number
+  longitude?: number
 }
 
 export interface RefreshRequest {
@@ -221,6 +230,21 @@ export function register(request: typeof $fetch, body: RegisterRequest): Promise
     retry: 0,
     timeout: 15000
   })
+}
+
+export function checkRegistrationAccountAvailability(
+  request: typeof $fetch,
+  account: string
+): Promise<ApiResponse<RegistrationAccountAvailability>> {
+  return request<ApiResponse<RegistrationAccountAvailability>>(
+    AUTH_ENDPOINTS.registerAccountAvailability,
+    {
+      method: 'POST',
+      body: { account },
+      retry: 0,
+      timeout: 8000
+    }
+  )
 }
 
 export function activateAccount(request: typeof $fetch, token: string): Promise<CurrentUserResponse> {

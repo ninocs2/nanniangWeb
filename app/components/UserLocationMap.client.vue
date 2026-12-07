@@ -1,7 +1,7 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <!-- eslint-disable @typescript-eslint/no-explicit-any -->
 <script setup lang="ts">
-import { Flame, LocateFixed, RefreshCw, Users } from 'lucide-vue-next'
+import { Flame, Globe, LocateFixed, RefreshCw, Users } from 'lucide-vue-next'
 import {
   fetchUserMapHeatmap,
   type UserMapHeatmap
@@ -32,6 +32,7 @@ const cityName = ref('')
 const citySource = ref('')
 const cityLoading = ref(false)
 const cityError = ref('')
+const cityFocused = ref(false)
 
 let map: any
 let heatmap: any
@@ -41,12 +42,44 @@ let mapResizeObserver: ResizeObserver | undefined
 let resizeFrame = 0
 let disposed = false
 let cityRequestId = 0
+let stageWidth = 0
+let stageHeight = 0
 
 const heatCellCount = computed(() => result.value?.points.length ?? 0)
 const publicUserCount = computed(() => result.value?.totalUsers ?? 0)
 const gridMeters = computed(() => (
   result.value ? Math.round(result.value.gridSizeDegrees * 111_000) : 0
 ))
+const hasData = computed(() => heatCellCount.value > 0)
+const showEmpty = computed(() => (
+  ready.value && !error.value && result.value !== null && !hasData.value
+))
+const showHeatLoading = computed(() => (
+  !result.value && loading.value && !mapLoading.value
+))
+const descriptionText = computed(() => {
+  const base = '颜色越亮表示该区域公开位置的用户越多'
+  return gridMeters.value > 0
+    ? `${base}，服务端先按约 ${gridMeters.value.toLocaleString('zh-CN')} 米网格聚合`
+    : base
+})
+
+/**
+ * 热力数据只在接口返回后换算一次：WGS-84 转 GCJ-02，
+ * 并用 95 分位当上限，避免单个热点把整张图压暗。
+ * resize 时直接复用这份结果，不再重新投影两千个网格点。
+ */
+const heatDataset = computed(() => {
+  const data = (result.value?.points ?? []).map((point) => {
+    const [lng, lat] = wgs84ToGcj02(point.gridLongitude, point.gridLatitude)
+    return { lng, lat, count: point.userCount }
+  })
+  const counts = data.map(point => point.count).sort((left, right) => left - right)
+  const percentile = counts[
+    Math.min(counts.length - 1, Math.floor(counts.length * 0.95))
+  ] ?? 1
+  return { data, max: Math.max(1, percentile) }
+})
 
 function loadAMap(): Promise<any> {
   if (window.AMap) return Promise.resolve(window.AMap)
@@ -59,57 +92,36 @@ function loadAMap(): Promise<any> {
       const script = document.createElement('script')
       script.src = `https://webapi.amap.com/maps?v=2.0&key=${encodeURIComponent(props.amapKey)}`
       script.async = true
+      const fail = (reason: string) => {
+        script.remove()
+        amapPromise = null
+        reject(new Error(reason))
+      }
       script.onload = () => {
         if (window.AMap) resolve(window.AMap)
-        else reject(new Error('AMAP_MISSING'))
+        else fail('AMAP_MISSING')
       }
-      script.onerror = () => reject(new Error('AMAP_SCRIPT'))
+      script.onerror = () => fail('AMAP_SCRIPT')
       document.head.appendChild(script)
     })
   }
   return amapPromise
 }
 
-function heatPointData() {
-  return (result.value?.points ?? []).map((point) => {
-    const [lng, lat] = wgs84ToGcj02(point.gridLongitude, point.gridLatitude)
-    return {
-      lng,
-      lat,
-      count: point.userCount
-    }
-  })
+function stageSize() {
+  const element = container.value
+  if (!element) return null
+  return { width: element.clientWidth, height: element.clientHeight }
 }
 
-function heatmapDataset() {
-  const data = heatPointData()
-  const sortedCounts = data.map(point => point.count).sort((left, right) => left - right)
-  const percentile = sortedCounts[
-    Math.min(sortedCounts.length - 1, Math.floor(sortedCounts.length * 0.95))
-  ] ?? 1
-  return { data, max: Math.max(1, percentile) }
-}
-
-function refreshMapSize() {
-  if (disposed || !map) return
-  map.resize()
-  if (!heatmap || !result.value) return
-  const dataset = heatmapDataset()
+function applyHeatDataset() {
+  if (disposed || !heatmap) return
   heatmap.show?.()
-  heatmap.setDataSet(dataset)
-}
-
-function scheduleMapResize() {
-  if (disposed || resizeFrame) return
-  resizeFrame = requestAnimationFrame(() => {
-    resizeFrame = 0
-    refreshMapSize()
-  })
+  heatmap.setDataSet(heatDataset.value)
 }
 
 function fitHeatmap(data: Array<{ lng: number, lat: number, count: number }>) {
   if (!map || !window.AMap || !data.length) return
-  if (cityName.value) return
   if (data.length === 1) {
     const point = data[0]
     if (point) map.setZoomAndCenter(10, [point.lng, point.lat])
@@ -121,6 +133,33 @@ function fitHeatmap(data: Array<{ lng: number, lat: number, count: number }>) {
     [Math.min(...longitudes), Math.min(...latitudes)],
     [Math.max(...longitudes), Math.max(...latitudes)]
   ))
+}
+
+function fitToData() {
+  if (!map) return
+  const data = heatDataset.value.data
+  if (!data.length) return
+  cityFocused.value = false
+  fitHeatmap(data)
+}
+
+function refreshMapSize() {
+  const size = stageSize()
+  if (disposed || !map || !size) return
+  if (size.width === stageWidth && size.height === stageHeight) return
+  stageWidth = size.width
+  stageHeight = size.height
+  map.resize()
+  /* 高德热力图层不会跟着 map.resize() 重绘，用缓存好的数据重设一次。 */
+  if (result.value) applyHeatDataset()
+}
+
+function scheduleMapResize() {
+  if (disposed || resizeFrame) return
+  resizeFrame = requestAnimationFrame(() => {
+    resizeFrame = 0
+    refreshMapSize()
+  })
 }
 
 function browserCoordinates(): Promise<{ longitude: number, latitude: number } | null> {
@@ -225,8 +264,12 @@ function ipCityLocation(): Promise<{ name: string, center: [number, number] } | 
   })
 }
 
-async function detectViewerCity() {
-  if (!map || cityLoading.value || disposed) return
+/**
+ * 优先浏览器定位，失败再退回 IP，然后飞到城市级别。
+ * 首次访问会自动调用一次；用户点「定位到我的城市」时再调用。
+ */
+async function locateCity() {
+  if (!map || disposed || cityLoading.value) return
   const requestId = ++cityRequestId
   cityLoading.value = true
   cityError.value = ''
@@ -242,20 +285,31 @@ async function detectViewerCity() {
     }
     if (!focus || disposed || requestId !== cityRequestId || !map) {
       if (!disposed && requestId === cityRequestId) {
-        cityError.value = '未能识别所在城市，当前显示全国热力图'
+        cityError.value = '没能识别所在城市，先看全国热力图'
       }
       return
     }
     cityName.value = focus.name
     citySource.value = source
+    cityError.value = ''
+    cityFocused.value = true
     map.setZoomAndCenter(10, focus.center)
   } finally {
     if (!disposed && requestId === cityRequestId) cityLoading.value = false
   }
 }
 
+/** 已在城市视角时切回全国视图，否则重新定位。 */
+function toggleCityFocus() {
+  if (cityFocused.value) {
+    fitToData()
+    return
+  }
+  void locateCity()
+}
+
 function updateHeatmap() {
-  if (!map || !window.AMap || !result.value) return
+  if (!map || !window.AMap) return
 
   const applyData = () => {
     if (disposed || !map) return
@@ -273,10 +327,7 @@ function updateHeatmap() {
         }
       })
     }
-    const dataset = heatmapDataset()
-    heatmap.show?.()
-    heatmap.setDataSet(dataset)
-    fitHeatmap(dataset.data)
+    applyHeatDataset()
   }
 
   if (window.AMap.HeatMap) {
@@ -304,6 +355,24 @@ async function loadHeatmap() {
   }
 }
 
+function destroyMap() {
+  try {
+    heatmap?.setMap(null)
+  } catch {
+    // 地图销毁时高德会同时清理热力图层。
+  }
+  heatmap = undefined
+  try {
+    map?.destroy()
+  } catch {
+    // 初始化失败时可能没有完整的 map 实例。
+  }
+  map = undefined
+  ready.value = false
+  stageWidth = 0
+  stageHeight = 0
+}
+
 async function initialize() {
   if (!container.value || disposed || mapLoading.value) return
   if (!props.amapKey) {
@@ -319,6 +388,7 @@ async function initialize() {
       zoom: 4,
       center: [104.2, 36],
       viewMode: '2D',
+      zoomEnable: true,
       mapStyle: colorMode.value === 'dark' ? 'amap://styles/dark' : 'amap://styles/normal',
       resizeEnable: true
     })
@@ -332,8 +402,13 @@ async function initialize() {
     await nextTick()
     scheduleMapResize()
     await loadHeatmap()
-    void detectViewerCity()
+    /* 访问页面时自动请求一次定位，把地图移到用户所在城市；
+       拒绝、超时或识别失败时再退回按数据取景。 */
+    void locateCity().finally(() => {
+      if (!disposed && !cityFocused.value) fitToData()
+    })
   } catch {
+    destroyMap()
     if (!disposed) error.value = '高德地图加载失败，请检查 Key、安全密钥和域名白名单'
   } finally {
     if (!disposed) mapLoading.value = false
@@ -341,11 +416,11 @@ async function initialize() {
 }
 
 function retry() {
-  if (map) {
-    void loadHeatmap()
+  if (!map) {
+    void initialize()
     return
   }
-  void initialize()
+  void loadHeatmap()
 }
 
 watch(() => colorMode.value, (value) => {
@@ -363,14 +438,7 @@ onBeforeUnmount(() => {
   mapResizeObserver = undefined
   if (resizeFrame) cancelAnimationFrame(resizeFrame)
   resizeFrame = 0
-  try {
-    heatmap?.setMap(null)
-  } catch {
-    // 地图销毁时高德会同时清理热力图层。
-  }
-  heatmap = undefined
-  map?.destroy()
-  map = undefined
+  destroyMap()
 })
 </script>
 
@@ -381,7 +449,7 @@ onBeforeUnmount(() => {
     class="user-map"
   >
     <header class="user-map-header">
-      <div>
+      <div class="user-map-heading">
         <p class="user-map-eyebrow">
           Gathering
         </p>
@@ -389,49 +457,66 @@ onBeforeUnmount(() => {
           聚集地热力图
         </h2>
         <p class="user-map-description">
-          颜色越亮表示该区域公开位置的用户越多,服务端先按约 {{ gridMeters.toLocaleString('zh-CN') }} 米网格聚合
+          {{ descriptionText }}
         </p>
       </div>
-      <button
-        type="button"
-        class="user-map-refresh"
-        :disabled="loading || mapLoading"
-        @click="retry"
-      >
-        <RefreshCw
-          :size="16"
-          :class="{ spinning: loading }"
-        />
-        {{ loading ? '刷新中…' : '刷新热力图' }}
-      </button>
+      <div class="user-map-actions">
+        <button
+          type="button"
+          class="user-map-action"
+          :disabled="cityLoading || mapLoading || !ready"
+          :aria-pressed="cityFocused"
+          @click="toggleCityFocus"
+        >
+          <Globe
+            v-if="cityFocused"
+            :size="16"
+          />
+          <LocateFixed
+            v-else
+            :size="16"
+          />
+          {{ cityLoading ? '定位中…' : (cityFocused ? '显示全国' : '定位到我的城市') }}
+        </button>
+        <button
+          type="button"
+          class="user-map-refresh"
+          :disabled="loading || mapLoading"
+          @click="retry"
+        >
+          <RefreshCw
+            :size="16"
+            :class="{ spinning: loading }"
+          />
+          <span class="user-map-refresh-label">{{ loading ? '刷新中…' : '刷新热力图' }}</span>
+        </button>
+      </div>
     </header>
 
     <div class="user-map-stage">
       <div class="user-map-toolbar">
-        <div class="user-map-summary">
+        <div
+          class="user-map-summary"
+          aria-live="polite"
+        >
           <span>
             <Users :size="15" />
-            公开位置用户
+            <span class="user-map-label-long">公开位置用户</span>
+            <span class="user-map-label-short">用户</span>
             <strong>{{ publicUserCount.toLocaleString('zh-CN') }}</strong>
           </span>
           <span>
             <Flame :size="15" />
-            匿名热力网格
+            <span class="user-map-label-long">匿名热力网格</span>
+            <span class="user-map-label-short">网格</span>
             <strong>{{ heatCellCount.toLocaleString('zh-CN') }}</strong>
           </span>
           <span
-            v-if="cityLoading"
+            v-if="cityName"
             class="user-map-city"
           >
             <LocateFixed :size="15" />
-            正在识别所在城市…
-          </span>
-          <span
-            v-else-if="cityName"
-            class="user-map-city"
-          >
-            <LocateFixed :size="15" />
-            当前城市
+            <span class="user-map-label-long">{{ cityFocused ? '已定位' : '当前城市' }}</span>
             <strong>{{ cityName }}</strong>
             <small>{{ citySource }}</small>
           </span>
@@ -441,8 +526,11 @@ onBeforeUnmount(() => {
           >
             {{ cityError }}
           </span>
-          <span v-if="result?.truncated">
-            当前显示前 2,000 个网格
+          <span
+            v-if="result?.truncated"
+            class="user-map-truncated"
+          >
+            网格较多，仅显示前 {{ heatCellCount.toLocaleString('zh-CN') }} 个
           </span>
         </div>
         <div
@@ -467,13 +555,20 @@ onBeforeUnmount(() => {
         />
         <div
           v-if="mapLoading && !ready"
-          class="user-map-overlay"
+          class="user-map-overlay user-map-overlay--loading"
+          role="status"
+          aria-live="polite"
         >
-          正在加载高德地图…
+          <span
+            class="nn-skeleton user-map-skeleton"
+            aria-hidden="true"
+          />
+          <p>正在加载高德地图…</p>
         </div>
         <div
           v-else-if="error"
           class="user-map-overlay user-map-overlay--error"
+          role="alert"
         >
           <p>{{ error }}</p>
           <button
@@ -483,11 +578,28 @@ onBeforeUnmount(() => {
             重新加载
           </button>
         </div>
+        <div
+          v-else-if="showHeatLoading"
+          class="user-map-overlay"
+          role="status"
+          aria-live="polite"
+        >
+          正在加载热力图…
+        </div>
+        <div
+          v-else-if="showEmpty"
+          class="user-map-overlay user-map-overlay--empty"
+          role="status"
+        >
+          <Flame :size="26" />
+          <p>还没有人公开位置</p>
+          <small>在设置里打开「在聚集地地图显示我的位置」，你的位置会以匿名网格计入热力图。</small>
+        </div>
       </div>
     </div>
 
     <p class="user-map-note">
-      热力图不显示单个用户点位，也不传输真实经纬度。仅统计已开启“在聚集地地图显示我的位置”的正常账户。
+      进入页面时会请求一次定位，只用于把地图移到你所在的城市；热力图不显示单个用户点位，也不传输真实经纬度。仅统计已开启“在聚集地地图显示我的位置”的正常账户。
     </p>
   </section>
 </template>
@@ -495,8 +607,8 @@ onBeforeUnmount(() => {
 <style scoped>
 .user-map {
   display: flex;
-  flex-direction: column;
   min-height: 0;
+  flex-direction: column;
   gap: 0.75rem;
 }
 
@@ -505,7 +617,12 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.75rem 1rem;
+}
+
+.user-map-heading {
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .user-map-eyebrow {
@@ -520,7 +637,7 @@ onBeforeUnmount(() => {
 .user-map-header h2 {
   margin: 0;
   color: var(--nn-text);
-  font-size: clamp(1.75rem, 2.6vw, 2rem);
+  font-size: clamp(1.6rem, 2.4vw, 2rem);
   font-weight: 650;
   line-height: 1.2;
 }
@@ -529,40 +646,73 @@ onBeforeUnmount(() => {
   max-width: 46rem;
   margin: 0.35rem 0 0;
   color: var(--nn-text-muted);
-  font-size: 0.94rem;
-  line-height: 1.65;
+  font-size: 0.9rem;
+  line-height: 1.6;
 }
 
+.user-map-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.user-map-action,
 .user-map-refresh {
   display: inline-flex;
   min-height: 40px;
-  flex: 0 0 auto;
   align-items: center;
+  justify-content: center;
   gap: 0.4rem;
   padding: 0 0.9rem;
-  color: var(--nn-sky);
+  color: var(--nn-text-soft);
   font: inherit;
   font-size: 0.82rem;
   font-weight: 650;
+  white-space: nowrap;
   cursor: pointer;
   background: transparent;
-  border: 1px solid var(--nn-line-sky);
+  border: 1px solid var(--nn-line);
   border-radius: 10px;
   transition:
     background-color 0.16s ease,
-    border-color 0.16s ease;
+    border-color 0.16s ease,
+    color 0.16s ease;
 }
 
+.user-map-action {
+  color: var(--nn-sky);
+  border-color: var(--nn-line-sky);
+}
+
+.user-map-refresh {
+  color: var(--nn-sky);
+  border-color: var(--nn-line-sky);
+}
+
+.user-map-action:hover:not(:disabled),
 .user-map-refresh:hover:not(:disabled) {
   background: rgb(91 206 250 / 12%);
 }
 
+.user-map-action[aria-pressed='true'] {
+  color: var(--nn-ink);
+  background: var(--nn-sky);
+  border-color: transparent;
+}
+
+.user-map-action[aria-pressed='true']:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--nn-sky) 88%, white);
+}
+
+.user-map-action:focus-visible,
 .user-map-refresh:focus-visible,
 .user-map-overlay button:focus-visible {
   outline: 2px solid var(--nn-sky);
   outline-offset: 2px;
 }
 
+.user-map-action:disabled,
 .user-map-refresh:disabled {
   cursor: wait;
   opacity: 0.6;
@@ -576,7 +726,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex: 1;
   flex-direction: column;
-  min-height: max(420px, 60dvh);
+  min-height: 320px;
   overflow: hidden;
   background: var(--nn-surface);
   border: 1px solid var(--nn-line);
@@ -588,23 +738,29 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.65rem 1rem;
-  padding: 0.7rem 0.9rem;
+  gap: 0.55rem 1rem;
+  padding: 0.6rem 0.85rem;
   border-bottom: 1px solid var(--nn-line);
 }
 
 .user-map-summary {
   display: flex;
+  min-width: 0;
   flex-wrap: wrap;
-  gap: 0.55rem 1rem;
+  gap: 0.45rem 0.9rem;
   color: var(--nn-text-muted);
   font-size: 0.78rem;
 }
 
 .user-map-summary > span {
   display: inline-flex;
+  min-width: 0;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.32rem;
+}
+
+.user-map-label-short {
+  display: none;
 }
 
 .user-map-summary strong {
@@ -621,8 +777,13 @@ onBeforeUnmount(() => {
   color: var(--nn-text-muted);
 }
 
+.user-map-truncated {
+  color: var(--nn-pink);
+}
+
 .user-map-legend {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 0.45rem;
   color: var(--nn-text-muted);
@@ -630,7 +791,7 @@ onBeforeUnmount(() => {
 }
 
 .user-map-legend-bar {
-  width: 9.5rem;
+  width: 8.5rem;
   height: 8px;
   background: linear-gradient(90deg, #1f8fbf, #5bcefa, #f7fbff, #f5a9b8, #c9788a);
   border-radius: 999px;
@@ -639,7 +800,7 @@ onBeforeUnmount(() => {
 .user-map-canvas-wrap {
   position: relative;
   flex: 1;
-  min-height: max(320px, 52dvh);
+  min-height: 240px;
 }
 
 .user-map-canvas {
@@ -650,28 +811,65 @@ onBeforeUnmount(() => {
 .user-map-overlay {
   display: grid;
   position: absolute;
+  z-index: 2;
   inset: 0;
-  padding: 1rem;
+  align-content: center;
+  justify-items: center;
+  gap: 0.6rem;
+  padding: 1.2rem;
   color: var(--nn-on-media);
-  background: var(--nn-media);
   font-size: 0.86rem;
-  place-items: center;
+  text-align: center;
+  background: var(--nn-media);
+  backdrop-filter: blur(2px);
+}
+
+.user-map-overlay--loading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding: 0.9rem;
+}
+
+.user-map-skeleton {
+  flex: 1;
+  border-radius: 12px;
+  opacity: 0.55;
+}
+
+.user-map-overlay--loading p {
+  margin: 0;
+  color: var(--nn-text-soft);
+  text-align: center;
 }
 
 .user-map-overlay--error {
-  align-content: center;
-  justify-items: center;
   gap: 0.8rem;
-  text-align: center;
+}
+
+.user-map-overlay--empty {
+  color: var(--nn-text-soft);
+  background: color-mix(in srgb, var(--nn-surface) 92%, transparent);
+}
+
+.user-map-overlay--empty > svg {
+  color: var(--nn-sky);
 }
 
 .user-map-overlay p {
   margin: 0;
 }
 
+.user-map-overlay small {
+  max-width: 26rem;
+  color: var(--nn-text-muted);
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
 .user-map-overlay button {
-  min-height: 36px;
-  padding: 0 0.85rem;
+  min-height: 38px;
+  padding: 0 0.9rem;
   color: var(--nn-on-media);
   font: inherit;
   font-size: 0.78rem;
@@ -685,7 +883,7 @@ onBeforeUnmount(() => {
 .user-map-note {
   margin: 0;
   color: var(--nn-text-muted);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   line-height: 1.55;
 }
 
@@ -696,22 +894,184 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 900px) {
+  .user-map {
+    gap: 0.55rem;
+  }
+
   .user-map-header {
     align-items: flex-start;
+    flex-direction: column;
+    gap: 0.6rem;
   }
 
-  .user-map-header > div {
-    flex: 1 1 12rem;
-    min-width: 0;
+  .user-map-header h2 {
+    font-size: 1.4rem;
   }
 
+  .user-map-eyebrow {
+    margin-bottom: 0.2rem;
+    font-size: 10px;
+  }
+
+  .user-map-description {
+    display: -webkit-box;
+    margin-top: 0.25rem;
+    overflow: hidden;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .user-map-actions {
+    width: 100%;
+  }
+
+  /* 两个按钮等分一行，点击区放大到 42px；窄屏也保留文字，不缩成图标。 */
+  .user-map-action,
   .user-map-refresh {
-    margin-left: auto;
+    min-height: 42px;
+    flex: 1 1 0;
+    padding: 0 0.6rem;
+    font-size: 0.76rem;
+  }
+
+  .user-map-stage {
+    min-height: 240px;
+  }
+
+  /* 工具栏固定一行：摘要可横向滚动，图例始终留在右侧，省下一行高度。 */
+  .user-map-toolbar {
+    flex-wrap: nowrap;
+    gap: 0.4rem 0.6rem;
+    padding: 0.45rem 0.7rem;
+  }
+
+  .user-map-summary {
+    flex-wrap: nowrap;
+    gap: 0.35rem 0.7rem;
+    overflow-x: auto;
+    font-size: 0.72rem;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent);
+    mask-image: linear-gradient(90deg, #000 88%, transparent);
+  }
+
+  /* 窄屏换短标签，避免摘要在图例前被截断成一截。 */
+  .user-map-label-long {
+    display: none;
+  }
+
+  .user-map-label-short {
+    display: inline;
+  }
+
+  /* 城市来源在窄屏属于次要信息，先让位给城市名。 */
+  .user-map-city small {
+    display: none;
+  }
+
+  .user-map-summary::-webkit-scrollbar {
+    display: none;
+  }
+
+  .user-map-summary > span {
+    flex: 0 0 auto;
+  }
+
+  .user-map-legend {
+    font-size: 11px;
+  }
+
+  .user-map-legend-bar {
+    width: 5.5rem;
+    height: 7px;
+  }
+
+  .user-map-canvas-wrap {
+    min-height: 200px;
+  }
+
+  .user-map-note {
+    font-size: 0.7rem;
+  }
+
+  .user-map-overlay small {
+    font-size: 0.74rem;
+  }
+}
+
+/* 中等窄屏（360~480）：图例收窄，给统计和城市名让出位置，避免摘要被截断。 */
+@media (max-width: 480px) {
+  .user-map-legend {
+    gap: 0.3rem;
+    font-size: 10px;
+  }
+
+  .user-map-legend-bar {
+    width: 3.5rem;
+  }
+}
+
+/* 小屏手机：描述和说明会挤占地图高度，直接收起；图例让位给统计信息。 */
+@media (max-width: 340px) {
+  .user-map-description,
+  .user-map-note,
+  .user-map-legend {
+    display: none;
+  }
+}
+
+/* 横屏和矮窗口：地图优先，标题和按钮并成一行并隐藏说明文字。 */
+@media (max-width: 900px) and (max-height: 560px) {
+  .user-map {
+    gap: 0.4rem;
+  }
+
+  .user-map-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .user-map-heading {
+    flex: 0 1 auto;
+  }
+
+  .user-map-eyebrow,
+  .user-map-description,
+  .user-map-note {
+    display: none;
+  }
+
+  .user-map-header h2 {
+    font-size: 1.05rem;
+  }
+
+  .user-map-actions {
+    width: auto;
+  }
+
+  .user-map-action,
+  .user-map-refresh {
+    min-height: 36px;
+    flex: 0 0 auto;
+    padding: 0 0.6rem;
+  }
+
+  .user-map-stage {
+    min-height: 150px;
+  }
+
+  .user-map-canvas-wrap {
+    min-height: 110px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .spinning,
+  .user-map-action,
   .user-map-refresh {
     animation: none;
     transition: none;

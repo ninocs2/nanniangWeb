@@ -19,7 +19,7 @@ import {
   type NotificationItem
 } from '@/api/notifications'
 import NotificationListSkeleton from '@/components/notifications/NotificationListSkeleton.vue'
-import { useNotificationUnread } from '@/composables/useNotificationUnread'
+import { useNotificationUnread } from '@/composables/realtime/useNotificationUnread'
 import { publicProfilePath } from '@/api/users'
 
 definePageMeta({

@@ -289,8 +289,10 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
 
 <style scoped>
 .space-banner {
+  --space-banner-min-height: clamp(300px, 38vh, 430px);
+
   position: relative;
-  min-height: clamp(300px, 38vh, 430px);
+  min-height: var(--space-banner-min-height);
   overflow: hidden;
   isolation: isolate;
   background: var(--nn-well);
@@ -328,7 +330,7 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
   z-index: 1;
   display: flex;
   width: min(100%, 1180px);
-  min-height: inherit;
+  min-height: var(--space-banner-min-height);
   flex-direction: column;
   justify-content: flex-end;
   gap: 1rem;
@@ -615,89 +617,158 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
 
 @media (max-width: 720px) {
   .space-banner {
-    min-height: 340px;
+    --space-banner-min-height: 300px;
   }
 
   .space-banner-content {
-    min-height: 340px;
-    gap: 0.9rem;
-    padding: 4.75rem 1rem 1.25rem;
+    gap: 0.75rem;
+    padding:
+      clamp(2.5rem, 6vh, 3.5rem)
+      max(1rem, env(safe-area-inset-left))
+      1.15rem
+      max(1rem, env(safe-area-inset-right));
   }
 
   .space-identity {
     align-items: center;
     flex-wrap: wrap;
-    gap: 0.8rem;
+    gap: 0.7rem;
+  }
+
+  .space-avatar {
+    width: clamp(72px, 13vw, 88px);
+    height: clamp(72px, 13vw, 88px);
+    border-width: 3px;
+    box-shadow: 0 10px 26px rgb(0 0 0 / 38%);
+  }
+
+  .space-identity-copy {
+    display: flex;
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.4rem;
+    row-gap: 0.28rem;
+  }
+
+  .space-identity h1 {
+    order: -1;
+    flex: 0 0 100%;
+    font-size: clamp(1.35rem, 6.4vw, 1.75rem);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  .space-kicker {
+    margin: 0;
+    font-size: 0.7rem;
+    letter-spacing: 0.05em;
+  }
+
+  .space-account {
+    min-width: 0;
+    margin: 0;
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
   }
 
   .space-banner-actions {
     width: 100%;
     flex-wrap: wrap;
+    gap: 0.4rem;
     margin-left: 0;
   }
 
-  .space-avatar {
-    width: 80px;
-    height: 80px;
-    border-width: 3px;
+  .space-view-button,
+  .space-chat-button,
+  .space-follow-button,
+  .space-block-button {
+    min-height: 44px;
+    padding-inline: 0.8rem;
+    font-size: 0.78rem;
+    white-space: nowrap;
   }
 
-  .space-kicker {
-    margin-bottom: 0.25rem;
-    font-size: 0.66rem;
-  }
-
-  .space-identity h1 {
-    font-size: clamp(1.55rem, 8vw, 2rem);
-    line-height: 1.12;
-    letter-spacing: -0.025em;
-  }
-
-  .space-account {
-    margin-top: 0.25rem;
-    font-size: 0.82rem;
+  .space-block-button {
+    margin-left: auto;
   }
 
   .space-bio {
-    font-size: 0.9rem;
-    line-height: 1.7;
+    font-size: 0.88rem;
+    line-height: 1.65;
+  }
+
+  .space-social-links {
+    gap: 0.4rem;
+  }
+
+  .space-social-link {
+    min-height: 36px;
+    padding-inline: 0.62rem;
+    font-size: 0.72rem;
+  }
+
+  .space-social-icon {
+    width: 14px;
+    height: 14px;
   }
 
   .space-facts {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.45rem;
+    align-items: flex-start;
+    gap: 0.35rem;
   }
 
   .space-fact,
   .space-stat {
-    min-width: 0;
-    min-height: 38px;
-    justify-content: flex-start;
-    padding: 0.48rem 0.62rem;
-    overflow: hidden;
+    min-height: 30px;
+    max-width: 100%;
+    gap: 0.3rem;
+    padding: 0.28rem 0.6rem;
+    overflow-wrap: break-word;
     font-size: 0.72rem;
     line-height: 1.35;
-    border-radius: 11px;
+    border-radius: 999px;
   }
 
-  .space-location {
-    grid-column: 1 / -1;
+  .space-facts svg {
+    width: 13px;
+    height: 13px;
+    flex: 0 0 auto;
+  }
+
+  .space-stat strong {
+    font-size: 0.78rem;
   }
 }
 
 @media (max-width: 380px) {
   .space-banner-content {
-    padding-inline: 0.8rem;
+    padding-inline: 0.85rem;
   }
 
   .space-avatar {
-    width: 72px;
-    height: 72px;
+    width: 64px;
+    height: 64px;
+  }
+
+  .space-identity h1 {
+    font-size: clamp(1.2rem, 7vw, 1.5rem);
+  }
+
+  .space-account {
+    font-size: 0.76rem;
+  }
+
+  .space-view-button,
+  .space-chat-button,
+  .space-follow-button,
+  .space-block-button {
+    padding-inline: 0.62rem;
+    font-size: 0.72rem;
   }
 
   .space-facts {
-    gap: 0.35rem;
+    gap: 0.3rem;
   }
 }
 </style>

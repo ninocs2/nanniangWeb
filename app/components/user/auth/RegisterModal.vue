@@ -43,6 +43,19 @@
         </p>
       </header>
 
+      <p
+        class="registration-location-hint"
+        :class="{
+          'is-locating': locationStatus === 'locating',
+          'is-granted': locationStatus === 'granted',
+          'is-unavailable': locationStatus === 'unavailable'
+        }"
+        aria-live="polite"
+      >
+        <MapPin :size="15" />
+        <span>{{ locationHint }}</span>
+      </p>
+
       <form
         class="register-form"
         novalidate
@@ -60,15 +73,25 @@
               maxlength="32"
               :disabled="isLoading"
               @focus="setFocused('account', true)"
-              @blur="setFocused('account', false)"
+              @input="resetAccountStatus"
+              @blur="handleAccountBlur"
             >
             <label
               for="register-account"
               :class="{ float: form.account || isFocused.account }"
             >账号</label>
           </div>
-          <p class="field-hint">
-            4–32 位字母、数字、下划线或连字符
+          <p
+            class="field-hint"
+            :class="{
+              'is-account-checking': accountStatus === 'checking',
+              'is-account-available': accountStatus === 'available',
+              'is-account-taken': accountStatus === 'taken',
+              'is-account-error': accountStatus === 'error'
+            }"
+            aria-live="polite"
+          >
+            {{ accountStatusMessage || '4–32 位字母、数字、下划线或连字符' }}
           </p>
         </div>
 
@@ -204,9 +227,17 @@
         <button
           type="submit"
           class="submit-btn"
-          :disabled="isLoading || captchaLoading || captchaVisible || isFormIncomplete"
+          :disabled="isLoading
+            || captchaLoading
+            || captchaVisible
+            || accountStatus === 'taken'
+            || isFormIncomplete"
         >
-          {{ isLoading ? '注册中…' : captchaLoading ? '正在加载验证…' : '注册' }}
+          {{ isLoading
+            ? '注册中…'
+            : captchaLoading
+              ? '正在加载验证…'
+              : '注册' }}
         </button>
       </form>
 
@@ -227,7 +258,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue'
-import { Check, Eye, EyeOff, UserPlus, X } from 'lucide-vue-next'
+import { Check, Eye, EyeOff, MapPin, UserPlus, X } from 'lucide-vue-next'
 import {
   isAuthSuccess,
   register as registerRequest,
@@ -243,6 +274,11 @@ import {
   isAllowedRegistrationEmail,
   registrationEmailHint
 } from '@/utils/emailDomains'
+import {
+  useRegistrationLocation,
+  type RegistrationCoordinates
+} from '@/composables/auth/useRegistrationLocation'
+import { useRegistrationAccountAvailability } from '@/composables/auth/useRegistrationAccountAvailability'
 
 const emit = defineEmits<{
   close: []
@@ -271,6 +307,27 @@ const captchaLoading = ref(false)
 const captchaVisible = ref(false)
 const runtimeConfig = useRuntimeConfig()
 const { $api } = useNuxtApp()
+const {
+  status: locationStatus,
+  requestLocation
+} = useRegistrationLocation()
+const {
+  status: accountStatus,
+  statusMessage: accountStatusMessage,
+  check: checkAccount,
+  reset: resetAccountStatus
+} = useRegistrationAccountAvailability()
+
+const locationHint = computed(() => {
+  if (locationStatus.value === 'locating') return '正在获取当前位置…'
+  if (locationStatus.value === 'granted') {
+    return '已获取位置，默认不会公开；如需展示可在隐私设置中开启。'
+  }
+  if (locationStatus.value === 'unavailable') {
+    return '未获取到位置，本次注册不会提交经纬度。'
+  }
+  return '注册时会请求一次定位，位置默认不公开，可稍后在隐私设置中开启'
+})
 
 const isFormIncomplete = computed(() => (
   !form.account.trim()
@@ -285,9 +342,15 @@ let previousPaddingRight = ''
 let previouslyFocusedElement: HTMLElement | null = null
 let captchaAttempt = 0
 let captchaEventsBound = false
+let registrationLocationRequest: Promise<RegistrationCoordinates | null> | null = null
 
 const setFocused = (field: keyof typeof isFocused, value: boolean) => {
   isFocused[field] = value
+}
+
+const handleAccountBlur = () => {
+  setFocused('account', false)
+  void checkAccount(form.account)
 }
 
 const validateForm = () => {
@@ -331,10 +394,19 @@ const validateForm = () => {
   return { account, email }
 }
 
-const handleRegisterSubmit = () => {
-  if (isLoading.value || captchaLoading.value || captchaVisible.value) return
+const handleRegisterSubmit = async () => {
+  if (isLoading.value
+    || captchaLoading.value
+    || captchaVisible.value) return
   const normalized = validateForm()
   if (!normalized) return
+  const accountAvailable = await checkAccount(normalized.account)
+  if (normalized.account !== form.account.trim().toLowerCase()) return
+  if (accountAvailable === false) {
+    alertService.warning('该登录账户已被占用，请更换一个')
+    return
+  }
+  registrationLocationRequest = requestLocation()
   void openCaptcha(normalized)
 }
 
@@ -396,10 +468,18 @@ const handleCaptchaVerify = async (
   isLoading.value = true
 
   try {
+    const coordinates = await (registrationLocationRequest ?? requestLocation())
+    registrationLocationRequest = null
     const response = await registerRequest($api, {
       account: values.account,
       password: form.password,
       email: values.email,
+      ...(coordinates
+        ? {
+            latitude: coordinates.latitude,
+            longitude: coordinates.longitude
+          }
+        : {}),
       ...validation
     })
     if (!isAuthSuccess(response) || !response.data) {
@@ -530,6 +610,35 @@ onUnmounted(() => {
   line-height: 1.5;
 }
 
+.registration-location-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  padding: 0.6rem 0.7rem;
+  margin: 0 0 1rem;
+  color: var(--auth-muted);
+  font-size: 0.74rem;
+  line-height: 1.5;
+  background: var(--auth-input);
+  border: 1px solid var(--auth-border);
+  border-radius: 10px;
+}
+
+.registration-location-hint svg {
+  flex: 0 0 auto;
+  margin-top: 0.08rem;
+  color: var(--accent-color);
+}
+
+.registration-location-hint.is-granted {
+  color: var(--auth-text);
+  border-color: color-mix(in srgb, var(--accent-color) 35%, var(--auth-border));
+}
+
+.registration-location-hint.is-unavailable {
+  color: var(--auth-muted);
+}
+
 .close-btn,
 .password-toggle {
   display: inline-flex;
@@ -654,6 +763,19 @@ onUnmounted(() => {
   color: var(--auth-muted);
   font-size: 0.74rem;
   line-height: 1.35;
+}
+
+.field-hint.is-account-available {
+  color: #86efac;
+}
+
+.field-hint.is-account-taken {
+  color: #fca5a5;
+}
+
+.field-hint.is-account-checking,
+.field-hint.is-account-error {
+  color: var(--auth-muted);
 }
 
 .agreement-row {

@@ -1,6 +1,6 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
-import { Image, ImagePlus, Trash2 } from 'lucide-vue-next'
+import { Image, ImageOff, ImagePlus, Trash2 } from 'lucide-vue-next'
 import {
   deleteUserPhoto,
   fetchPublicUserPhotos,
@@ -19,6 +19,14 @@ const props = defineProps<{
 
 const { $api } = useNuxtApp()
 const { isLoggedIn, accessToken } = useAuthSession()
+
+/** 连拖多张时合并保存顺序，避免每次都发请求。 */
+const ORDER_SAVE_DELAY_MS = 1000
+/** 与 .photo-ghost.is-settling 的过渡时长保持一致。 */
+const GHOST_SETTLE_MS = 280
+/** 后端没有返回尺寸时的兜底比例。 */
+const FALLBACK_ASPECT_RATIO = 4 / 3
+
 const photos = ref<UserPhoto[]>([])
 const loading = ref(true)
 const errorMessage = ref('')
@@ -29,66 +37,110 @@ const deleteTarget = ref<UserPhoto | null>(null)
 const deleting = ref(false)
 const lightboxOpen = ref(false)
 const activePhoto = ref<UserPhoto | null>(null)
-const dragId = ref<number | null>(null)
-const dragMoved = ref(false)
-const dropTargetId = ref<number | null>(null)
-const settlingId = ref<number | null>(null)
 const savingOrder = ref(false)
 const gridRef = ref<HTMLElement | null>(null)
 const ghostRef = ref<HTMLElement | null>(null)
-const ghost = ref<{
-  src: string
+
+/* 每张照片单独记录加载状态：未加载完成先显示骨架，加载失败显示占位图标。 */
+const loadedPhotoIds = reactive(new Set<number>())
+const failedPhotoIds = reactive(new Set<number>())
+
+const isPhotoLoaded = (id: number) => loadedPhotoIds.has(id)
+const isPhotoFailed = (id: number) => failedPhotoIds.has(id)
+
+const markPhotoLoaded = (id: number) => {
+  failedPhotoIds.delete(id)
+  loadedPhotoIds.add(id)
+}
+
+const markPhotoFailed = (id: number) => {
+  loadedPhotoIds.delete(id)
+  failedPhotoIds.add(id)
+}
+
+interface PhotoLayoutItem {
+  photo: UserPhoto
+  x: number
+  y: number
   width: number
   height: number
-  settling: boolean
-} | null>(null)
-let dragOriginX = 0
-let dragOriginY = 0
-let grabOffsetX = 0
-let grabOffsetY = 0
-let orderBeforeDrag: UserPhoto[] | null = null
-let ignoreClick = false
-let ghostTimer = 0
-let orderSaveTimer = 0
-let dragFrame = 0
-let pointerX = 0
-let pointerY = 0
-let lastGhostX = 0
-let lastGhostY = 0
-let activePointerId: number | null = null
-let dragCard: HTMLElement | null = null
-let pointerCaptureTarget: HTMLElement | null = null
-let ignoreClickTimer = 0
-let masonryFrame = 0
+}
+
+interface GridMetrics {
+  width: number
+  gap: number
+  columns: number
+  columnWidth: number
+}
+
+const gridMetrics = ref<GridMetrics>({
+  width: 0,
+  gap: 0,
+  columns: 0,
+  columnWidth: 0
+})
+
+const photoAspectRatio = (photo: UserPhoto) => {
+  const width = Number(photo.width)
+  const height = Number(photo.height)
+  return Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0
+    ? width / height
+    : FALLBACK_ASPECT_RATIO
+}
+
+/**
+ * 最短列优先的瀑布流。卡片高度直接由后端返回的像素算出，
+ * 因此不依赖图片解码，也不读取 DOM。拖动时会用它模拟不同插入位置。
+ */
+const layoutPhotos = (list: UserPhoto[], metrics: GridMetrics): PhotoLayoutItem[] => {
+  const { gap, columns, columnWidth } = metrics
+  if (!list.length || columns < 1 || columnWidth <= 0) return []
+  const columnHeights = Array<number>(columns).fill(0)
+  return list.map((photo) => {
+    let column = 0
+    for (let index = 1; index < columns; index += 1) {
+      if ((columnHeights[index] ?? 0) < (columnHeights[column] ?? 0)) column = index
+    }
+    const height = Math.max(1, Math.round(columnWidth / photoAspectRatio(photo)))
+    const y = columnHeights[column] ?? 0
+    columnHeights[column] = y + height + gap
+    return {
+      photo,
+      x: column * (columnWidth + gap),
+      y,
+      width: columnWidth,
+      height
+    }
+  })
+}
+
+const photoLayout = computed<PhotoLayoutItem[]>(() => (
+  layoutPhotos(photos.value, gridMetrics.value)
+))
+
+const photoLayoutById = computed(() => (
+  new Map(photoLayout.value.map(item => [item.photo.id, item]))
+))
+
+const photoGridHeight = computed(() => (
+  photoLayout.value.reduce((height, item) => Math.max(height, item.y + item.height), 0)
+))
+
+const photoCardStyle = (item: PhotoLayoutItem) => ({
+  width: `${item.width}px`,
+  height: `${item.height}px`,
+  transform: `translate3d(${item.x}px, ${item.y}px, 0)`
+})
+
+const gridStyle = computed(() => (
+  photoGridHeight.value > 0 ? { height: `${photoGridHeight.value}px` } : undefined
+))
+
 let gridResizeObserver: ResizeObserver | null = null
-let lastGridWidth = 0
-let lastReorderAt = 0
-const ORDER_SAVE_DELAY_MS = 1000
-const REORDER_INTERVAL_MS = 60
 
-const reducedMotion = () => (
-  import.meta.client
-    && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-)
-
-const photoCards = () => (
-  [...(gridRef.value?.querySelectorAll<HTMLElement>('.photo-card') ?? [])]
-)
-
-const layoutPhotoGrid = () => {
-  masonryFrame = 0
+const measurePhotoGrid = () => {
   const grid = gridRef.value
   if (!grid?.isConnected) return
-  const cards = photoCards()
-  if (!cards.length) {
-    grid.style.removeProperty('height')
-    grid.classList.remove('masonry-measuring', 'masonry-ready')
-    return
-  }
-
-  const isFirstLayout = !grid.classList.contains('masonry-ready')
-  if (isFirstLayout) grid.classList.add('masonry-measuring')
-
   const styles = getComputedStyle(grid)
   const gap = Number.parseFloat(styles.getPropertyValue('--photo-gap')) || 0
   const preferredWidth = Number.parseFloat(
@@ -100,71 +152,437 @@ const layoutPhotoGrid = () => {
       styles.getPropertyValue('--photo-max-columns')
     ) || 4)
   )
-  const gridWidth = grid.clientWidth
+  const width = grid.clientWidth
   const columns = Math.max(
     1,
-    Math.min(
-      maxColumns,
-      Math.floor((gridWidth + gap) / (preferredWidth + gap))
-    )
+    Math.min(maxColumns, Math.floor((width + gap) / (preferredWidth + gap)))
   )
-  const columnWidth = Math.max(
-    0,
-    (gridWidth - gap * (columns - 1)) / columns
-  )
-
-  for (const card of cards) {
-    card.style.width = `${columnWidth}px`
-  }
-  const cardHeights = cards.map(card => card.offsetHeight)
-  const columnHeights = Array<number>(columns).fill(0)
-
-  cards.forEach((card, index) => {
-    const column = columnHeights.indexOf(Math.min(...columnHeights))
-    const x = column * (columnWidth + gap)
-    const y = columnHeights[column] ?? 0
-    card.style.transform = `translate3d(${x}px, ${y}px, 0)`
-    columnHeights[column] = y + (cardHeights[index] ?? 0) + gap
-  })
-
-  grid.style.height = `${Math.max(0, Math.max(...columnHeights) - gap)}px`
-  if (isFirstLayout) {
-    requestAnimationFrame(() => {
-      if (gridRef.value !== grid) return
-      grid.classList.remove('masonry-measuring')
-      grid.classList.add('masonry-ready')
-    })
-  }
-}
-
-const schedulePhotoLayout = () => {
-  if (masonryFrame) return
-  masonryFrame = requestAnimationFrame(layoutPhotoGrid)
+  const columnWidth = Math.max(0, (width - gap * (columns - 1)) / columns)
+  const current = gridMetrics.value
+  if (current.width === width
+    && current.gap === gap
+    && current.columns === columns
+    && current.columnWidth === columnWidth) return
+  gridMetrics.value = { width, gap, columns, columnWidth }
 }
 
 const observePhotoGrid = () => {
   gridResizeObserver?.disconnect()
   gridResizeObserver = null
-  lastGridWidth = 0
   const grid = gridRef.value
   if (!grid) return
-  gridResizeObserver = new ResizeObserver(() => {
-    if (grid.clientWidth === lastGridWidth) return
-    lastGridWidth = grid.clientWidth
-    schedulePhotoLayout()
-  })
+  gridResizeObserver = new ResizeObserver(measurePhotoGrid)
   gridResizeObserver.observe(grid)
-  schedulePhotoLayout()
+  measurePhotoGrid()
 }
 
-const handlePhotoImageLoad = (event: Event) => {
-  const image = event.currentTarget
-  if (!(image instanceof HTMLImageElement) || !image.naturalWidth || !image.naturalHeight) {
+watch(gridRef, observePhotoGrid, { flush: 'post' })
+
+interface DropPreview {
+  index: number
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+/* 拖动只更新 dropPreview，松手时才真正换序，避免手指下卡片来回跳。 */
+const drag = reactive({
+  id: null as number | null,
+  moved: false
+})
+
+/* 预测松手后这张照片会落到的位置，用虚线占位框画出来。 */
+const dropPreview = ref<DropPreview | null>(null)
+
+const settlingId = ref<number | null>(null)
+const ghost = ref<{
+  src: string
+  width: number
+  height: number
+  settling: boolean
+} | null>(null)
+
+const dragSession = {
+  pointerId: null as number | null,
+  startX: 0,
+  startY: 0,
+  x: 0,
+  y: 0,
+  grabX: 0,
+  grabY: 0,
+  startDistance: 8,
+  reorderDistance: 16,
+  card: null as HTMLElement | null,
+  captureTarget: null as HTMLElement | null,
+  frame: 0
+}
+
+/** 服务端最后确认的照片顺序，用来判断是否需要保存以及保存失败时回滚。 */
+const savedOrderIds = ref('')
+let ignoreClick = false
+let ignoreClickTimer = 0
+let ghostTimer = 0
+let orderSaveTimer = 0
+
+const currentOrderIds = () => photos.value.map(photo => photo.id).join(',')
+
+const rememberSavedOrder = () => {
+  savedOrderIds.value = currentOrderIds()
+}
+
+const restoreSavedOrder = () => {
+  const ids = savedOrderIds.value
+    .split(',')
+    .filter(Boolean)
+    .map(Number)
+  if (!ids.length || ids.length !== photos.value.length) return
+  const photosById = new Map(photos.value.map(photo => [photo.id, photo]))
+  const restored: UserPhoto[] = []
+  for (const id of ids) {
+    const photo = photosById.get(id)
+    if (!photo) return
+    restored.push(photo)
+  }
+  photos.value = restored
+}
+
+const reducedMotion = () => (
+  import.meta.client
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+)
+
+const setGhostTransform = (x: number, y: number) => {
+  if (!ghostRef.value) return
+  ghostRef.value.style.transform = `translate3d(${x}px, ${y}px, 0)`
+}
+
+const moveGhostToPointer = () => {
+  setGhostTransform(
+    dragSession.x - dragSession.grabX,
+    dragSession.y - dragSession.grabY
+  )
+}
+
+const liftGhost = (photo: UserPhoto, card: HTMLElement) => {
+  const rect = card.getBoundingClientRect()
+  ghost.value = {
+    src: photo.url,
+    width: rect.width,
+    height: rect.height,
+    settling: false
+  }
+  void nextTick(moveGhostToPointer)
+}
+
+const isPastReorderDistance = () => {
+  const dx = dragSession.x - dragSession.startX
+  const dy = dragSession.y - dragSession.startY
+  return dx * dx + dy * dy
+    >= dragSession.reorderDistance * dragSession.reorderDistance
+}
+
+/** 指针到卡片矩形的距离，落在卡片内就是 0。 */
+const rectDistance = (
+  x: number,
+  y: number,
+  item: { x: number, y: number, width: number, height: number }
+) => {
+  let dx = 0
+  if (x < item.x) {
+    dx = item.x - x
+  } else if (x > item.x + item.width) {
+    dx = x - item.x - item.width
+  }
+  let dy = 0
+  if (y < item.y) {
+    dy = item.y - y
+  } else if (y > item.y + item.height) {
+    dy = y - item.y - item.height
+  }
+  return dx * dx + dy * dy
+}
+
+/**
+ * 枚举插入位置，用同一套瀑布流算法模拟出照片的最终落点，
+ * 取离指针最近的那个。这样往左/右拖才会真的换到那一列，
+ * 而不是只按目标卡片的上半/下半决定前后。
+ */
+const findDropPreview = (): DropPreview | null => {
+  const grid = gridRef.value
+  const dragged = photos.value.find(item => item.id === drag.id)
+  if (!grid || !dragged) return null
+  const metrics = gridMetrics.value
+  const rest = photos.value.filter(item => item.id !== dragged.id)
+  if (!rest.length || metrics.columnWidth <= 0) return null
+
+  const gridRect = grid.getBoundingClientRect()
+  const pointerX = dragSession.x - gridRect.left
+  const pointerY = dragSession.y - gridRect.top
+  const currentById = photoLayoutById.value
+  let nearestIndex = 0
+  let nearestDistance = Number.POSITIVE_INFINITY
+  rest.forEach((photo, index) => {
+    const item = currentById.get(photo.id)
+    if (!item) return
+    const distance = rectDistance(pointerX, pointerY, item)
+    if (distance < nearestDistance) {
+      nearestDistance = distance
+      nearestIndex = index
+    }
+  })
+
+  let best: DropPreview | null = null
+  let bestDistance = Number.POSITIVE_INFINITY
+  const from = Math.max(0, nearestIndex - 4)
+  const to = Math.min(rest.length, nearestIndex + 4)
+  for (let index = from; index <= to; index += 1) {
+    const order = [...rest.slice(0, index), dragged, ...rest.slice(index)]
+    const item = layoutPhotos(order, metrics).find(entry => entry.photo.id === dragged.id)
+    if (!item) continue
+    const distance = rectDistance(pointerX, pointerY, item)
+    if (distance < bestDistance) {
+      bestDistance = distance
+      best = {
+        index,
+        x: item.x,
+        y: item.y,
+        width: item.width,
+        height: item.height
+      }
+    }
+  }
+  return best
+}
+
+const updateDropPreview = () => {
+  if (drag.id === null || !drag.moved || !isPastReorderDistance()) {
+    dropPreview.value = null
     return
   }
-  image.style.aspectRatio = `${image.naturalWidth} / ${image.naturalHeight}`
-  schedulePhotoLayout()
+  const preview = findDropPreview()
+  const current = dropPreview.value
+  if (current && preview
+    && current.index === preview.index
+    && current.x === preview.x
+    && current.y === preview.y
+    && current.width === preview.width
+    && current.height === preview.height) {
+    return
+  }
+  dropPreview.value = preview
 }
+
+const flushDragFrame = () => {
+  dragSession.frame = 0
+  if (drag.id === null || !ghost.value || ghost.value.settling) return
+  moveGhostToPointer()
+  updateDropPreview()
+}
+
+const resetDragSession = () => {
+  drag.id = null
+  drag.moved = false
+  dropPreview.value = null
+  const pointerId = dragSession.pointerId
+  const captureTarget = dragSession.captureTarget
+  dragSession.pointerId = null
+  dragSession.card = null
+  dragSession.captureTarget = null
+  if (captureTarget && pointerId !== null
+    && captureTarget.hasPointerCapture(pointerId)) {
+    captureTarget.releasePointerCapture(pointerId)
+  }
+}
+
+const settleGhost = (photoId: number) => {
+  window.clearTimeout(ghostTimer)
+  const grid = gridRef.value
+  const item = photoLayoutById.value.get(photoId)
+  const current = ghost.value
+  if (!grid || !item || !current || reducedMotion()) {
+    ghost.value = null
+    settlingId.value = null
+    return
+  }
+  const gridRect = grid.getBoundingClientRect()
+  const targetX = gridRect.left + item.x
+  const targetY = gridRect.top + item.y
+  ghost.value = {
+    ...current,
+    width: item.width,
+    height: item.height,
+    settling: true
+  }
+  void nextTick(() => setGhostTransform(targetX, targetY))
+  ghostTimer = window.setTimeout(() => {
+    ghost.value = null
+    settlingId.value = null
+  }, GHOST_SETTLE_MS)
+}
+
+const beginGhostSettle = (photoId: number) => {
+  ignoreClick = true
+  window.clearTimeout(ignoreClickTimer)
+  ignoreClickTimer = window.setTimeout(() => {
+    ignoreClick = false
+  })
+  settlingId.value = photoId
+  void nextTick(() => settleGhost(photoId))
+}
+
+const movePhotoToIndex = (photoId: number, index: number) => {
+  const dragged = photos.value.find(photo => photo.id === photoId)
+  if (!dragged) return false
+  const list = photos.value.filter(photo => photo.id !== photoId)
+  list.splice(Math.max(0, Math.min(index, list.length)), 0, dragged)
+  if (list.every((photo, position) => photo.id === photos.value[position]?.id)) {
+    return false
+  }
+  photos.value = list
+  return true
+}
+
+const persistOrder = async () => {
+  if (!accessToken.value) return
+  if (savingOrder.value) {
+    schedulePersistOrder()
+    return
+  }
+  const ids = photos.value.map(photo => photo.id)
+  savingOrder.value = true
+  try {
+    const response = await reorderUserPhotos($api, accessToken.value, ids)
+    if (!['0', '200'].includes(String(response.code))) {
+      throw new Error(response.message || response.msg || '顺序保存失败')
+    }
+    savedOrderIds.value = ids.join(',')
+  } catch {
+    restoreSavedOrder()
+    alertService.error('照片顺序保存失败，请稍后重试')
+  } finally {
+    savingOrder.value = false
+  }
+}
+
+const schedulePersistOrder = () => {
+  window.clearTimeout(orderSaveTimer)
+  if (currentOrderIds() === savedOrderIds.value) return
+  orderSaveTimer = window.setTimeout(() => {
+    void persistOrder()
+  }, ORDER_SAVE_DELAY_MS)
+}
+
+const beginPhotoDrag = (photo: UserPhoto, event: PointerEvent) => {
+  if (!props.isOwner
+    || !event.isPrimary
+    || event.button !== 0
+    || drag.id !== null
+    || uploading.value
+    || savingOrder.value) return
+  if ((event.target as HTMLElement | null)?.closest('.photo-delete')) return
+  window.clearTimeout(orderSaveTimer)
+  window.clearTimeout(ignoreClickTimer)
+  window.clearTimeout(ghostTimer)
+  settlingId.value = null
+  dragSession.pointerId = event.pointerId
+  dragSession.startX = event.clientX
+  dragSession.startY = event.clientY
+  dragSession.x = event.clientX
+  dragSession.y = event.clientY
+  dragSession.startDistance = event.pointerType === 'touch' ? 12 : 8
+  dragSession.reorderDistance = event.pointerType === 'touch' ? 24 : 16
+  dragSession.card = event.currentTarget as HTMLElement
+  const rect = dragSession.card.getBoundingClientRect()
+  dragSession.grabX = event.clientX - rect.left
+  dragSession.grabY = event.clientY - rect.top
+  drag.id = photo.id
+  drag.moved = false
+  dropPreview.value = null
+  dragSession.captureTarget = gridRef.value
+}
+
+const handlePointerMove = (event: PointerEvent) => {
+  if (drag.id === null
+    || event.pointerId !== dragSession.pointerId
+    || !dragSession.card) return
+  dragSession.x = event.clientX
+  dragSession.y = event.clientY
+  if (!drag.moved) {
+    const dx = event.clientX - dragSession.startX
+    const dy = event.clientY - dragSession.startY
+    if (dx * dx + dy * dy < dragSession.startDistance * dragSession.startDistance) {
+      return
+    }
+    const photo = photos.value.find(item => item.id === drag.id)
+    if (!photo) return
+    drag.moved = true
+    liftGhost(photo, dragSession.card)
+    /* 触摸指针本来就有隐式捕获（落在 pointerdown 的目标上），
+       再改卡到 grid 会触发一次 lostpointercapture 把拖动自己取消掉。 */
+    if (event.pointerType !== 'touch' && dragSession.captureTarget) {
+      try {
+        dragSession.captureTarget.setPointerCapture(event.pointerId)
+      } catch {
+        dragSession.captureTarget = null
+      }
+    }
+  }
+  if (!dragSession.frame) dragSession.frame = requestAnimationFrame(flushDragFrame)
+}
+
+const handlePointerUp = (event: PointerEvent) => {
+  if (drag.id === null || event.pointerId !== dragSession.pointerId) return
+  dragSession.x = event.clientX
+  dragSession.y = event.clientY
+  moveGhostToPointer()
+  const draggedId = drag.id
+  const wasMoved = drag.moved
+  const preview = wasMoved && isPastReorderDistance() ? findDropPreview() : null
+  const inserted = preview ? movePhotoToIndex(draggedId, preview.index) : false
+  resetDragSession()
+  if (!wasMoved) {
+    ghost.value = null
+    settlingId.value = null
+    const photo = photos.value.find(item => item.id === draggedId)
+    if (photo) openPhoto(photo)
+    return
+  }
+  beginGhostSettle(draggedId)
+  if (inserted) schedulePersistOrder()
+}
+
+const cancelPhotoDrag = () => {
+  if (drag.id === null) return
+  if (dragSession.frame) {
+    cancelAnimationFrame(dragSession.frame)
+    dragSession.frame = 0
+  }
+  const draggedId = drag.id
+  const wasMoved = drag.moved
+  resetDragSession()
+  schedulePersistOrder()
+  if (!wasMoved) {
+    ghost.value = null
+    settlingId.value = null
+    return
+  }
+  beginGhostSettle(draggedId)
+}
+
+const handlePointerCancel = (event: PointerEvent) => {
+  if (drag.id === null || event.pointerId !== dragSession.pointerId) return
+  cancelPhotoDrag()
+}
+
+const handleLostPointerCapture = (event: PointerEvent) => {
+  /* 触摸时隐式捕获的释放会冒泡到这里，那不是我们的捕获目标，忽略即可。 */
+  if (event.target !== dragSession.captureTarget) return
+  if (drag.id === null || event.pointerId !== dragSession.pointerId) return
+  cancelPhotoDrag()
+}
+
+const handleWindowBlur = () => cancelPhotoDrag()
 
 const loadPhotos = async () => {
   loading.value = true
@@ -179,6 +597,7 @@ const loadPhotos = async () => {
       throw new Error(response.message || response.msg || '照片加载失败')
     }
     photos.value = response.data
+    rememberSavedOrder()
   } catch {
     errorMessage.value = '照片加载失败，请稍后重试'
   } finally {
@@ -196,276 +615,7 @@ const openPhoto = (photo: UserPhoto) => {
   lightboxOpen.value = true
 }
 
-const movePhoto = (fromId: number, toId: number) => {
-  if (fromId === toId) return
-  const list = photos.value.slice()
-  const from = list.findIndex(photo => photo.id === fromId)
-  const to = list.findIndex(photo => photo.id === toId)
-  if (from < 0 || to < 0 || from === to) return
-  const [item] = list.splice(from, 1)
-  if (!item) return
-  list.splice(to, 0, item)
-  photos.value = list
-}
-
-const liftPhoto = (photo: UserPhoto, card: HTMLElement, event: PointerEvent) => {
-  const rect = card.getBoundingClientRect()
-  grabOffsetX = event.clientX - rect.left
-  grabOffsetY = event.clientY - rect.top
-  lastGhostX = rect.left
-  lastGhostY = rect.top
-  ghost.value = {
-    src: photo.url,
-    width: rect.width,
-    height: rect.height,
-    settling: false
-  }
-  void nextTick(() => setGhostTransform(lastGhostX, lastGhostY, 1))
-}
-
-const setGhostTransform = (x: number, y: number, scale: number) => {
-  if (!ghostRef.value) return
-  ghostRef.value.style.transform
-    = `translate3d(${x}px, ${y}px, 0) scale(${scale})`
-}
-
-const photoCardLayoutRect = (card: HTMLElement) => {
-  const grid = gridRef.value
-  const translated = card.style.transform.match(
-    /^translate3d\(([-\d.]+)px,\s*([-\d.]+)px,/
-  )
-  if (!grid || !translated) return card.getBoundingClientRect()
-  const gridRect = grid.getBoundingClientRect()
-  return new DOMRect(
-    gridRect.left + Number(translated[1]),
-    gridRect.top + Number(translated[2]),
-    card.offsetWidth,
-    card.offsetHeight
-  )
-}
-
-const settleGhost = (photoId: number) => {
-  window.clearTimeout(ghostTimer)
-  const card = gridRef.value?.querySelector<HTMLElement>(`[data-photo-id="${photoId}"]`)
-  const rect = card ? photoCardLayoutRect(card) : null
-  if (!ghost.value || !rect || reducedMotion()) {
-    ghost.value = null
-    settlingId.value = null
-    return
-  }
-  ghost.value = {
-    ...ghost.value,
-    width: rect.width,
-    height: rect.height,
-    settling: true
-  }
-  lastGhostX = rect.left
-  lastGhostY = rect.top
-  void nextTick(() => setGhostTransform(rect.left, rect.top, 1))
-  ghostTimer = window.setTimeout(() => {
-    ghost.value = null
-    settlingId.value = null
-    schedulePhotoLayout()
-  }, 280)
-}
-
-const settleAfterDrop = async (
-  photoId: number,
-  persist = true
-) => {
-  await nextTick()
-  if (!gridRef.value) {
-    ghost.value = null
-    settlingId.value = null
-    return
-  }
-  layoutPhotoGrid()
-  settleGhost(photoId)
-  if (persist) schedulePersistOrder()
-}
-
-const persistOrder = async () => {
-  if (!accessToken.value || savingOrder.value) return
-  const previous = orderBeforeDrag
-  const ids = photos.value.map(photo => photo.id)
-  savingOrder.value = true
-  try {
-    const response = await reorderUserPhotos($api, accessToken.value, ids)
-    if (!['0', '200'].includes(String(response.code))) {
-      throw new Error(response.message || response.msg || '顺序保存失败')
-    }
-  } catch {
-    if (previous) photos.value = previous
-    alertService.error('照片顺序保存失败，请稍后重试')
-  } finally {
-    orderBeforeDrag = null
-    savingOrder.value = false
-  }
-}
-
-const onPhotoPointerDown = (photo: UserPhoto, event: PointerEvent) => {
-  if (!props.isOwner
-    || !event.isPrimary
-    || event.button !== 0
-    || dragId.value != null
-    || uploading.value
-    || savingOrder.value) return
-  const target = event.target as HTMLElement | null
-  if (target?.closest('.photo-delete')) return
-  window.clearTimeout(orderSaveTimer)
-  window.clearTimeout(ignoreClickTimer)
-  activePointerId = event.pointerId
-  dragId.value = photo.id
-  dragMoved.value = false
-  dropTargetId.value = null
-  dragOriginX = event.clientX
-  dragOriginY = event.clientY
-  pointerX = event.clientX
-  pointerY = event.clientY
-  lastReorderAt = 0
-  orderBeforeDrag = photos.value.slice()
-  dragCard = event.currentTarget as HTMLElement
-  pointerCaptureTarget = gridRef.value
-  pointerCaptureTarget?.setPointerCapture(event.pointerId)
-}
-
-const flushGhostMove = () => {
-  dragFrame = 0
-  if (dragId.value == null || !ghost.value || ghost.value.settling) return
-  moveGhostPosition()
-  reorderFromPointer(false)
-}
-
-const reorderFromPointer = (force = false) => {
-  if (dragId.value == null || !dragMoved.value) return
-  const targetId = getDropTargetId(dragId.value)
-  dropTargetId.value = targetId
-  if (targetId == null) return
-  const now = performance.now()
-  if (!force && now - lastReorderAt < REORDER_INTERVAL_MS) return
-  lastReorderAt = now
-  movePhoto(dragId.value, targetId)
-}
-
-const moveGhostPosition = () => {
-  if (!ghost.value || ghost.value.settling) return
-  lastGhostX = pointerX - grabOffsetX
-  lastGhostY = pointerY - grabOffsetY
-  setGhostTransform(lastGhostX, lastGhostY, 1)
-}
-
-const onWindowPointerMove = (event: PointerEvent) => {
-  if (dragId.value == null || event.pointerId !== activePointerId || !dragCard) return
-  const dx = event.clientX - dragOriginX
-  const dy = event.clientY - dragOriginY
-  if (!dragMoved.value) {
-    if (dx * dx + dy * dy < 36) return
-    const photo = photos.value.find(item => item.id === dragId.value)
-    if (!photo) return
-    dragMoved.value = true
-    liftPhoto(photo, dragCard, event)
-  }
-  pointerX = event.clientX
-  pointerY = event.clientY
-  if (!dragFrame) dragFrame = requestAnimationFrame(flushGhostMove)
-}
-
-const schedulePersistOrder = () => {
-  window.clearTimeout(orderSaveTimer)
-  const before = orderBeforeDrag?.map(photo => photo.id).join(',')
-  const after = photos.value.map(photo => photo.id).join(',')
-  if (before === after) {
-    orderBeforeDrag = null
-    return
-  }
-  orderSaveTimer = window.setTimeout(() => {
-    void persistOrder()
-  }, ORDER_SAVE_DELAY_MS)
-}
-
-const getDropTargetId = (draggedId: number) => {
-  const hit = document.elementFromPoint(pointerX, pointerY)
-  const hitCard = hit?.closest<HTMLElement>('[data-photo-id]')
-  if (hitCard) {
-    const id = Number(hitCard.dataset.photoId)
-    return Number.isFinite(id) && id !== draggedId ? id : null
-  }
-
-  let nearestId: number | null = null
-  let nearestDistance = Number.POSITIVE_INFINITY
-  for (const card of photoCards()) {
-    const id = Number(card.dataset.photoId)
-    if (!Number.isFinite(id) || id === draggedId) continue
-    const rect = card.getBoundingClientRect()
-    const dx = pointerX - Math.max(rect.left, Math.min(pointerX, rect.right))
-    const dy = pointerY - Math.max(rect.top, Math.min(pointerY, rect.bottom))
-    const distance = Math.hypot(dx, dy)
-    if (distance < nearestDistance) {
-      nearestDistance = distance
-      nearestId = id
-    }
-  }
-  return nearestDistance <= 32 ? nearestId : null
-}
-
-const endPhotoDrag = (cancelled = false) => {
-  if (dragFrame) {
-    cancelAnimationFrame(dragFrame)
-    dragFrame = 0
-  }
-  const moved = dragMoved.value
-  const photoId = dragId.value
-  const previousOrder = orderBeforeDrag
-  if (cancelled && previousOrder) photos.value = previousOrder
-  dragId.value = null
-  dragMoved.value = false
-  dropTargetId.value = null
-  const pointerId = activePointerId
-  activePointerId = null
-  if (pointerCaptureTarget && pointerId != null
-    && pointerCaptureTarget.hasPointerCapture(pointerId)) {
-    pointerCaptureTarget.releasePointerCapture(pointerId)
-  }
-  pointerCaptureTarget = null
-  dragCard = null
-  if (!moved || photoId == null) {
-    ghost.value = null
-    settlingId.value = null
-    orderBeforeDrag = null
-    return
-  }
-  ignoreClick = true
-  window.clearTimeout(ignoreClickTimer)
-  ignoreClickTimer = window.setTimeout(() => {
-    ignoreClick = false
-  })
-  settlingId.value = photoId
-  if (cancelled) orderBeforeDrag = null
-  void settleAfterDrop(photoId, !cancelled)
-}
-
-const onWindowPointerUp = (event: PointerEvent) => {
-  if (dragId.value == null || event.pointerId !== activePointerId) return
-  pointerX = event.clientX
-  pointerY = event.clientY
-  moveGhostPosition()
-  reorderFromPointer(true)
-  endPhotoDrag()
-}
-
-const onWindowPointerCancel = (event: PointerEvent) => {
-  if (dragId.value == null || event.pointerId !== activePointerId) return
-  endPhotoDrag(true)
-}
-
-const onWindowLostPointerCapture = (event: PointerEvent) => {
-  if (dragId.value == null || event.pointerId !== activePointerId) return
-  endPhotoDrag(true)
-}
-
-const handleWindowBlur = () => endPhotoDrag(true)
-
-const onPhotoClick = (photo: UserPhoto) => {
+const handlePhotoClick = (photo: UserPhoto) => {
   if (ignoreClick) {
     ignoreClick = false
     return
@@ -502,6 +652,7 @@ const handleFile = async (event: Event) => {
     )
     if (!response.data) throw new Error('照片保存失败')
     photos.value = [response.data, ...photos.value]
+    rememberSavedOrder()
     alertService.success('照片已上传')
   } catch {
     alertService.error('照片上传失败，请稍后重试')
@@ -521,6 +672,9 @@ const confirmDelete = async () => {
       throw new Error(response.message || response.msg || '照片删除失败')
     }
     photos.value = photos.value.filter(photo => photo.id !== target.id)
+    loadedPhotoIds.delete(target.id)
+    failedPhotoIds.delete(target.id)
+    rememberSavedOrder()
     alertService.success('照片已删除')
   } catch {
     alertService.error('照片删除失败，请稍后重试')
@@ -530,35 +684,27 @@ const confirmDelete = async () => {
   }
 }
 
-watch(gridRef, () => {
-  observePhotoGrid()
-}, { flush: 'post' })
-watch(
-  () => photos.value.map(photo => photo.id).join(','),
-  () => schedulePhotoLayout(),
-  { flush: 'post' }
-)
-
 onMounted(() => {
   window.addEventListener('blur', handleWindowBlur)
-  window.addEventListener('pointermove', onWindowPointerMove, { passive: true })
-  window.addEventListener('pointerup', onWindowPointerUp)
-  window.addEventListener('pointercancel', onWindowPointerCancel)
-  window.addEventListener('lostpointercapture', onWindowLostPointerCapture)
+  window.addEventListener('pointermove', handlePointerMove, { passive: true })
+  window.addEventListener('pointerup', handlePointerUp)
+  window.addEventListener('pointercancel', handlePointerCancel)
+  window.addEventListener('lostpointercapture', handleLostPointerCapture)
   void loadPhotos()
 })
+
 onBeforeUnmount(() => {
   window.removeEventListener('blur', handleWindowBlur)
-  window.removeEventListener('pointermove', onWindowPointerMove)
-  window.removeEventListener('pointerup', onWindowPointerUp)
-  window.removeEventListener('pointercancel', onWindowPointerCancel)
-  window.removeEventListener('lostpointercapture', onWindowLostPointerCapture)
+  window.removeEventListener('pointermove', handlePointerMove)
+  window.removeEventListener('pointerup', handlePointerUp)
+  window.removeEventListener('pointercancel', handlePointerCancel)
+  window.removeEventListener('lostpointercapture', handleLostPointerCapture)
   gridResizeObserver?.disconnect()
+  gridResizeObserver = null
   window.clearTimeout(ghostTimer)
   window.clearTimeout(orderSaveTimer)
   window.clearTimeout(ignoreClickTimer)
-  if (dragFrame) cancelAnimationFrame(dragFrame)
-  if (masonryFrame) cancelAnimationFrame(masonryFrame)
+  if (dragSession.frame) cancelAnimationFrame(dragSession.frame)
 })
 </script>
 
@@ -639,37 +785,55 @@ onBeforeUnmount(() => {
     <div
       v-else
       ref="gridRef"
-      class="photo-grid"
-      :class="{ 'is-sorting': dragMoved || settlingId !== null }"
+      class="photo-grid photo-masonry"
+      :class="{ 'is-sorting': drag.moved || settlingId !== null }"
+      :style="gridStyle"
     >
       <figure
-        v-for="(photo, index) in photos"
-        :key="photo.id"
+        v-for="(item, index) in photoLayout"
+        :key="item.photo.id"
         class="photo-card"
         :class="{
           'can-drag': isOwner,
-          'is-drag-source': dragMoved && dragId === photo.id,
-          'is-drop-target': dragMoved && dropTargetId === photo.id,
-          'is-settling': settlingId === photo.id
+          'is-drag-source': drag.moved && drag.id === item.photo.id,
+          'is-settling': settlingId === item.photo.id
         }"
-        :data-photo-id="photo.id"
+        :data-photo-id="item.photo.id"
+        :style="photoCardStyle(item)"
         :title="isOwner ? '拖动调整顺序' : undefined"
         @dragstart.prevent
-        @pointerdown="onPhotoPointerDown(photo, $event)"
+        @pointerdown="beginPhotoDrag(item.photo, $event)"
       >
         <button
           type="button"
           class="photo-open"
           :aria-label="`查看第 ${index + 1} 张照片`"
-          @click="onPhotoClick(photo)"
+          :aria-busy="!isPhotoLoaded(item.photo.id) && !isPhotoFailed(item.photo.id)"
+          @click="handlePhotoClick(item.photo)"
         >
           <img
-            :src="photo.url"
+            :src="item.photo.url"
             :alt="`${account} 的照片 ${index + 1}`"
+            :class="{ 'is-loaded': isPhotoLoaded(item.photo.id) }"
+            decoding="async"
             draggable="false"
             loading="lazy"
-            @load="handlePhotoImageLoad"
+            @load="markPhotoLoaded(item.photo.id)"
+            @error="markPhotoFailed(item.photo.id)"
           >
+          <span
+            v-if="isPhotoFailed(item.photo.id)"
+            class="photo-image-fallback"
+            aria-hidden="true"
+          >
+            <ImageOff :size="22" />
+          </span>
+          <span
+            v-else
+            class="nn-skeleton photo-image-skeleton"
+            :class="{ 'is-hidden': isPhotoLoaded(item.photo.id) }"
+            aria-hidden="true"
+          />
         </button>
         <button
           v-if="isOwner"
@@ -678,29 +842,42 @@ onBeforeUnmount(() => {
           title="删除照片"
           aria-label="删除照片"
           @pointerdown.stop
-          @click="deleteTarget = photo"
+          @click="deleteTarget = item.photo"
         >
           <Trash2 :size="16" />
         </button>
       </figure>
+
+      <div
+        v-if="dropPreview"
+        class="photo-drop-slot"
+        :style="{
+          width: `${dropPreview.width}px`,
+          height: `${dropPreview.height}px`,
+          transform: `translate3d(${dropPreview.x}px, ${dropPreview.y}px, 0)`
+        }"
+        aria-hidden="true"
+      />
     </div>
 
-    <div
-      v-if="ghost"
-      ref="ghostRef"
-      class="photo-ghost"
-      :class="{ 'is-settling': ghost.settling }"
-      :style="{
-        width: `${ghost.width}px`,
-        height: `${ghost.height}px`
-      }"
-    >
-      <img
-        :src="ghost.src"
-        alt=""
-        draggable="false"
+    <Teleport to="body">
+      <div
+        v-if="ghost"
+        ref="ghostRef"
+        class="photo-ghost"
+        :class="{ 'is-settling': ghost.settling }"
+        :style="{
+          width: `${ghost.width}px`,
+          height: `${ghost.height}px`
+        }"
       >
-    </div>
+        <img
+          :src="ghost.src"
+          alt=""
+          draggable="false"
+        >
+      </div>
+    </Teleport>
 
     <ConfirmDialog
       :show="Boolean(deleteTarget)"
@@ -772,30 +949,22 @@ onBeforeUnmount(() => {
   transition: width 0.15s ease;
 }
 
+/* 变量同时给 loading 骨架的 CSS 多列和 JS 计算使用。 */
 .photo-grid {
   --photo-gap: 4px;
   --photo-max-columns: 4;
   --photo-preferred-width: 220px;
+
   columns: 4 220px;
-  column-gap: 4px;
+  column-gap: var(--photo-gap);
 }
 
-.photo-grid.masonry-measuring,
-.photo-grid.masonry-ready {
-  position: relative;
-  columns: auto;
-}
-
-.photo-card,
 .photo-skeleton {
   display: block;
   width: 100%;
-  margin: 0 0 4px;
-  break-inside: avoid;
-}
-
-.photo-skeleton {
   height: 180px;
+  margin: 0 0 var(--photo-gap);
+  break-inside: avoid;
 }
 
 .photo-skeleton:nth-child(3n + 2) {
@@ -806,62 +975,109 @@ onBeforeUnmount(() => {
   height: 140px;
 }
 
-.photo-card {
+/* 瀑布流容器：卡片位置与容器高度都由 photoLayout 计算后写进行内样式。 */
+.photo-masonry {
   position: relative;
-  overflow: hidden;
-  background: var(--nn-well);
+  columns: auto;
 }
 
-.photo-grid.masonry-measuring > .photo-card,
-.photo-grid.masonry-ready > .photo-card {
+.photo-card {
   position: absolute;
   top: 0;
   left: 0;
-  box-sizing: border-box;
-  margin: 0;
-  break-inside: auto;
-}
-
-.photo-grid.masonry-measuring > .photo-card {
-  visibility: hidden;
-  transition: none;
-}
-
-.photo-grid.masonry-ready > .photo-card {
+  overflow: hidden;
+  background: var(--nn-well);
   transition:
-    transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
-    width 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
     opacity 0.16s ease,
     outline-color 0.16s ease,
     background-color 0.16s ease;
 }
 
-.photo-open,
-.photo-card img {
-  display: block;
-  width: 100%;
-  height: auto;
+.photo-masonry.is-sorting > .photo-card {
+  transition:
+    transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.16s ease,
+    outline-color 0.16s ease,
+    background-color 0.16s ease;
+  will-change: transform;
+}
+
+/* 拖动时预测的落点：虚线占位框会跟着指针左右移动。 */
+.photo-drop-slot {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  background: rgb(91 206 250 / 8%);
+  border: 2px dashed var(--nn-line-sky);
+  border-radius: 10px;
+  box-shadow: inset 0 0 24px rgb(91 206 250 / 10%);
+  pointer-events: none;
+  transition:
+    transform 0.16s ease,
+    width 0.16s ease,
+    height 0.16s ease;
 }
 
 .photo-open {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
   padding: 0;
+  overflow: hidden;
   cursor: zoom-in;
   background: transparent;
   border: 0;
 }
 
 .photo-card img {
-  aspect-ratio: 4 / 3;
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  transition: transform 0.22s ease;
+  opacity: 0;
+  transition:
+    opacity 0.32s ease,
+    transform 0.22s ease;
 }
 
-.photo-card:hover img {
-  transform: scale(1.025);
+.photo-card img.is-loaded {
+  opacity: 1;
 }
 
-.photo-grid.is-sorting .photo-card:hover img {
-  transform: none;
+/* 图片解码完成前铺骨架，加载完成后淡出。 */
+.photo-image-skeleton {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      100deg,
+      rgb(148 163 184 / 9%) 20%,
+      rgb(148 163 184 / 18%) 38%,
+      rgb(148 163 184 / 9%) 56%
+    ),
+    var(--nn-surface);
+  background-size: 220% 100%;
+  border-radius: 0;
+  transition: opacity 0.32s ease;
+}
+
+.photo-image-skeleton.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+  animation: none;
+}
+
+.photo-image-fallback {
+  display: grid;
+  position: absolute;
+  inset: 0;
+  color: var(--nn-text-muted);
+  background: var(--nn-well);
+  place-items: center;
 }
 
 .photo-card.can-drag {
@@ -897,17 +1113,13 @@ onBeforeUnmount(() => {
 }
 
 .photo-card.is-drag-source .photo-open {
-  visibility: hidden;
+  opacity: 0.18;
+  filter: grayscale(1);
   pointer-events: none;
 }
 
 .photo-card.is-drag-source .photo-delete {
   display: none;
-}
-
-.photo-card.is-drop-target {
-  outline: 2px solid var(--nn-brand);
-  outline-offset: -2px;
 }
 
 .photo-card.is-drag-source .photo-open,
@@ -918,10 +1130,12 @@ onBeforeUnmount(() => {
 
 .photo-ghost {
   position: fixed;
-  z-index: 80;
+  z-index: 2147483000;
   top: 0;
   left: 0;
   overflow: hidden;
+  visibility: visible;
+  opacity: 1;
   pointer-events: none;
   background: var(--nn-well);
   box-shadow: 0 18px 42px rgb(0 0 0 / 42%);
@@ -1013,13 +1227,8 @@ onBeforeUnmount(() => {
     --photo-gap: 3px;
     --photo-max-columns: 2;
     --photo-preferred-width: 140px;
-    columns: 2 140px;
-    column-gap: 3px;
-  }
 
-  .photo-card,
-  .photo-skeleton {
-    margin-bottom: 3px;
+    columns: 2 140px;
   }
 
   .photo-upload-btn {
@@ -1027,9 +1236,21 @@ onBeforeUnmount(() => {
   }
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .photo-card:hover img {
+    transform: scale(1.025);
+  }
+
+  .photo-grid.is-sorting .photo-card:hover img {
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .photo-card,
+  .photo-masonry.is-sorting > .photo-card,
   .photo-card img,
-  .photo-grid.masonry-ready > .photo-card,
+  .photo-image-skeleton,
   .photo-upload-progress span,
   .photo-ghost.is-settling {
     transition: none;

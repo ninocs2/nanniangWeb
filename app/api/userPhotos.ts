@@ -1,5 +1,6 @@
 import type { ApiResponse } from './types'
 import {
+  readMediaDimensions,
   uploadFileWithPresignedFlow,
   type PresignedUploadTicket,
   type UploadProgressHandler
@@ -10,6 +11,8 @@ export interface UserPhoto {
   url: string
   mimeType: string
   sizeBytes: number
+  width: number | null
+  height: number | null
   createdAt: string
 }
 
@@ -39,6 +42,10 @@ export async function uploadUserPhoto(
   file: File,
   onProgress?: UploadProgressHandler
 ): Promise<ApiResponse<UserPhoto>> {
+  const dimensions = await readMediaDimensions(file, 'image').catch(() => ({
+    width: null,
+    height: null
+  }))
   return uploadFileWithPresignedFlow<UserPhoto, PhotoUploadTicket>({
     request,
     accessToken,
@@ -50,7 +57,11 @@ export async function uploadUserPhoto(
       sizeBytes: file.size
     },
     completePath: '/api/users/me/photos/complete',
-    completeBody: ticket => ({ assetId: ticket.assetId }),
+    completeBody: ticket => ({
+      assetId: ticket.assetId,
+      width: dimensions.width,
+      height: dimensions.height
+    }),
     discardPath: '/api/uploads/assets/discard',
     discardBody: ticket => ({ assetIds: [ticket.assetId] })
   })

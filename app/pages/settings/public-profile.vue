@@ -12,7 +12,7 @@ import {
 import { discardUploadedAssets } from '@/api/dynamics'
 import { isAuthSuccess } from '@/api/auth'
 import { alertService } from '@/utils/alertService'
-import { useMobileAutoGrowTextarea } from '@/composables/useMobileAutoGrowTextarea'
+import { useMobileAutoGrowTextarea } from '@/composables/ui/useMobileAutoGrowTextarea'
 import AvatarCropDialog from '@/components/settings/AvatarCropDialog.vue'
 import SettingsNav from '@/components/settings/SettingsNav.vue'
 import { settingsProfilePreviewKey } from '@/components/settings/profile-preview'

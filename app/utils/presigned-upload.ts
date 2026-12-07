@@ -2,6 +2,11 @@ import type { ApiResponse } from '@/api/types'
 
 export type UploadProgressHandler = (progress: number) => void
 
+export interface MediaDimensions {
+  width: number | null
+  height: number | null
+}
+
 export interface PresignedUploadTicket {
   assetId: number
   uploadUrl: string
@@ -19,6 +24,60 @@ interface PresignedUploadFlowOptions<TTicket extends PresignedUploadTicket> {
   discardPath?: string
   discardBody?: (ticket: TTicket) => Record<string, unknown>
   onProgress?: UploadProgressHandler
+}
+
+export async function readMediaDimensions(
+  file: File,
+  kind: 'image' | 'video' | 'audio'
+): Promise<MediaDimensions> {
+  if (kind === 'audio' || !import.meta.client) {
+    return { width: null, height: null }
+  }
+  return kind === 'image'
+    ? readImageDimensions(file)
+    : readVideoDimensions(file)
+}
+
+async function readImageDimensions(file: File): Promise<MediaDimensions> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(file)
+      const dimensions = { width: bitmap.width, height: bitmap.height }
+      bitmap.close()
+      return dimensions
+    } catch {
+      // Fall back to an HTMLImageElement for browsers without full image decoding.
+    }
+  }
+  const url = URL.createObjectURL(file)
+  try {
+    return await new Promise<MediaDimensions>((resolve, reject) => {
+      const image = new Image()
+      image.onload = () => resolve({
+        width: image.naturalWidth || null,
+        height: image.naturalHeight || null
+      })
+      image.onerror = () => reject(new Error('无法读取图片像素尺寸'))
+      image.src = url
+    })
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
+function readVideoDimensions(file: File): Promise<MediaDimensions> {
+  const url = URL.createObjectURL(file)
+  return new Promise<MediaDimensions>((resolve, reject) => {
+    const video = document.createElement('video')
+    video.preload = 'metadata'
+    video.onloadedmetadata = () => resolve({
+      width: video.videoWidth || null,
+      height: video.videoHeight || null
+    })
+    video.onerror = () => reject(new Error('无法读取视频像素尺寸'))
+    video.src = url
+    video.load()
+  }).finally(() => URL.revokeObjectURL(url))
 }
 
 export async function uploadFileWithPresignedFlow<

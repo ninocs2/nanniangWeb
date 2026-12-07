@@ -1,6 +1,6 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
-import { Check, Eye, EyeOff, UserPlus, X } from 'lucide-vue-next'
+import { Check, Eye, EyeOff, MapPin, UserPlus, X } from 'lucide-vue-next'
 import {
   completeOAuthRegistration,
   isAuthSuccess,
@@ -8,6 +8,8 @@ import {
   type OAuthRegistrationChallenge
 } from '@/api/auth'
 import { alertService } from '@/utils/alertService'
+import { useRegistrationLocation } from '@/composables/auth/useRegistrationLocation'
+import { useRegistrationAccountAvailability } from '@/composables/auth/useRegistrationAccountAvailability'
 
 const props = defineProps<{
   challenge: OAuthRegistrationChallenge
@@ -29,6 +31,27 @@ const showPassword = ref(false)
 const showConfirmPassword = ref(false)
 const agreementChecked = ref(false)
 const loading = ref(false)
+const {
+  status: locationStatus,
+  requestLocation
+} = useRegistrationLocation()
+const {
+  status: accountStatus,
+  statusMessage: accountStatusMessage,
+  check: checkAccount,
+  reset: resetAccountStatus
+} = useRegistrationAccountAvailability()
+
+const locationHint = computed(() => {
+  if (locationStatus.value === 'locating') return '正在获取当前位置…'
+  if (locationStatus.value === 'granted') {
+    return '已获取位置，默认不会公开；如需展示可在隐私设置中开启。'
+  }
+  if (locationStatus.value === 'unavailable') {
+    return '未获取到位置，本次注册不会提交经纬度。'
+  }
+  return '注册时会请求一次定位，位置默认不公开，可稍后在隐私设置中开启'
+})
 
 const isFormComplete = computed(() => (
   Boolean(form.account.trim())
@@ -37,6 +60,10 @@ const isFormComplete = computed(() => (
   && Boolean(form.confirmPassword)
   && agreementChecked.value
 ))
+
+const handleAccountBlur = () => {
+  void checkAccount(form.account)
+}
 
 const submit = async () => {
   if (loading.value) return
@@ -69,6 +96,12 @@ const submit = async () => {
 
   loading.value = true
   try {
+    const accountAvailable = await checkAccount(account)
+    if (accountAvailable === false) {
+      alertService.warning('该登录账户已被占用，请更换一个')
+      return
+    }
+    const coordinates = await requestLocation()
     const response = await completeOAuthRegistration(
       $api,
       props.challenge.provider,
@@ -76,7 +109,13 @@ const submit = async () => {
         registrationToken: props.challenge.registrationToken,
         account,
         userName,
-        password: form.password
+        password: form.password,
+        ...(coordinates
+          ? {
+              latitude: coordinates.latitude,
+              longitude: coordinates.longitude
+            }
+          : {})
       }
     )
     if (!isAuthSuccess(response) || !response.data) {
@@ -123,6 +162,19 @@ const submit = async () => {
           </div>
         </header>
 
+        <p
+          class="oauth-register-location"
+          :class="{
+            'is-locating': locationStatus === 'locating',
+            'is-granted': locationStatus === 'granted',
+            'is-unavailable': locationStatus === 'unavailable'
+          }"
+          aria-live="polite"
+        >
+          <MapPin :size="15" />
+          <span>{{ locationHint }}</span>
+        </p>
+
         <div class="oauth-register-email">
           <span>已验证邮箱</span>
           <strong>{{ challenge.email }}</strong>
@@ -137,8 +189,20 @@ const submit = async () => {
             maxlength="32"
             placeholder="由你设置，不会自动生成"
             :disabled="loading"
+            @input="resetAccountStatus"
+            @blur="handleAccountBlur"
           >
-          <small>4 至 32 位字母、数字、下划线或连字符</small>
+          <small
+            :class="{
+              'is-account-checking': accountStatus === 'checking',
+              'is-account-available': accountStatus === 'available',
+              'is-account-taken': accountStatus === 'taken',
+              'is-account-error': accountStatus === 'error'
+            }"
+            aria-live="polite"
+          >
+            {{ accountStatusMessage || '4 至 32 位字母、数字、下划线或连字符' }}
+          </small>
         </label>
 
         <label>
@@ -238,7 +302,9 @@ const submit = async () => {
         <button
           type="submit"
           class="oauth-register-submit"
-          :disabled="loading || !isFormComplete"
+          :disabled="loading
+            || accountStatus === 'taken'
+            || !isFormComplete"
         >
           {{ loading ? '正在创建账户…' : `创建 ${challenge.providerLabel} 账户` }}
         </button>
@@ -332,6 +398,35 @@ const submit = async () => {
   font-size: 0.75rem;
 }
 
+.oauth-register-location {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  padding: 0.55rem 0.7rem;
+  margin: 0;
+  color: var(--nn-text-muted);
+  font-size: 0.72rem;
+  line-height: 1.5;
+  background: var(--nn-fill);
+  border: 1px solid var(--nn-line);
+  border-radius: 9px;
+}
+
+.oauth-register-location svg {
+  flex: 0 0 auto;
+  margin-top: 0.08rem;
+  color: var(--nn-sky);
+}
+
+.oauth-register-location.is-granted {
+  color: var(--nn-text-soft);
+  border-color: var(--nn-line-sky);
+}
+
+.oauth-register-location.is-unavailable {
+  color: var(--nn-text-muted);
+}
+
 .oauth-register-email {
   display: flex;
   align-items: center;
@@ -390,6 +485,19 @@ const submit = async () => {
   color: var(--nn-text-muted);
   font-size: 0.68rem;
   line-height: 1.45;
+}
+
+.oauth-register-dialog small.is-account-available {
+  color: #86efac;
+}
+
+.oauth-register-dialog small.is-account-taken {
+  color: #fca5a5;
+}
+
+.oauth-register-dialog small.is-account-checking,
+.oauth-register-dialog small.is-account-error {
+  color: var(--nn-text-muted);
 }
 
 .oauth-register-password {

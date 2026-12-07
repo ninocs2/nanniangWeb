@@ -100,7 +100,7 @@ useSeoMeta({
   }
 }
 
-.app-content--fill :deep(main) {
+.app-content--fill > main {
   min-height: 0;
 }
 </style>

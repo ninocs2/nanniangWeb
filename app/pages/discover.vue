@@ -1,18 +1,20 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
-import { ChevronRight, MapPin, Search } from 'lucide-vue-next'
+import { ChevronRight, MapPin, Search, Users } from 'lucide-vue-next'
 import {
   fetchDiscoverUsers,
   fetchDiscoverUsersByRegion,
+  fetchRecommendedUsers,
   publicProfilePath,
-  type DiscoverUser
+  type DiscoverUser,
+  type RecommendedUser
 } from '@/api/users'
 import { useSystemConfig } from '@/api/system'
-import {
-  resolveAmapRegionBoundary,
-  type AmapDistrictLevel
-} from '@/utils/amap'
 import type { RegionSelection } from '@/components/RegionPickerDialog.vue'
+import {
+  useOnlinePresenceState,
+  type OnlinePresenceUser
+} from '@/composables/realtime/useOnlinePresence'
 
 definePageMeta({
   title: '发现用户'
@@ -23,7 +25,7 @@ type DiscoverMode = 'nearby' | 'search'
 const router = useRouter()
 const route = useRoute()
 const { $api } = useNuxtApp()
-const { isLoggedIn, accessToken } = useAuthSession()
+const { session, isLoggedIn, accessToken } = useAuthSession()
 const { data: systemConfig } = useSystemConfig()
 
 const queryText = (value: unknown) => {
@@ -37,9 +39,17 @@ const initialCity = queryText(route.query.city)
 const initialDistrict = queryText(route.query.district)
 const initialAdcode = queryText(route.query.adcode)
 const initialMode = queryText(route.query.mode)
+const initialNearbyValue = queryText(route.query.nearby)
+const initialHasSearchCriteria = Boolean(initialQuery || initialProvince
+  || initialCity || initialDistrict || initialAdcode)
+const initialNearbySearch = initialNearbyValue === '1'
+  || (initialMode === 'search'
+    && initialNearbyValue !== '0'
+    && !initialHasSearchCriteria)
 const mode = ref<DiscoverMode>(
   initialMode === 'search'
-  || Boolean(initialQuery || initialProvince || initialCity || initialDistrict)
+  || initialNearbySearch
+  || initialHasSearchCriteria
     ? 'search'
     : 'nearby'
 )
@@ -48,16 +58,71 @@ const province = ref(initialProvince)
 const city = ref(initialCity)
 const district = ref(initialDistrict)
 const regionAdcode = ref(initialAdcode)
+const searchNearby = ref(initialNearbySearch)
 const regionPickerOpen = ref(false)
-const users = ref<DiscoverUser[]>([])
+const searchUsers = ref<DiscoverUser[]>([])
+const recommendedUsers = ref<RecommendedUser[]>([])
 const skeletonCards = [0, 1, 2, 3, 4, 5]
 const loading = ref(false)
+const recommendedLoading = ref(false)
+const recommendedLoaded = ref(false)
 const searched = ref(false)
 const error = ref('')
 let requestController: AbortController | undefined
+let recommendedController: AbortController | undefined
+const {
+  onlineUsers,
+  connected: onlinePresenceConnected
+} = useOnlinePresenceState()
 
 const defaultAvatar = computed(() => systemConfig.value?.defaultAvatarUrl || '/yuban.png')
 const hiddenBanners = ref<Record<string, true>>({})
+const toDiscoverUser = (user: OnlinePresenceUser): DiscoverUser => ({
+  account: user.account,
+  userName: user.userName,
+  avatarUrl: user.avatarUrl,
+  bannerUrl: user.bannerUrl,
+  bio: user.bio,
+  ipLocation: null,
+  distanceLabel: null
+})
+const ownAccount = computed(() => session.value?.user.account?.toLowerCase() || '')
+const visibleOnlineUsers = computed(() => (
+  onlineUsers.value.filter(user => user.account.toLowerCase() !== ownAccount.value)
+))
+const onlineAccounts = computed(() => (
+  new Set(visibleOnlineUsers.value.map(user => user.account.toLowerCase()))
+))
+const isOnline = (account: string) => onlineAccounts.value.has(account.toLowerCase())
+const recommendedDiscoverUsers = computed<DiscoverUser[]>(() => (
+  recommendedUsers.value.filter(user => (
+    user.account.toLowerCase() !== ownAccount.value
+    && !onlineAccounts.value.has(user.account.toLowerCase())
+  ))
+))
+const nearbyRecommendations = computed<DiscoverUser[]>(() => [
+  ...visibleOnlineUsers.value.map(toDiscoverUser),
+  ...recommendedDiscoverUsers.value
+])
+const users = computed<DiscoverUser[]>(() => (
+  mode.value === 'nearby'
+    ? nearbyRecommendations.value
+    : searchUsers.value
+))
+const displayLoading = computed(() => (
+  mode.value === 'nearby'
+    ? !users.value.length
+    && (recommendedLoading.value || (!recommendedLoaded.value && !onlinePresenceConnected.value))
+    : loading.value
+))
+const displaySearched = computed(() => (
+  mode.value === 'nearby'
+    ? onlinePresenceConnected.value || recommendedLoaded.value
+    : searched.value
+))
+const displayedUserCount = computed(() => (
+  users.value.length
+))
 
 const avatarFor = (user: DiscoverUser) => user.avatarUrl || defaultAvatar.value
 const selectedRegionLabel = computed(() => (
@@ -86,8 +151,16 @@ const syncFromRoute = () => {
   const nextDistrict = queryText(route.query.district)
   const nextAdcode = queryText(route.query.adcode)
   const nextMode = queryText(route.query.mode)
+  const nextNearbyValue = queryText(route.query.nearby)
+  const hasSearchCriteria = Boolean(nextQuery || nextProvince
+    || nextCity || nextDistrict || nextAdcode)
+  const nextNearbySearch = nextNearbyValue === '1'
+    || (nextMode === 'search'
+      && nextNearbyValue !== '0'
+      && !hasSearchCriteria)
   mode.value = nextMode === 'search'
-    || Boolean(nextQuery || nextProvince || nextCity || nextDistrict)
+    || nextNearbySearch
+    || hasSearchCriteria
     ? 'search'
     : 'nearby'
   query.value = nextQuery
@@ -95,6 +168,7 @@ const syncFromRoute = () => {
   city.value = nextCity
   district.value = nextDistrict
   regionAdcode.value = nextAdcode
+  searchNearby.value = nextNearbySearch
 }
 
 const updateRouteQuery = async () => {
@@ -105,6 +179,7 @@ const updateRouteQuery = async () => {
     if (city.value.trim()) nextQuery.city = city.value.trim()
     if (district.value.trim()) nextQuery.district = district.value.trim()
     if (regionAdcode.value.trim()) nextQuery.adcode = regionAdcode.value.trim()
+    nextQuery.nearby = searchNearby.value ? '1' : '0'
   }
   const next = { ...route.query, ...nextQuery }
   if (mode.value === 'nearby') {
@@ -113,6 +188,7 @@ const updateRouteQuery = async () => {
     delete next.city
     delete next.district
     delete next.adcode
+    delete next.nearby
   }
   if (JSON.stringify(next) === JSON.stringify(route.query)) {
     void loadUsers()
@@ -121,8 +197,31 @@ const updateRouteQuery = async () => {
   await router.push({ query: next })
 }
 
+const loadRecommendedUsers = async () => {
+  if (!accessToken.value || recommendedLoading.value) return
+  recommendedController?.abort()
+  const controller = new AbortController()
+  recommendedController = controller
+  recommendedLoading.value = true
+  try {
+    recommendedUsers.value = await fetchRecommendedUsers(
+      $api,
+      accessToken.value,
+      30,
+      controller.signal
+    )
+  } catch {
+    if (controller.signal.aborted) return
+  } finally {
+    if (recommendedController === controller) {
+      recommendedLoading.value = false
+      recommendedLoaded.value = true
+    }
+  }
+}
+
 const loadUsers = async () => {
-  if (!accessToken.value || loading.value) return
+  if (mode.value !== 'search' || !accessToken.value || loading.value) return
   const keyword = query.value.trim()
   const hasRegion = Boolean(
     province.value.trim()
@@ -130,8 +229,8 @@ const loadUsers = async () => {
     || district.value.trim()
     || regionAdcode.value.trim()
   )
-  if (mode.value === 'search' && !keyword && !hasRegion) {
-    users.value = []
+  if (!keyword && !hasRegion && !searchNearby.value) {
+    searchUsers.value = []
     searched.value = false
     error.value = ''
     return
@@ -143,34 +242,25 @@ const loadUsers = async () => {
   loading.value = true
   error.value = ''
   try {
-    if (mode.value === 'search' && hasRegion) {
-      const level: AmapDistrictLevel = district.value.trim()
-        ? 'district'
-        : city.value.trim() ? 'city' : 'province'
-      const keyword = regionAdcode.value.trim() || [
-        province.value.trim(),
-        city.value.trim(),
-        district.value.trim()
-      ].filter(Boolean).join('')
-      const amapKey = String(systemConfig.value?.amapKey || '').trim()
-      const boundary = amapKey
-        ? await resolveAmapRegionBoundary(
-            amapKey,
-            String(systemConfig.value?.amapSecurityCode || ''),
-            keyword,
-            level
-          )
-        : null
-      if (!boundary) throw new Error('未找到对应行政区，请检查省市区名称或高德地图配置')
-      users.value = await fetchDiscoverUsersByRegion($api, accessToken.value, {
+    if (searchNearby.value) {
+      searchUsers.value = await fetchDiscoverUsers($api, accessToken.value, {
+        q: keyword,
+        nearby: true,
+        limit: 30
+      }, controller.signal)
+    } else if (hasRegion) {
+      searchUsers.value = await fetchDiscoverUsersByRegion($api, accessToken.value, {
         q: query.value.trim() || undefined,
-        polygons: boundary.polygons,
+        province: province.value.trim() || undefined,
+        city: city.value.trim() || undefined,
+        district: district.value.trim() || undefined,
+        adcode: regionAdcode.value.trim() || undefined,
         limit: 30
       }, controller.signal)
     } else {
-      users.value = await fetchDiscoverUsers($api, accessToken.value, {
+      searchUsers.value = await fetchDiscoverUsers($api, accessToken.value, {
         q: keyword,
-        nearby: mode.value === 'nearby',
+        nearby: false,
         limit: 30
       }, controller.signal)
     }
@@ -178,13 +268,13 @@ const loadUsers = async () => {
     hiddenBanners.value = {}
   } catch (cause) {
     if (controller.signal.aborted) return
-    users.value = []
+    searchUsers.value = []
     searched.value = true
     const payload = typeof cause === 'object' && cause !== null && 'data' in cause
       ? cause.data as { message?: string, msg?: string } | null
       : null
     error.value = payload?.message || payload?.msg
-      || (mode.value === 'nearby'
+      || (searchNearby.value
         ? '同城用户加载失败，请先在隐私设置中获取当前位置'
         : '用户搜索失败，请稍后重试')
   } finally {
@@ -207,7 +297,18 @@ const switchMode = (nextMode: DiscoverMode) => {
   mode.value = nextMode
   searched.value = false
   error.value = ''
-  users.value = []
+  searchUsers.value = []
+  if (nextMode === 'search'
+    && !query.value.trim()
+    && !province.value.trim()
+    && !city.value.trim()
+    && !district.value.trim()
+    && !regionAdcode.value.trim()) {
+    searchNearby.value = true
+  }
+  if (nextMode === 'nearby' && !recommendedLoaded.value) {
+    void loadRecommendedUsers()
+  }
   void updateRouteQuery()
 }
 
@@ -216,9 +317,21 @@ const submitSearch = () => {
     && !province.value.trim()
     && !city.value.trim()
     && !district.value.trim()
-    && !regionAdcode.value.trim()) {
-    error.value = '请输入关键词，或点击“选择地区”'
+    && !regionAdcode.value.trim()
+    && !searchNearby.value) {
+    error.value = '请输入关键词，选择地区，或开启同城用户'
     return
+  }
+  void updateRouteQuery()
+}
+
+const toggleNearbySearch = () => {
+  searchNearby.value = !searchNearby.value
+  if (searchNearby.value) {
+    province.value = ''
+    city.value = ''
+    district.value = ''
+    regionAdcode.value = ''
   }
   void updateRouteQuery()
 }
@@ -229,6 +342,7 @@ onMounted(() => {
     return
   }
   void updateRouteQuery()
+  void loadRecommendedUsers()
 })
 
 watch(
@@ -238,7 +352,8 @@ watch(
     route.query.province,
     route.query.city,
     route.query.district,
-    route.query.adcode
+    route.query.adcode,
+    route.query.nearby
   ],
   () => {
     syncFromRoute()
@@ -252,10 +367,12 @@ watch(isLoggedIn, (loggedIn) => {
     return
   }
   void loadUsers()
+  void loadRecommendedUsers()
 })
 
 onBeforeUnmount(() => {
   requestController?.abort()
+  recommendedController?.abort()
 })
 </script>
 
@@ -265,7 +382,7 @@ onBeforeUnmount(() => {
     <section class="discover-shell">
       <header class="discover-header">
         <h1>发现用户</h1>
-        <p>同城约 50 公里，或按账号、昵称、简介及省市区搜索。</p>
+        <p>推荐页优先展示在线用户，不足时综合活跃度、粉丝和同城距离推荐。</p>
       </header>
 
       <div class="discover-toolbar">
@@ -281,8 +398,8 @@ onBeforeUnmount(() => {
             :class="{ active: mode === 'nearby' }"
             @click="switchMode('nearby')"
           >
-            <MapPin :size="16" />
-            同城
+            <Users :size="16" />
+            推荐用户
           </button>
           <button
             type="button"
@@ -296,10 +413,10 @@ onBeforeUnmount(() => {
           </button>
         </div>
         <span
-          v-if="searched && !loading"
+          v-if="displaySearched && !displayLoading"
           class="discover-count"
         >
-          {{ users.length }} 位用户
+          {{ displayedUserCount }} 位{{ mode === 'nearby' ? '推荐用户' : '用户' }}
         </span>
       </div>
 
@@ -330,11 +447,23 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="discover-region-trigger"
+            :class="{ active: !searchNearby }"
+            :disabled="searchNearby"
             @click="regionPickerOpen = true"
           >
             <MapPin :size="16" />
             <span>{{ selectedRegionLabel }}</span>
             <ChevronRight :size="16" />
+          </button>
+          <button
+            type="button"
+            class="discover-nearby-trigger"
+            :class="{ active: searchNearby }"
+            :aria-pressed="searchNearby"
+            @click="toggleNearbySearch"
+          >
+            <MapPin :size="16" />
+            同城用户
           </button>
         </form>
       </Transition>
@@ -346,7 +475,7 @@ onBeforeUnmount(() => {
       >
         <span>{{ error }}</span>
         <NuxtLink
-          v-if="mode === 'nearby'"
+          v-if="mode === 'search' && searchNearby"
           to="/settings/privacy"
         >
           前往隐私设置
@@ -354,12 +483,14 @@ onBeforeUnmount(() => {
       </div>
 
       <div
-        v-if="loading && !users.length"
+        v-if="displayLoading && !users.length"
         class="discover-grid"
         role="status"
         aria-busy="true"
       >
-        <span class="discover-sr-only">正在寻找用户…</span>
+        <span class="discover-sr-only">
+          {{ mode === 'nearby' ? '正在连接在线用户…' : '正在寻找用户…' }}
+        </span>
         <article
           v-for="(item, index) in skeletonCards"
           :key="item"
@@ -389,8 +520,8 @@ onBeforeUnmount(() => {
       <div
         v-else-if="users.length"
         class="discover-grid"
-        :class="{ 'is-refreshing': loading }"
-        :aria-busy="loading"
+        :class="{ 'is-refreshing': displayLoading }"
+        :aria-busy="displayLoading"
       >
         <NuxtLink
           v-for="(user, index) in users"
@@ -432,22 +563,44 @@ onBeforeUnmount(() => {
               class="discover-bio"
             >{{ user.bio }}</span>
             <span
-              v-if="user.ipLocation || user.distanceKm !== null"
+              v-if="isOnline(user.account)
+                || user.followerCount
+                || user.ipLocation
+                || user.distanceLabel"
               class="discover-user-meta"
             >
+              <span
+                v-if="isOnline(user.account)"
+                class="discover-online-chip"
+              >在线</span>
+              <span v-if="user.followerCount">{{ user.followerCount }} 粉丝</span>
               <span v-if="user.ipLocation">{{ user.ipLocation }}</span>
-              <span v-if="user.distanceKm !== null">约 {{ user.distanceKm }} km</span>
+              <span v-if="user.distanceLabel">
+                距我 {{ user.distanceLabel }}
+              </span>
             </span>
           </span>
         </NuxtLink>
       </div>
 
       <div
-        v-else-if="searched && !error"
+        v-else-if="displaySearched && !error"
         class="discover-empty"
       >
-        <strong>{{ mode === 'nearby' ? '附近暂时没有公开位置用户' : '没有找到匹配的用户' }}</strong>
-        <p>{{ mode === 'nearby' ? '可以试试搜索账号或昵称。' : '换个关键词或地区再试试。' }}</p>
+        <strong>
+          {{ mode === 'nearby'
+            ? '暂时没有可推荐的用户'
+            : searchNearby
+              ? '同城暂时没有公开位置用户'
+              : '没有找到匹配的用户' }}
+        </strong>
+        <p>
+          {{ mode === 'nearby'
+            ? '有新的在线、活跃或同城用户时会显示在这里。'
+            : searchNearby
+              ? '可以先在隐私设置中公开位置，或改用关键词搜索。'
+              : '换个关键词或地区再试试。' }}
+        </p>
       </div>
 
       <div
@@ -455,13 +608,11 @@ onBeforeUnmount(() => {
         class="discover-empty"
       >
         <strong>输入关键词或地区开始搜索</strong>
-        <p>账号、昵称、简介以及省、市、区县都可以作为搜索条件。</p>
+        <p>账号、昵称、简介、省市区或同城位置都可以作为搜索条件。</p>
       </div>
     </section>
     <RegionPickerDialog
       v-model:show="regionPickerOpen"
-      :amap-key="systemConfig?.amapKey || ''"
-      :security-code="systemConfig?.amapSecurityCode || ''"
       :province="province"
       :city="city"
       :district="district"
@@ -566,6 +717,7 @@ onBeforeUnmount(() => {
 .discover-tabs button:focus-visible,
 .discover-submit:focus-visible,
 .discover-region-trigger:focus-visible,
+.discover-nearby-trigger:focus-visible,
 .discover-user-card:focus-visible {
   outline: 2px solid var(--nn-sky);
   outline-offset: 2px;
@@ -573,7 +725,7 @@ onBeforeUnmount(() => {
 
 .discover-search {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(220px, 0.8fr);
+  grid-template-columns: minmax(0, 1fr) minmax(190px, 0.6fr) auto;
   gap: 0.65rem;
   margin-top: 0.85rem;
 }
@@ -658,6 +810,41 @@ onBeforeUnmount(() => {
 
 .discover-region-trigger:hover {
   background: var(--nn-surface-hover);
+  border-color: var(--nn-line-sky);
+}
+
+.discover-region-trigger:disabled {
+  color: var(--nn-text-muted);
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.discover-nearby-trigger {
+  display: inline-flex;
+  min-height: 50px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0 0.9rem;
+  color: var(--nn-text-muted);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  background: var(--nn-surface);
+  border: 1px solid var(--nn-line);
+  border-radius: 12px;
+  transition:
+    color 0.16s ease,
+    border-color 0.16s ease,
+    background-color 0.16s ease;
+}
+
+.discover-nearby-trigger:hover,
+.discover-nearby-trigger.active {
+  color: var(--nn-sky);
+  background: rgb(91 206 250 / 12%);
   border-color: var(--nn-line-sky);
 }
 
@@ -920,6 +1107,12 @@ onBeforeUnmount(() => {
   line-height: 1.4;
   background: var(--nn-fill);
   border-radius: 999px;
+}
+
+.discover-user-meta .discover-online-chip {
+  color: #86efac;
+  background: rgb(34 197 94 / 12%);
+  box-shadow: inset 0 0 0 1px rgb(34 197 94 / 24%);
 }
 
 @media (max-width: 1100px) {

@@ -146,13 +146,37 @@ export interface DiscoverUser {
   bannerUrl: string | null
   bio: string | null
   ipLocation: string | null
-  distanceKm: number | null
+  distanceLabel: string | null
+  followerCount?: number
+}
+
+export interface RecommendedUser extends DiscoverUser {
+  followerCount: number
 }
 
 export interface DiscoverRegionSearchRequest {
   q?: string
-  polygons: Array<Array<[number, number]>>
+  province?: string
+  city?: string
+  district?: string
+  adcode?: string
   limit?: number
+}
+
+export type AmapDistrictLevel = 'country' | 'province' | 'city' | 'district'
+
+export interface AmapDistrictOption {
+  name: string
+  adcode: string
+  level: Exclude<AmapDistrictLevel, 'country'>
+}
+
+export interface AmapAdministrativeLocation {
+  country: string
+  province: string
+  city: string
+  district: string
+  formattedAddress: string
 }
 
 export function fetchCurrentUserSpace(
@@ -630,11 +654,10 @@ export async function fetchDiscoverUsersByRegion(
     },
     body: {
       q: body.q?.trim() || undefined,
-      polygons: body.polygons.map(polygon => (
-        {
-          points: polygon.map(([longitude, latitude]) => ({ longitude, latitude }))
-        }
-      )),
+      province: body.province?.trim() || undefined,
+      city: body.city?.trim() || undefined,
+      district: body.district?.trim() || undefined,
+      adcode: body.adcode?.trim() || undefined,
       limit: body.limit ?? 30
     },
     signal,
@@ -643,6 +666,76 @@ export async function fetchDiscoverUsersByRegion(
   })
   if (!['0', '200'].includes(String(response.code)) || !Array.isArray(response.data)) {
     throw new Error(response.message || response.msg || '地区用户加载失败')
+  }
+  return response.data
+}
+
+export async function fetchAmapDistrictOptions(
+  request: typeof $fetch,
+  accessToken: string,
+  keyword: string,
+  level: AmapDistrictLevel,
+  signal?: AbortSignal
+): Promise<AmapDistrictOption[]> {
+  const response = await request<ApiResponse<AmapDistrictOption[]>>(
+    '/api/users/location/districts',
+    {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      query: { keyword, level },
+      signal,
+      timeout: 10000,
+      retry: 0
+    }
+  )
+  if (!['0', '200'].includes(String(response.code)) || !Array.isArray(response.data)) {
+    throw new Error(response.message || response.msg || '行政区列表加载失败')
+  }
+  return response.data
+}
+
+export async function reverseGeocodeUserLocation(
+  request: typeof $fetch,
+  accessToken: string,
+  latitude: number,
+  longitude: number,
+  signal?: AbortSignal
+): Promise<AmapAdministrativeLocation | null> {
+  const response = await request<ApiResponse<AmapAdministrativeLocation | null>>(
+    '/api/users/location/reverse',
+    {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      query: { latitude, longitude },
+      signal,
+      timeout: 10000,
+      retry: 0
+    }
+  )
+  if (!['0', '200'].includes(String(response.code))) {
+    throw new Error(response.message || response.msg || '位置解析失败')
+  }
+  return response.data
+}
+
+export async function fetchRecommendedUsers(
+  request: typeof $fetch,
+  accessToken: string,
+  limit = 30,
+  signal?: AbortSignal
+): Promise<RecommendedUser[]> {
+  const response = await request<ApiResponse<RecommendedUser[]>>(
+    '/api/users/discover/recommended',
+    {
+      headers: {
+        Authorization: `Bearer ${accessToken}`
+      },
+      query: { limit },
+      signal,
+      timeout: 10000,
+      retry: 0
+    }
+  )
+  if (!['0', '200'].includes(String(response.code)) || !Array.isArray(response.data)) {
+    throw new Error(response.message || response.msg || '推荐用户加载失败')
   }
   return response.data
 }

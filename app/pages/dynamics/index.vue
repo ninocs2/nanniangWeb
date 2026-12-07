@@ -9,7 +9,6 @@ import {
   SquarePen
 } from 'lucide-vue-next'
 import {
-  dynamicVideoThumbnailUrl,
   fetchDynamicCommentSummaries,
   fetchPublicDynamicsFeed,
   type DynamicCommentSummary,
@@ -22,14 +21,6 @@ definePageMeta({
 })
 
 type ViewMode = 'grid' | 'list'
-
-const STANDARD_MEDIA_RATIOS = [
-  { label: '9:16', value: 9 / 16 },
-  { label: '3:4', value: 3 / 4 },
-  { label: '1:1', value: 1 },
-  { label: '4:3', value: 4 / 3 },
-  { label: '16:9', value: 16 / 9 }
-] as const
 
 const { $api } = useNuxtApp()
 const { data: systemConfig } = useSystemConfig()
@@ -130,30 +121,6 @@ const locationText = (item: DynamicItem) => (
   || [item.province, item.city, item.district].filter(Boolean).join(' ')
 )
 
-const lockMediaAspectRatio = (event: Event) => {
-  const image = event.currentTarget
-  if (
-    !(image instanceof HTMLImageElement)
-    || !image.naturalWidth
-    || !image.naturalHeight
-  ) return
-
-  const sourceRatio = image.naturalWidth / image.naturalHeight
-  const ratio = STANDARD_MEDIA_RATIOS.reduce((closest, candidate) => {
-    const candidateDistance = Math.abs(
-      Math.log(sourceRatio / candidate.value)
-    )
-    const closestDistance = Math.abs(
-      Math.log(sourceRatio / closest.value)
-    )
-    return candidateDistance < closestDistance ? candidate : closest
-  })
-
-  image.dataset.mediaRatio = ratio.label
-  image.style.setProperty('--media-ratio', String(ratio.value))
-  image.style.setProperty('--media-max-width', `${Math.round(420 * ratio.value)}px`)
-}
-
 const setViewMode = (mode: ViewMode) => {
   viewMode.value = mode
 }
@@ -245,9 +212,7 @@ useSeoMeta({
                 <span class="nn-skeleton" />
                 <span class="nn-skeleton" />
               </div>
-              <div class="row-media row-media--single">
-                <span class="nn-skeleton dynamic-list-skeleton-media" />
-              </div>
+              <span class="nn-skeleton skeleton-media-block skeleton-media-block--row" />
             </div>
             <aside class="row-comments">
               <header>
@@ -300,9 +265,7 @@ useSeoMeta({
               <span class="nn-skeleton" />
               <span class="nn-skeleton" />
             </div>
-            <div class="dynamic-card-media media-single">
-              <span class="nn-skeleton dynamic-grid-skeleton-media" />
-            </div>
+            <span class="nn-skeleton skeleton-media-block" />
           </article>
         </section>
       </div>
@@ -373,35 +336,11 @@ useSeoMeta({
             <p class="dynamic-content dynamic-content-link">
               {{ item.content }}
             </p>
-            <div
+            <DynamicMediaStrip
               v-if="item.media?.length"
-              class="dynamic-card-media"
-              :class="{
-                'media-single': item.media.length === 1,
-                'media-double': item.media.length === 2
-              }"
-            >
-              <template
-                v-for="media in item.media.slice(0, 3)"
-                :key="media.id || media.url"
-              >
-                <img
-                  v-if="media.mediaType === 'VIDEO'"
-                  :src="dynamicVideoThumbnailUrl(media.id)"
-                  alt="动态视频缩略图"
-                  loading="lazy"
-                  @load="lockMediaAspectRatio"
-                >
-                <img
-                  v-else
-                  :src="media.url"
-                  alt="动态图片"
-                  loading="lazy"
-                  @load="lockMediaAspectRatio"
-                >
-              </template>
-              <span v-if="item.media.length > 3">+{{ item.media.length - 3 }}</span>
-            </div>
+              :media="item.media"
+              :max-count="3"
+            />
             <footer v-if="locationText(item)">
               <span>
                 <MapPin :size="14" />
@@ -448,35 +387,13 @@ useSeoMeta({
               <p class="row-content">
                 {{ item.content }}
               </p>
-              <div
+              <DynamicMediaStrip
                 v-if="item.media?.length"
-                class="row-media"
-                :class="{
-                  'row-media--single': item.media.length === 1,
-                  'row-media--pair': item.media.length === 2
-                }"
-              >
-                <template
-                  v-for="media in item.media.slice(0, 4)"
-                  :key="media.id || media.url"
-                >
-                  <img
-                    v-if="media.mediaType === 'VIDEO'"
-                    :src="dynamicVideoThumbnailUrl(media.id)"
-                    alt="动态视频缩略图"
-                    loading="lazy"
-                    @load="lockMediaAspectRatio"
-                  >
-                  <img
-                    v-else
-                    :src="media.url"
-                    alt="动态图片"
-                    loading="lazy"
-                    @load="lockMediaAspectRatio"
-                  >
-                </template>
-                <span v-if="item.media.length > 4">+{{ item.media.length - 4 }}</span>
-              </div>
+                variant="row"
+                :media="item.media"
+                :max-count="4"
+                :base-max-width="520"
+              />
               <span
                 v-if="locationText(item)"
                 class="row-location"
@@ -822,23 +739,20 @@ useSeoMeta({
   width: 58%;
 }
 
-.dynamic-grid-skeleton-card .dynamic-card-media.media-single {
+/* 加载骨架里的媒体占位，与真实媒体保持同样的圆角和高度。 */
+.skeleton-media-block {
+  display: block;
   width: 100%;
-  grid-template-columns: minmax(0, 1fr);
+  aspect-ratio: 4 / 3;
+  margin-top: 0.75rem;
+  border-radius: 12px;
 }
 
-.dynamic-card-media > .dynamic-grid-skeleton-media {
-  display: block;
-  position: relative;
-  inset: auto;
-  width: 100%;
-  min-width: 0;
-  height: auto;
-  aspect-ratio: 4 / 3;
-  padding: 0;
-  grid-column: 1 / -1;
-  background-color: var(--nn-fill);
-  border-radius: 12px;
+.skeleton-media-block--row {
+  width: min(100%, 280px);
+  height: 168px;
+  aspect-ratio: auto;
+  margin-top: 0.7rem;
 }
 
 .dynamic-card:focus-visible,
@@ -943,70 +857,6 @@ useSeoMeta({
   -webkit-line-clamp: unset;
 }
 
-.dynamic-card-media {
-  display: grid;
-  position: relative;
-  align-items: start;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.3rem;
-  margin-top: 0.75rem;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  overflow: hidden;
-  border-radius: 12px;
-}
-
-.dynamic-card-media img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-  background: var(--nn-well);
-}
-
-.dynamic-card-media.media-single {
-  grid-template-columns: 1fr;
-}
-
-.dynamic-card-media.media-single {
-  width: 100%;
-  max-width: 100%;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.dynamic-card-media.media-single img {
-  --media-ratio: 4 / 3;
-  justify-self: start;
-  width: 100%;
-  max-width: 100%;
-  height: auto;
-  max-height: none;
-  aspect-ratio: var(--media-ratio);
-  object-fit: cover;
-}
-
-.dynamic-card-media.media-double {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.dynamic-card-media > span,
-.row-media > span {
-  display: grid;
-  position: absolute;
-  top: 0.4rem;
-  right: 0.4rem;
-  min-width: 26px;
-  height: 22px;
-  padding: 0 0.35rem;
-  color: var(--nn-on-media);
-  font-size: 0.75rem;
-  background: var(--nn-media);
-  border-radius: 999px;
-  place-items: center;
-}
-
 .dynamic-card footer {
   display: flex;
   align-items: center;
@@ -1104,24 +954,6 @@ useSeoMeta({
   width: 64%;
 }
 
-.dynamic-list-skeleton-row .row-media--single {
-  width: min(100%, 280px);
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.row-media > .dynamic-list-skeleton-media {
-  display: block;
-  position: relative;
-  inset: auto;
-  width: 100%;
-  min-width: 0;
-  height: 168px;
-  aspect-ratio: auto;
-  padding: 0;
-  background-color: var(--nn-fill);
-  border-radius: 12px;
-}
-
 .dynamic-list-skeleton-comment-label {
   width: 4.5rem;
   height: 0.68rem;
@@ -1188,46 +1020,6 @@ useSeoMeta({
 
 .row-content:hover {
   color: var(--nn-text);
-}
-
-.row-media {
-  display: grid;
-  position: relative;
-  align-items: start;
-  width: min(100%, 520px);
-  max-width: 100%;
-  min-width: 0;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.35rem;
-  margin-top: 0.7rem;
-  overflow: hidden;
-}
-
-.row-media img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-  background: var(--nn-well);
-  border-radius: 12px;
-}
-
-.row-media--single {
-  width: min(100%, 520px);
-  max-width: min(100%, 520px);
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.row-media--single img {
-  --media-ratio: 4 / 3;
-  justify-self: start;
-  width: min(100%, var(--media-max-width, 520px));
-  max-width: min(100%, var(--media-max-width, 520px));
-  height: auto;
-  max-height: none;
-  aspect-ratio: var(--media-ratio);
-  object-fit: cover;
 }
 
 .row-location {
@@ -1447,18 +1239,6 @@ useSeoMeta({
     -webkit-line-clamp: 3;
   }
 
-  .dynamic-card-media {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .dynamic-card-media.media-single {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .dynamic-card-media.media-double {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .dynamic-card footer {
     align-items: flex-start;
     margin-top: 0.75rem;
@@ -1476,27 +1256,9 @@ useSeoMeta({
     min-width: 0;
   }
 
-  .row-body,
-  .dynamic-card-media,
-  .row-media,
-  .row-media--single,
-  .dynamic-card-media img,
-  .row-media img {
+  .row-body {
     max-width: 100%;
     min-width: 0;
-  }
-
-  .row-media,
-  .row-media--single {
-    width: calc(100% + 44px + 0.7rem);
-    max-width: none;
-    margin-top: 0.9rem;
-    margin-left: calc(-44px - 0.7rem);
-  }
-
-  .row-media--single img {
-    width: 100%;
-    max-width: 100%;
   }
 
   .row-avatar {

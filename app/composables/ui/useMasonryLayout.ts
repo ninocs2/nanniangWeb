@@ -59,9 +59,10 @@ export const useMasonryLayout = (
         styles.getPropertyValue('--masonry-columns')
       ) || 1)
     )
-    const gap = Number.parseFloat(
-      styles.getPropertyValue('--masonry-gap')
-    ) || 0
+    /* --masonry-gap 带单位（如 0.75rem），必须读解析后的 column-gap 才是像素值。 */
+    const gap = Number.parseFloat(styles.columnGap)
+      || Number.parseFloat(styles.getPropertyValue('--masonry-gap'))
+      || 0
     const columnWidth = Math.max(
       0,
       (element.clientWidth - gap * (columns - 1)) / columns

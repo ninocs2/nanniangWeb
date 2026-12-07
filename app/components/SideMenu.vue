@@ -14,8 +14,8 @@ import {
 import { sideMenuItems } from '@/utils/side-menu'
 import type { SideMenuItem } from '@/utils/side-menu'
 import { useSystemConfig } from '@/api/system'
-import { useNotificationUnread } from '@/composables/useNotificationUnread'
-import { useOnlinePresence } from '@/composables/useOnlinePresence'
+import { useNotificationUnread } from '@/composables/realtime/useNotificationUnread'
+import { useOnlinePresence } from '@/composables/realtime/useOnlinePresence'
 
 const emit = defineEmits<{
   logout: []
@@ -61,16 +61,18 @@ const desktopMenuItems = computed(() => (
   ))
 ))
 const onlinePresenceLabel = computed(() => {
+  if (!isLoggedIn.value) return '登录后显示在线人数'
   if (!onlinePresenceConnected.value || onlineCount.value === null) {
     return '在线人数连接中'
   }
   return `${onlineCount.value} 人在线`
 })
-const mobileOnlinePresenceLabel = computed(() => (
-  onlinePresenceConnected.value && onlineCount.value !== null
+const mobileOnlinePresenceLabel = computed(() => {
+  if (!isLoggedIn.value) return '登录后查看在线人数'
+  return onlinePresenceConnected.value && onlineCount.value !== null
     ? `${onlineCount.value} 人在线`
     : '在线连接中'
-))
+})
 const mobileProfilePath = computed(() => (
   isLoggedIn.value && userAccount.value ? `/@${userAccount.value}` : '/taffy'
 ))

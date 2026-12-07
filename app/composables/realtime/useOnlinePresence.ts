@@ -9,6 +9,16 @@ interface OnlineWebSocketConfig {
 interface OnlinePresencePayload {
   event?: string
   onlineCount?: unknown
+  onlineUserCount?: unknown
+  onlineUsers?: unknown
+}
+
+export interface OnlinePresenceUser {
+  account: string
+  userName: string
+  avatarUrl: string | null
+  bannerUrl: string | null
+  bio: string | null
 }
 
 const CONFIG_PATH = '/api/system/online-websocket'
@@ -16,13 +26,33 @@ const HEARTBEAT_INTERVAL_MS = 25_000
 const STALE_CONNECTION_MS = 60_000
 const MAX_RECONNECT_DELAY_MS = 30_000
 
-export function useOnlinePresence() {
+export function useOnlinePresenceState() {
   const onlineCount = useState<number | null>('online-presence-count', () => null)
+  const onlineUserCount = useState<number>('online-presence-user-count', () => 0)
+  const onlineUsers = useState<OnlinePresenceUser[]>('online-presence-users', () => [])
   const connected = useState<boolean>('online-presence-connected', () => false)
+  return {
+    onlineCount,
+    onlineUserCount,
+    onlineUsers,
+    connected
+  }
+}
+
+export function useOnlinePresence() {
+  const {
+    onlineCount,
+    onlineUserCount,
+    onlineUsers,
+    connected
+  } = useOnlinePresenceState()
+  const { isLoggedIn, accessToken } = useAuthSession()
 
   if (!import.meta.client) {
     return {
       onlineCount,
+      onlineUserCount,
+      onlineUsers,
       connected
     }
   }
@@ -43,7 +73,7 @@ export function useOnlinePresence() {
   }
 
   const scheduleReconnect = () => {
-    if (disposed || reconnectTimer) return
+    if (disposed || !accessToken.value || reconnectTimer) return
     const delay = Math.min(
       1000 * (2 ** Math.min(reconnectAttempt, 5)),
       MAX_RECONNECT_DELAY_MS
@@ -79,6 +109,22 @@ export function useOnlinePresence() {
       }
       lastMessageAt = Date.now()
       onlineCount.value = payload.onlineCount
+      onlineUserCount.value = typeof payload.onlineUserCount === 'number'
+        && Number.isSafeInteger(payload.onlineUserCount)
+        && payload.onlineUserCount >= 0
+        ? payload.onlineUserCount
+        : 0
+      onlineUsers.value = Array.isArray(payload.onlineUsers)
+        ? payload.onlineUsers.filter((value): value is OnlinePresenceUser => {
+            if (typeof value !== 'object' || value === null) return false
+            const user = value as Record<string, unknown>
+            return typeof user.account === 'string'
+              && typeof user.userName === 'string'
+              && (user.avatarUrl === undefined || typeof user.avatarUrl === 'string' || user.avatarUrl === null)
+              && (user.bannerUrl === undefined || typeof user.bannerUrl === 'string' || user.bannerUrl === null)
+              && (user.bio === undefined || typeof user.bio === 'string' || user.bio === null)
+          })
+        : []
       connected.value = true
     } catch {
       // 非约定消息直接忽略，保持连接继续接收状态更新。
@@ -87,6 +133,8 @@ export function useOnlinePresence() {
 
   const connect = async () => {
     if (disposed
+      || !isLoggedIn.value
+      || !accessToken.value
       || socket?.readyState === WebSocket.OPEN
       || socket?.readyState === WebSocket.CONNECTING) {
       return
@@ -95,6 +143,9 @@ export function useOnlinePresence() {
     const currentAttempt = ++connectAttempt
     try {
       const config = await $fetch<OnlineWebSocketConfig>(CONFIG_PATH, {
+        headers: accessToken.value
+          ? { Authorization: `Bearer ${accessToken.value}` }
+          : undefined,
         timeout: 5000,
         retry: 0
       })
@@ -117,6 +168,8 @@ export function useOnlinePresence() {
         if (socket !== activeSocket) return
         socket = null
         connected.value = false
+        onlineUserCount.value = 0
+        onlineUsers.value = []
         clearHeartbeat()
         scheduleReconnect()
       }
@@ -125,6 +178,24 @@ export function useOnlinePresence() {
       scheduleReconnect()
     }
   }
+
+  watch(accessToken, () => {
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer)
+      reconnectTimer = undefined
+    }
+    connectAttempt += 1
+    const activeSocket = socket
+    socket = null
+    activeSocket?.close()
+    clearHeartbeat()
+    connected.value = false
+    onlineCount.value = null
+    onlineUserCount.value = 0
+    onlineUsers.value = []
+    reconnectAttempt = 0
+    if (!disposed && accessToken.value) void connect()
+  })
 
   onMounted(() => {
     void connect()
@@ -139,6 +210,9 @@ export function useOnlinePresence() {
     }
     clearHeartbeat()
     connected.value = false
+    onlineCount.value = null
+    onlineUserCount.value = 0
+    onlineUsers.value = []
     const activeSocket = socket
     socket = null
     activeSocket?.close()
@@ -146,6 +220,8 @@ export function useOnlinePresence() {
 
   return {
     onlineCount,
+    onlineUserCount,
+    onlineUsers,
     connected
   }
 }

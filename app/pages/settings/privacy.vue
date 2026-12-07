@@ -12,13 +12,12 @@ import {
   Users
 } from 'lucide-vue-next'
 import {
+  reverseGeocodeUserLocation,
   updateCurrentUserPrivacy,
   type PrivacySettingsRequest
 } from '@/api/users'
 import { isAuthSuccess } from '@/api/auth'
-import { useSystemConfig } from '@/api/system'
 import { alertService } from '@/utils/alertService'
-import { resolveAmapAdministrativeLocation } from '@/utils/amap'
 import SettingsNav from '@/components/settings/SettingsNav.vue'
 
 definePageMeta({
@@ -28,7 +27,6 @@ definePageMeta({
 const router = useRouter()
 const { $api } = useNuxtApp()
 const { session, isLoggedIn, accessToken, setSession } = useAuthSession()
-const { data: systemConfig } = useSystemConfig()
 const userInfo = computed(() => session.value?.user ?? null)
 const saving = ref(false)
 const locating = ref(false)
@@ -154,15 +152,15 @@ const clearLocation = () => {
 }
 
 const resolveAdministrativeLocation = async (latitude: number, longitude: number) => {
-  const amapKey = String(systemConfig.value?.amapKey || '').trim()
-  if (!amapKey) return false
+  if (!accessToken.value) return false
   try {
-    const administrative = await resolveAmapAdministrativeLocation(
-      amapKey,
-      String(systemConfig.value?.amapSecurityCode || ''),
-      longitude,
-      latitude
+    const administrative = await reverseGeocodeUserLocation(
+      $api,
+      accessToken.value,
+      latitude,
+      longitude
     )
+    if (!administrative) return false
     form.ipLocation = [
       administrative.country,
       administrative.province,

@@ -2,10 +2,10 @@
 <script setup lang="ts">
 import { Check, ChevronRight, MapPin, RotateCcw, X } from 'lucide-vue-next'
 import {
-  searchAmapSubdistricts,
+  fetchAmapDistrictOptions,
   type AmapDistrictLevel,
   type AmapDistrictOption
-} from '@/utils/amap'
+} from '@/api/users'
 
 export interface RegionSelection {
   province: string
@@ -17,13 +17,10 @@ export interface RegionSelection {
 
 const props = withDefaults(defineProps<{
   show: boolean
-  amapKey: string
-  securityCode?: string
   province?: string
   city?: string
   district?: string
 }>(), {
-  securityCode: '',
   province: '',
   city: '',
   district: ''
@@ -33,6 +30,8 @@ const emit = defineEmits<{
   'update:show': [value: boolean]
   'confirm': [selection: RegionSelection | null]
 }>()
+const { $api } = useNuxtApp()
+const { accessToken } = useAuthSession()
 
 const provinces = ref<AmapDistrictOption[]>([])
 const cities = ref<AmapDistrictOption[]>([])
@@ -64,16 +63,8 @@ const loadOptions = async (
   keyword: string,
   level: AmapDistrictLevel
 ): Promise<AmapDistrictOption[]> => {
-  if (!props.amapKey) {
-    error.value = '未配置高德地图 Key'
-    return []
-  }
-  return searchAmapSubdistricts(
-    props.amapKey,
-    props.securityCode,
-    keyword,
-    level
-  )
+  if (!accessToken.value) return []
+  return fetchAmapDistrictOptions($api, accessToken.value, keyword, level)
 }
 
 const initialize = async () => {

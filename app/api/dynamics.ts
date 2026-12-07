@@ -1,5 +1,6 @@
 import type { ApiResponse } from './types'
 import {
+  readMediaDimensions,
   uploadFileWithPresignedFlow,
   type PresignedUploadTicket,
   type UploadProgressHandler
@@ -38,6 +39,8 @@ export interface DynamicMedia {
   url: string
   mimeType: string | null
   sizeBytes: number
+  width: number | null
+  height: number | null
 }
 
 export interface DynamicItem {
@@ -70,6 +73,8 @@ export interface UploadedDynamicMedia {
   mediaType: 'IMAGE' | 'VIDEO'
   mimeType: string
   sizeBytes: number
+  width: number | null
+  height: number | null
   expiresAt: string
 }
 
@@ -444,6 +449,10 @@ async function uploadDynamicMediaDirect(
   type: 'image' | 'video',
   onProgress?: UploadProgressHandler
 ): Promise<ApiResponse<UploadedDynamicMedia>> {
+  const dimensions = await readMediaDimensions(file, type).catch(() => ({
+    width: null,
+    height: null
+  }))
   return uploadFileWithPresignedFlow<UploadedDynamicMedia, DynamicUploadTicket>({
     request,
     accessToken,
@@ -456,7 +465,11 @@ async function uploadDynamicMediaDirect(
       sizeBytes: file.size
     },
     completePath: '/api/uploads/dynamic/complete',
-    completeBody: ticket => ({ assetId: ticket.assetId }),
+    completeBody: ticket => ({
+      assetId: ticket.assetId,
+      width: dimensions.width,
+      height: dimensions.height
+    }),
     discardPath: '/api/uploads/assets/discard',
     discardBody: ticket => ({ assetIds: [ticket.assetId] })
   })

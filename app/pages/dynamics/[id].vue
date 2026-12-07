@@ -21,6 +21,7 @@ import {
   createDynamicComment,
   deleteDynamic,
   deleteDynamicComment,
+  dynamicVideoThumbnailUrl,
   fetchDynamicComments,
   fetchDynamicDetail,
   fetchDynamicInteractions,
@@ -34,7 +35,7 @@ import {
   type DynamicInteractionState,
   type DynamicItem
 } from '@/api/dynamics'
-import { useMobileAutoGrowTextarea } from '@/composables/useMobileAutoGrowTextarea'
+import { useMobileAutoGrowTextarea } from '@/composables/ui/useMobileAutoGrowTextarea'
 import { useSystemConfig } from '@/api/system'
 import { publicProfilePath } from '@/api/users'
 import { alertService } from '@/utils/alertService'
@@ -43,6 +44,7 @@ import ConfirmDialog from '@/components/window/ConfirmDialog.vue'
 const route = useRoute()
 const { $api } = useNuxtApp()
 const { session, isLoggedIn, accessToken } = useAuthSession()
+const requestUrl = useRequestURL()
 const rawId = String(route.params.id ?? '')
 if (!/^[1-9]\d*$/.test(rawId)) {
   throw createError({ statusCode: 404, statusMessage: '动态不存在' })
@@ -191,11 +193,15 @@ const amapUrl = computed(() => {
     + '&src=nanniang&coordinate=gaode&callnative=1'
 })
 
-const formatTime = computed(() => {
-  const value = dynamic.value.createdAt
+const parseDynamicDate = (value: string) => {
   const normalized = /(?:Z|[+-]\d{2}:\d{2})$/i.test(value) ? value : `${value}Z`
   const date = new Date(normalized)
-  if (!Number.isFinite(date.getTime())) return '时间未知'
+  return Number.isFinite(date.getTime()) ? date : null
+}
+
+const formatTime = computed(() => {
+  const date = parseDynamicDate(dynamic.value.createdAt)
+  if (!date) return '时间未知'
   return new Intl.DateTimeFormat('zh-CN', {
     year: 'numeric',
     month: 'long',
@@ -444,18 +450,185 @@ const removeRepost = async () => {
   }
 }
 
-useSeoMeta({
-  title: () => `${dynamic.value.userName || dynamic.value.userAccount}的动态`,
-  description: () => dynamic.value.content.slice(0, 160),
-  ogTitle: () => `${dynamic.value.userName || dynamic.value.userAccount}的动态`,
-  ogDescription: () => dynamic.value.content.slice(0, 160)
+const SITE_NAME = '男娘❀femboy'
+const authorName = computed(() => (
+  dynamic.value.userName?.trim() || dynamic.value.userAccount
+))
+const plainContent = computed(() => (
+  dynamic.value.content.replace(/\s+/g, ' ').trim()
+))
+const truncateSeoText = (value: string, maxLength: number) => {
+  const characters = Array.from(value)
+  return characters.length > maxLength
+    ? `${characters.slice(0, maxLength).join('').trimEnd()}…`
+    : value
+}
+const contentExcerpt = computed(() => (
+  truncateSeoText(plainContent.value, 28) || '分享了一条新动态'
+))
+const seoHeading = computed(() => (
+  `${authorName.value}的动态：${truncateSeoText(plainContent.value, 48) || '分享了一条新动态'}`
+))
+const seoTitle = computed(() => (
+  `${authorName.value}的动态：${contentExcerpt.value}｜${SITE_NAME}`
+))
+const seoDescription = computed(() => {
+  const parts = [
+    `${authorName.value}在男娘社区发布的动态：`
+    + (truncateSeoText(plainContent.value, 110) || '分享了一条新动态')
+  ]
+  if (locationText.value) parts.push(`位置：${locationText.value}`)
+  return truncateSeoText(parts.join(' '), 160)
 })
+const canonicalUrl = computed(() => (
+  new URL(route.path, requestUrl.origin).href
+))
+const publishedAt = computed(() => (
+  parseDynamicDate(dynamic.value.createdAt)?.toISOString()
+))
+const toAbsoluteUrl = (value: string | null | undefined) => {
+  if (!value) return undefined
+  try {
+    return new URL(value, requestUrl.origin).href
+  } catch {
+    return undefined
+  }
+}
+const socialImage = computed(() => {
+  const first = dynamic.value.media[0]
+  if (first) {
+    return toAbsoluteUrl(
+      first.mediaType === 'VIDEO'
+        ? dynamicVideoThumbnailUrl(first.id)
+        : first.url
+    )
+  }
+  return toAbsoluteUrl(dynamic.value.userAvatarUrl || systemConfig.value?.defaultAvatarUrl)
+})
+const structuredImages = computed(() => (
+  dynamic.value.media
+    .filter(media => media.mediaType === 'IMAGE')
+    .map(media => toAbsoluteUrl(media.url))
+    .filter((url): url is string => Boolean(url))
+))
+const profileUrl = computed(() => (
+  new URL(publicProfilePath(dynamic.value.userAccount), requestUrl.origin).href
+))
+const structuredData = computed(() => {
+  const data: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'SocialMediaPosting',
+    '@id': `${canonicalUrl.value}#social-media-posting`,
+    'url': canonicalUrl.value,
+    'mainEntityOfPage': {
+      '@type': 'WebPage',
+      '@id': canonicalUrl.value
+    },
+    'headline': seoHeading.value,
+    'articleBody': plainContent.value,
+    'datePublished': publishedAt.value,
+    'inLanguage': 'zh-CN',
+    'isAccessibleForFree': true,
+    'author': {
+      '@type': 'Person',
+      'name': authorName.value,
+      'alternateName': `@${dynamic.value.userAccount}`,
+      'url': profileUrl.value,
+      'image': toAbsoluteUrl(dynamic.value.userAvatarUrl)
+    },
+    'interactionStatistic': [
+      {
+        '@type': 'LikeAction',
+        'interactionType': 'https://schema.org/LikeAction',
+        'userInteractionCount': interactionState.value.likeCount
+      },
+      {
+        '@type': 'CommentAction',
+        'interactionType': 'https://schema.org/CommentAction',
+        'userInteractionCount': dynamic.value.commentCount
+      },
+      {
+        '@type': 'ShareAction',
+        'interactionType': 'https://schema.org/ShareAction',
+        'userInteractionCount': interactionState.value.repostCount
+      }
+    ]
+  }
+  if (structuredImages.value.length) data.image = structuredImages.value
+  if (locationText.value) {
+    data.locationCreated = {
+      '@type': 'Place',
+      'name': locationText.value,
+      ...(hasCoordinates.value
+        ? {
+            geo: {
+              '@type': 'GeoCoordinates',
+              'latitude': dynamic.value.latitude,
+              'longitude': dynamic.value.longitude
+            }
+          }
+        : {})
+    }
+  }
+  const videos = dynamic.value.media
+    .filter(media => media.mediaType === 'VIDEO')
+    .map(media => ({
+      '@type': 'VideoObject',
+      'name': `${authorName.value}发布的动态视频`,
+      'description': contentExcerpt.value,
+      'contentUrl': toAbsoluteUrl(media.url),
+      'thumbnailUrl': [toAbsoluteUrl(dynamicVideoThumbnailUrl(media.id))],
+      'uploadDate': publishedAt.value
+    }))
+  if (videos.length) data.video = videos
+  return data
+})
+
+useSeoMeta({
+  title: seoTitle,
+  description: seoDescription,
+  robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+  ogTitle: seoTitle,
+  ogDescription: seoDescription,
+  ogType: 'article',
+  ogUrl: canonicalUrl,
+  ogLocale: 'zh_CN',
+  ogSiteName: SITE_NAME,
+  ogImage: socialImage,
+  ogImageAlt: seoHeading,
+  articlePublishedTime: publishedAt,
+  twitterCard: () => socialImage.value ? 'summary_large_image' : 'summary',
+  twitterTitle: seoTitle,
+  twitterDescription: seoDescription,
+  twitterImage: socialImage,
+  twitterImageAlt: seoHeading
+})
+
+useHead(() => ({
+  link: [
+    {
+      rel: 'canonical',
+      href: canonicalUrl.value
+    }
+  ],
+  script: [
+    {
+      key: 'dynamic-social-media-posting',
+      type: 'application/ld+json',
+      innerHTML: JSON.stringify(structuredData.value).replace(/</g, '\\u003c')
+    }
+  ]
+}))
 </script>
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
   <main class="dynamic-detail-page">
     <article class="dynamic-detail">
+      <h1 class="dynamic-seo-heading">
+        {{ seoHeading }}
+      </h1>
+
       <nav class="detail-nav">
         <NuxtLink
           to="/dynamics"
@@ -571,7 +744,7 @@ useSeoMeta({
         }"
       >
         <template
-          v-for="media in dynamic.media"
+          v-for="(media, mediaIndex) in dynamic.media"
           :key="media.id || media.url"
         >
           <button
@@ -590,7 +763,7 @@ useSeoMeta({
             <img
               v-else
               :src="media.url"
-              alt="动态图片"
+              :alt="`${authorName}发布的动态图片 ${mediaIndex + 1}`"
               loading="lazy"
             >
             <span class="media-open-hint">
@@ -902,6 +1075,18 @@ useSeoMeta({
 .dynamic-detail {
   width: min(100%, 800px);
   margin: 0 auto;
+}
+
+.dynamic-seo-heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  white-space: nowrap;
+  border: 0;
+  clip-path: inset(50%);
 }
 
 .pin-mark {

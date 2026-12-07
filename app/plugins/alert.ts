@@ -5,7 +5,7 @@ import {
   LEGACY_AUTH_STORAGE_KEY,
   isAccessTokenValid,
   useAuthSessionState
-} from '~/composables/useAuthSession'
+} from '~/composables/auth/useAuthSession'
 
 type ApiRecord = Record<string, unknown>
 

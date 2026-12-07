@@ -3,7 +3,7 @@ import { fetchCurrentUserSpace } from '@/api/users'
 import {
   isAccessTokenValid,
   useAuthSession
-} from '@/composables/useAuthSession'
+} from '@/composables/auth/useAuthSession'
 
 const TOKEN_REFRESH_THRESHOLD_MS = 5 * 60 * 1000
 

@@ -25,7 +25,7 @@ import {
 } from '@/api/dynamics'
 import ChatMessageSkeleton from '@/components/notifications/ChatMessageSkeleton.vue'
 import { normalizePublicAccount, publicProfilePath } from '@/api/users'
-import { useNotificationUnread } from '@/composables/useNotificationUnread'
+import { useNotificationUnread } from '@/composables/realtime/useNotificationUnread'
 import { useSystemConfig } from '@/api/system'
 
 definePageMeta({

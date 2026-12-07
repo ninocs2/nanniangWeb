@@ -3,7 +3,7 @@ import { alertService } from '~/utils/alertService'
 import {
   isAuthSessionValid,
   useAuthSessionState
-} from '~/composables/useAuthSession'
+} from '~/composables/auth/useAuthSession'
 
 export default defineNuxtRouteMiddleware((to, from) => {
   if (to.path !== '/taffy') return
