@@ -37,6 +37,8 @@ let map: any
 let heatmap: any
 let amapPromise: Promise<any> | null = null
 let heatController: AbortController | undefined
+let mapResizeObserver: ResizeObserver | undefined
+let resizeFrame = 0
 let disposed = false
 let cityRequestId = 0
 
@@ -76,6 +78,32 @@ function heatPointData() {
       lat,
       count: point.userCount
     }
+  })
+}
+
+function heatmapDataset() {
+  const data = heatPointData()
+  const sortedCounts = data.map(point => point.count).sort((left, right) => left - right)
+  const percentile = sortedCounts[
+    Math.min(sortedCounts.length - 1, Math.floor(sortedCounts.length * 0.95))
+  ] ?? 1
+  return { data, max: Math.max(1, percentile) }
+}
+
+function refreshMapSize() {
+  if (disposed || !map) return
+  map.resize()
+  if (!heatmap || !result.value) return
+  const dataset = heatmapDataset()
+  heatmap.show?.()
+  heatmap.setDataSet(dataset)
+}
+
+function scheduleMapResize() {
+  if (disposed || resizeFrame) return
+  resizeFrame = requestAnimationFrame(() => {
+    resizeFrame = 0
+    refreshMapSize()
   })
 }
 
@@ -228,15 +256,10 @@ async function detectViewerCity() {
 
 function updateHeatmap() {
   if (!map || !window.AMap || !result.value) return
-  const data = heatPointData()
-  const sortedCounts = data.map(point => point.count).sort((left, right) => left - right)
-  const percentile = sortedCounts[
-    Math.min(sortedCounts.length - 1, Math.floor(sortedCounts.length * 0.95))
-  ] ?? 1
-  const max = Math.max(1, percentile)
 
   const applyData = () => {
     if (disposed || !map) return
+    map.resize()
     if (!heatmap) {
       heatmap = new window.AMap.HeatMap(map, {
         radius: 30,
@@ -250,8 +273,10 @@ function updateHeatmap() {
         }
       })
     }
-    heatmap.setDataSet({ data, max })
-    fitHeatmap(data)
+    const dataset = heatmapDataset()
+    heatmap.show?.()
+    heatmap.setDataSet(dataset)
+    fitHeatmap(dataset.data)
   }
 
   if (window.AMap.HeatMap) {
@@ -280,7 +305,7 @@ async function loadHeatmap() {
 }
 
 async function initialize() {
-  if (!container.value || disposed) return
+  if (!container.value || disposed || mapLoading.value) return
   if (!props.amapKey) {
     error.value = '未配置高德地图 Key，请在系统配置中设置 amap_key'
     return
@@ -298,6 +323,14 @@ async function initialize() {
       resizeEnable: true
     })
     ready.value = true
+    map.on?.('complete', scheduleMapResize)
+    if (window.ResizeObserver) {
+      mapResizeObserver?.disconnect()
+      mapResizeObserver = new ResizeObserver(scheduleMapResize)
+      mapResizeObserver.observe(container.value)
+    }
+    await nextTick()
+    scheduleMapResize()
     await loadHeatmap()
     void detectViewerCity()
   } catch {
@@ -319,13 +352,17 @@ watch(() => colorMode.value, (value) => {
   map?.setMapStyle(value === 'dark' ? 'amap://styles/dark' : 'amap://styles/normal')
 })
 
-onMounted(() => {
-  void initialize()
-})
+watch(container, (element) => {
+  if (element && !map) void initialize()
+}, { flush: 'post' })
 
 onBeforeUnmount(() => {
   disposed = true
   heatController?.abort()
+  mapResizeObserver?.disconnect()
+  mapResizeObserver = undefined
+  if (resizeFrame) cancelAnimationFrame(resizeFrame)
+  resizeFrame = 0
   try {
     heatmap?.setMap(null)
   } catch {
@@ -465,6 +502,7 @@ onBeforeUnmount(() => {
 
 .user-map-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
   gap: 1rem;
@@ -538,7 +576,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex: 1;
   flex-direction: column;
-  min-height: 0;
+  min-height: max(420px, 60dvh);
   overflow: hidden;
   background: var(--nn-surface);
   border: 1px solid var(--nn-line);
@@ -601,12 +639,12 @@ onBeforeUnmount(() => {
 .user-map-canvas-wrap {
   position: relative;
   flex: 1;
-  min-height: 280px;
+  min-height: max(320px, 52dvh);
 }
 
 .user-map-canvas {
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  inset: 0;
 }
 
 .user-map-overlay {
@@ -665,6 +703,10 @@ onBeforeUnmount(() => {
   .user-map-header > div {
     flex: 1 1 12rem;
     min-width: 0;
+  }
+
+  .user-map-refresh {
+    margin-left: auto;
   }
 }
 

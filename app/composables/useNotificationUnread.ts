@@ -1,3 +1,7 @@
+/**
+ * 管理全局通知未读统计，按登录状态获取公告、系统通知和私信未读数；
+ * 获取失败时保留上一次的有效结果。
+ */
 import {
   emptyNotificationUnread,
   fetchNotificationUnread,

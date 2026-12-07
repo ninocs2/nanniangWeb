@@ -1,3 +1,7 @@
+/**
+ * 通过 WebSocket 维护站点在线人数，包含心跳检测、断线重连、
+ * 过期连接识别，以及组件卸载后的连接清理。
+ */
 interface OnlineWebSocketConfig {
   url: string
 }

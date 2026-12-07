@@ -1,3 +1,7 @@
+/**
+ * 管理用户登录会话：校验访问令牌和刷新令牌、同步 Cookie 与全局状态，
+ * 并迁移或清理旧版 localStorage 中的登录数据。
+ */
 import type { LoginResult } from '@/api/auth'
 
 export const AUTH_COOKIE_NAME = 'nanniang.auth'

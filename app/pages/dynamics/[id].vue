@@ -11,7 +11,6 @@ import {
   PinOff,
   Repeat2,
   Send,
-  SquarePen,
   ThumbsUp,
   Trash2,
   UserCheck,
@@ -35,6 +34,7 @@ import {
   type DynamicInteractionState,
   type DynamicItem
 } from '@/api/dynamics'
+import { useMobileAutoGrowTextarea } from '@/composables/useMobileAutoGrowTextarea'
 import { useSystemConfig } from '@/api/system'
 import { publicProfilePath } from '@/api/users'
 import { alertService } from '@/utils/alertService'
@@ -811,7 +811,7 @@ useSeoMeta({
                   <strong>{{ dynamic.userName || dynamic.userAccount }}</strong>
                   <small>@{{ dynamic.userAccount }}</small>
                 </span>
-                <p>{{ dynamic.content || '这条动态只包含图片或视频。' }}</p>
+                <p>{{ dynamic.content }}</p>
               </div>
             </div>
 

@@ -406,13 +406,13 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
                 class="space-repost-original"
               >
                 <span>转发自 @{{ entry.item.userAccount }}</span>
-                <p>{{ entry.item.content || '这条动态只包含图片或视频。' }}</p>
+                <p>{{ entry.item.content }}</p>
               </div>
               <p
                 v-else
                 class="space-dynamic-content"
               >
-                {{ entry.item.content || '这条动态只包含图片或视频。' }}
+                {{ entry.item.content }}
               </p>
             </NuxtLink>
 

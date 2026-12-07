@@ -23,6 +23,14 @@ definePageMeta({
 
 type ViewMode = 'grid' | 'list'
 
+const STANDARD_MEDIA_RATIOS = [
+  { label: '9:16', value: 9 / 16 },
+  { label: '3:4', value: 3 / 4 },
+  { label: '1:1', value: 1 },
+  { label: '4:3', value: 4 / 3 },
+  { label: '16:9', value: 16 / 9 }
+] as const
+
 const { $api } = useNuxtApp()
 const { data: systemConfig } = useSystemConfig()
 const viewModeCookie = useCookie<ViewMode | null>('dynamics-view', {
@@ -62,6 +70,10 @@ const dynamics = computed<DynamicItem[]>(() => (
 const feedLoading = computed(() => (
   (status.value === 'idle' || status.value === 'pending') && !dynamics.value.length
 ))
+const dynamicGrid = ref<HTMLElement | null>(null)
+
+useMasonryLayout(dynamicGrid)
+
 const defaultAvatar = computed(() => systemConfig.value?.defaultAvatarUrl || '/emoji_u1f365.svg')
 const feedError = computed(() => {
   if (error.value) return '动态加载失败，请稍后重试'
@@ -117,6 +129,30 @@ const locationText = (item: DynamicItem) => (
   item.address
   || [item.province, item.city, item.district].filter(Boolean).join(' ')
 )
+
+const lockMediaAspectRatio = (event: Event) => {
+  const image = event.currentTarget
+  if (
+    !(image instanceof HTMLImageElement)
+    || !image.naturalWidth
+    || !image.naturalHeight
+  ) return
+
+  const sourceRatio = image.naturalWidth / image.naturalHeight
+  const ratio = STANDARD_MEDIA_RATIOS.reduce((closest, candidate) => {
+    const candidateDistance = Math.abs(
+      Math.log(sourceRatio / candidate.value)
+    )
+    const closestDistance = Math.abs(
+      Math.log(sourceRatio / closest.value)
+    )
+    return candidateDistance < closestDistance ? candidate : closest
+  })
+
+  image.dataset.mediaRatio = ratio.label
+  image.style.setProperty('--media-ratio', String(ratio.value))
+  image.style.setProperty('--media-max-width', `${Math.round(420 * ratio.value)}px`)
+}
 
 const setViewMode = (mode: ViewMode) => {
   viewMode.value = mode
@@ -236,6 +272,7 @@ useSeoMeta({
         </section>
         <section
           v-else
+          ref="dynamicGrid"
           class="dynamic-grid"
           role="status"
           aria-busy="true"
@@ -243,7 +280,7 @@ useSeoMeta({
         >
           <span class="feed-sr-only">正在加载用户动态…</span>
           <article
-            v-for="index in 6"
+            v-for="index in 8"
             :key="index"
             class="dynamic-card dynamic-grid-skeleton-card"
             aria-hidden="true"
@@ -302,6 +339,7 @@ useSeoMeta({
         <section
           v-if="viewMode === 'grid'"
           key="grid"
+          ref="dynamicGrid"
           class="dynamic-grid"
           aria-label="用户动态网格"
         >
@@ -352,12 +390,14 @@ useSeoMeta({
                   :src="dynamicVideoThumbnailUrl(media.id)"
                   alt="动态视频缩略图"
                   loading="lazy"
+                  @load="lockMediaAspectRatio"
                 >
                 <img
                   v-else
                   :src="media.url"
                   alt="动态图片"
                   loading="lazy"
+                  @load="lockMediaAspectRatio"
                 >
               </template>
               <span v-if="item.media.length > 3">+{{ item.media.length - 3 }}</span>
@@ -425,12 +465,14 @@ useSeoMeta({
                     :src="dynamicVideoThumbnailUrl(media.id)"
                     alt="动态视频缩略图"
                     loading="lazy"
+                    @load="lockMediaAspectRatio"
                   >
                   <img
                     v-else
                     :src="media.url"
                     alt="动态图片"
                     loading="lazy"
+                    @load="lockMediaAspectRatio"
                   >
                 </template>
                 <span v-if="item.media.length > 4">+{{ item.media.length - 4 }}</span>
@@ -668,9 +710,40 @@ useSeoMeta({
 }
 
 .dynamic-grid {
-  column-count: 3;
-  column-gap: 0.75rem;
+  --masonry-columns: 4;
+  --masonry-gap: 0.75rem;
+  column-count: var(--masonry-columns);
+  column-gap: var(--masonry-gap);
   margin-top: 1rem;
+}
+
+.dynamic-grid.masonry-measuring,
+.dynamic-grid.masonry-ready {
+  position: relative;
+  column-count: auto;
+}
+
+.dynamic-grid.masonry-measuring > .dynamic-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  visibility: hidden;
+  box-sizing: border-box;
+  transition: none;
+}
+
+.dynamic-grid.masonry-ready > .dynamic-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  box-sizing: border-box;
+  transition:
+    transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.16s ease,
+    background-color 0.16s ease;
 }
 
 .dynamic-card {
@@ -750,7 +823,7 @@ useSeoMeta({
 }
 
 .dynamic-grid-skeleton-card .dynamic-card-media.media-single {
-  width: min(100%, 240px);
+  width: 100%;
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -760,8 +833,8 @@ useSeoMeta({
   inset: auto;
   width: 100%;
   min-width: 0;
-  height: 148px;
-  aspect-ratio: auto;
+  height: auto;
+  aspect-ratio: 4 / 3;
   padding: 0;
   grid-column: 1 / -1;
   background-color: var(--nn-fill);
@@ -877,6 +950,9 @@ useSeoMeta({
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.3rem;
   margin-top: 0.75rem;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow: hidden;
   border-radius: 12px;
 }
@@ -895,17 +971,20 @@ useSeoMeta({
 }
 
 .dynamic-card-media.media-single {
-  width: fit-content;
+  width: 100%;
   max-width: 100%;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .dynamic-card-media.media-single img {
-  width: auto;
+  --media-ratio: 4 / 3;
+  justify-self: start;
+  width: 100%;
   max-width: 100%;
   height: auto;
-  max-height: 280px;
-  aspect-ratio: auto;
-  object-fit: contain;
+  max-height: none;
+  aspect-ratio: var(--media-ratio);
+  object-fit: cover;
 }
 
 .dynamic-card-media.media-double {
@@ -1116,6 +1195,8 @@ useSeoMeta({
   position: relative;
   align-items: start;
   width: min(100%, 520px);
+  max-width: 100%;
+  min-width: 0;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.35rem;
   margin-top: 0.7rem;
@@ -1133,18 +1214,20 @@ useSeoMeta({
 }
 
 .row-media--single {
-  width: fit-content;
+  width: min(100%, 520px);
   max-width: min(100%, 520px);
-  grid-template-columns: max-content;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .row-media--single img {
-  width: auto;
-  max-width: min(100%, 520px);
+  --media-ratio: 4 / 3;
+  justify-self: start;
+  width: min(100%, var(--media-max-width, 520px));
+  max-width: min(100%, var(--media-max-width, 520px));
   height: auto;
-  max-height: 420px;
-  aspect-ratio: auto;
-  object-fit: contain;
+  max-height: none;
+  aspect-ratio: var(--media-ratio);
+  object-fit: cover;
 }
 
 .row-location {
@@ -1299,7 +1382,7 @@ useSeoMeta({
 
 @media (max-width: 1050px) {
   .dynamic-grid {
-    column-count: 2;
+    --masonry-columns: 2;
   }
 }
 
@@ -1347,11 +1430,11 @@ useSeoMeta({
   }
 
   .dynamic-grid {
-    column-count: 2;
-    column-gap: 0.55rem;
+    --masonry-gap: 0.55rem;
   }
 
   .dynamic-card {
+    min-width: 0;
     padding: 0.78rem;
     margin-bottom: 0.55rem;
     border-radius: 16px;
@@ -1369,7 +1452,7 @@ useSeoMeta({
   }
 
   .dynamic-card-media.media-single {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .dynamic-card-media.media-double {
@@ -1389,6 +1472,31 @@ useSeoMeta({
     grid-template-columns: 44px minmax(0, 1fr);
     gap: 0.7rem;
     padding: 0.9rem;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .row-body,
+  .dynamic-card-media,
+  .row-media,
+  .row-media--single,
+  .dynamic-card-media img,
+  .row-media img {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .row-media,
+  .row-media--single {
+    width: calc(100% + 44px + 0.7rem);
+    max-width: none;
+    margin-top: 0.9rem;
+    margin-left: calc(-44px - 0.7rem);
+  }
+
+  .row-media--single img {
+    width: 100%;
+    max-width: 100%;
   }
 
   .row-avatar {

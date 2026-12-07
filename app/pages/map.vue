@@ -40,9 +40,9 @@ useSeoMeta({
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - var(--nn-announcement-height, 0px));
+  min-height: calc(100dvh - var(--nn-announcement-height, 0px));
   padding: 1rem 1.25rem 1.25rem;
-  overflow: hidden;
+  overflow: visible;
   color: var(--nn-text-soft);
 }
 
@@ -71,8 +71,12 @@ useSeoMeta({
 
 @media (max-width: 900px) {
   .map-page {
-    height: calc(100dvh - var(--nn-chrome-top) - 56px - env(safe-area-inset-bottom) - var(--nn-announcement-height, 0px));
+    min-height: calc(100dvh - var(--nn-chrome-top) - 56px - env(safe-area-inset-bottom) - var(--nn-announcement-height, 0px));
     padding: 0.85rem 0.85rem 1rem;
+  }
+
+  .map-layout {
+    min-height: 520px;
   }
 }
 </style>

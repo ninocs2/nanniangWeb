@@ -1,3 +1,7 @@
+/**
+ * 管理 Cookie 授权偏好：判断是否需要征得用户同意，
+ * 并在用户关闭偏好 Cookie 时清理动态视图和颜色模式等非必要设置。
+ */
 export interface CookieSettings {
   preferences: boolean
 }

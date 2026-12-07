@@ -1,3 +1,7 @@
+/**
+ * 让文本域在移动端根据输入内容自动增高，
+ * 在桌面端恢复默认高度，并在组件卸载时移除媒体查询监听。
+ */
 import type { Ref } from 'vue'
 
 export const useMobileAutoGrowTextarea = (

@@ -70,3 +70,19 @@ export function deleteUserPhoto(
     timeout: 15000
   })
 }
+
+export function reorderUserPhotos(
+  request: typeof $fetch,
+  accessToken: string,
+  ids: number[]
+) {
+  return request<ApiResponse<null>>('/api/users/me/photos/order', {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${accessToken}`
+    },
+    body: { ids },
+    retry: 0,
+    timeout: 15000
+  })
+}
