@@ -1,5 +1,6 @@
   <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
+import { ShieldAlert } from 'lucide-vue-next'
 import {
   blockPublicUser,
   fetchPublicUserBlockState,
@@ -62,7 +63,8 @@ const dynamicsRequest = useAsyncData(
   () => fetchPublicDynamics($api, account, 50),
   {
     server: false,
-    lazy: true
+    lazy: true,
+    immediate: false
   }
 )
 const [
@@ -75,11 +77,20 @@ if (error.value) {
   const statusCode = [403, 404].includes(Number(error.value.statusCode))
     ? Number(error.value.statusCode)
     : 502
+  const serverMessage = String(
+    (error.value as { data?: { message?: string } }).data?.message
+    || error.value.message
+    || ''
+  )
+  const statusMessage = statusCode === 403
+    ? serverMessage.includes('账号限制')
+      ? serverMessage
+      : '对方已将你拉黑，无法访问该用户空间'
+    : statusCode === 404 ? '用户空间不存在' : '用户空间暂时无法加载'
   throw createError({
     statusCode,
-    statusMessage: statusCode === 403
-      ? '对方已将你拉黑，无法访问该用户空间'
-      : statusCode === 404 ? '用户空间不存在' : '用户空间暂时无法加载',
+    statusMessage,
+    message: statusMessage,
     fatal: true
   })
 }
@@ -101,6 +112,7 @@ const isOwner = computed(() => (
   && normalizePublicAccount(session.value?.user.account ?? '')
   === normalizePublicAccount(space.profile.account)
 ))
+const contentRestricted = space.contentRestricted === true
 const viewingAsVisitor = ref(false)
 const showOwnerControls = computed(() => isOwner.value && !viewingAsVisitor.value)
 const followState = ref<PublicUserFollowState>({
@@ -214,12 +226,15 @@ const handleBlockClick = async () => {
   blockDialogOpen.value = true
 }
 const canViewLikes = computed(() => (
-  showOwnerControls.value || space.profile.likesVisible !== false
+  !contentRestricted
+  && (showOwnerControls.value || space.profile.likesVisible !== false)
 ))
 const canViewFavorites = computed(() => (
-  showOwnerControls.value || space.profile.favoritesVisible !== false
+  !contentRestricted
+  && (showOwnerControls.value || space.profile.favoritesVisible !== false)
 ))
 const activeSection = computed<UserSpaceSection>(() => {
+  if (contentRestricted) return 'activity'
   const section = Array.isArray(route.query.section)
     ? route.query.section[0]
     : route.query.section
@@ -296,9 +311,11 @@ const sectionLoading = computed(() => {
   if (activeSection.value === 'reposts') {
     return requestLoading(repostsRequest.status.value, repostedDynamics.value)
   }
+  if (contentRestricted) return false
   return requestLoading(dynamicsRequest.status.value, dynamics.value)
 })
 const ensureSectionData = async (section: UserSpaceSection) => {
+  if (contentRestricted) return
   if (section === 'photos') {
     return
   }
@@ -319,18 +336,18 @@ if (activeSection.value === 'likes'
   || activeSection.value === 'favorites'
   || activeSection.value === 'reposts') {
   void ensureSectionData(activeSection.value)
+} else if (!contentRestricted) {
+  void dynamicsRequest.refresh()
 }
 watch(activeSection, (section) => {
   void ensureSectionData(section)
 })
-onMounted(() => {
-  void loadFollowState()
-  void loadBlockState()
-})
-watch(isLoggedIn, () => {
-  void loadFollowState()
-  void loadBlockState()
-})
+if (import.meta.client) {
+  watch(isLoggedIn, () => {
+    void loadFollowState()
+    void loadBlockState()
+  }, { immediate: true })
+}
 const emptySection = computed(() => {
   if (activeSection.value === 'likes') {
     return {
@@ -358,12 +375,29 @@ const joinedAt = computed(() => {
     ?? space.profile.createdAt
 })
 const defaultAvatarUrl = computed(() => systemConfig.value?.defaultAvatarUrl || '/yuban.png')
+const restrictionDeadline = computed(() => {
+  const value = space.restriction?.expiresAt
+  if (!value) return '长期有效'
+  const date = new Date(/(?:Z|[+-]\d{2}:\d{2})$/i.test(value) ? value : `${value}Z`)
+  if (Number.isNaN(date.getTime())) return value
+  return new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  }).format(date)
+})
 
 useSeoMeta({
   title: () => `${space.profile.userName} (@${space.profile.account})`,
-  description: () => space.profile.bio?.trim() || `${space.profile.userName}在男娘社区的个人空间`,
+  description: () => space.profile.bio?.trim()
+    || `${space.profile.userName}在男娘社区的个人空间`,
   ogTitle: () => `${space.profile.userName} (@${space.profile.account})`,
-  ogDescription: () => space.profile.bio?.trim() || `${space.profile.userName}在男娘社区的个人空间`,
+  ogDescription: () => space.profile.bio?.trim()
+    || `${space.profile.userName}在男娘社区的个人空间`,
   ogImage: () => space.profile.avatarUrl || undefined,
   twitterCard: () => 'summary'
 })
@@ -390,83 +424,110 @@ useSeoMeta({
       @block="handleBlockClick"
       @switch-view="viewingAsVisitor = !viewingAsVisitor"
     />
-    <UserSpaceNav
-      :account="space.profile.account"
-      :is-owner="showOwnerControls"
-      :active-section="activeSection"
-      :show-likes="canViewLikes"
-      :show-favorites="canViewFavorites"
-      @select="selectSection"
-    />
-    <Transition
-      name="space-section"
-      mode="out-in"
+
+    <section
+      v-if="contentRestricted"
+      class="space-content-restricted"
+      aria-labelledby="space-content-restricted-title"
+      role="status"
     >
-      <UserSpacePhotos
-        v-if="activeSection === 'photos'"
-        key="photos"
+      <ShieldAlert
+        :size="21"
+        aria-hidden="true"
+      />
+      <div>
+        <h2 id="space-content-restricted-title">
+          该用户的内容暂不可查看
+        </h2>
+        <p>
+          个人资料、关注和私信仍可使用；动态、照片墙、转发、喜欢和收藏暂不展示。
+        </p>
+        <p v-if="space.restriction">
+          {{ space.restriction.typeLabel }} · {{ space.restriction.reason }} ·
+          结束时间：{{ restrictionDeadline }}
+        </p>
+      </div>
+    </section>
+
+    <template v-else>
+      <UserSpaceNav
         :account="space.profile.account"
         :is-owner="showOwnerControls"
+        :active-section="activeSection"
+        :show-likes="canViewLikes"
+        :show-favorites="canViewFavorites"
+        @select="selectSection"
       />
-      <UserSpaceActivity
-        v-else-if="activeSection === 'activity'"
-        key="activity"
-        :account="space.profile.account"
-        :dynamics="dynamics"
-        :default-avatar-url="defaultAvatarUrl"
-        :joined-at="joinedAt"
-        :loading="sectionLoading"
-        :blocked-by-owner="space.blockedByOwner"
-        :read-only="viewingAsVisitor"
-        @changed="handleSpaceActivityChanged"
-      />
-      <UserSpaceActivity
-        v-else-if="activeSection === 'likes'"
-        key="likes"
-        section-id="likes"
-        :account="space.profile.account"
-        :dynamics="likedDynamics"
-        :default-avatar-url="defaultAvatarUrl"
-        :include-joined="false"
-        :empty-title="emptySection.title"
-        :empty-message="emptySection.message"
-        :loading="sectionLoading"
-        :blocked-by-owner="space.blockedByOwner"
-        :read-only="viewingAsVisitor"
-        @changed="handleSpaceActivityChanged"
-      />
-      <UserSpaceActivity
-        v-else-if="activeSection === 'favorites'"
-        key="favorites"
-        section-id="favorites"
-        :account="space.profile.account"
-        :dynamics="favoriteDynamics"
-        :default-avatar-url="defaultAvatarUrl"
-        :include-joined="false"
-        :empty-title="emptySection.title"
-        :empty-message="emptySection.message"
-        :loading="sectionLoading"
-        :blocked-by-owner="space.blockedByOwner"
-        :read-only="viewingAsVisitor"
-        @changed="handleSpaceActivityChanged"
-      />
-      <UserSpaceActivity
-        v-else
-        key="reposts"
-        section-id="reposts"
-        :account="space.profile.account"
-        :dynamics="repostedDynamics"
-        :default-avatar-url="defaultAvatarUrl"
-        :include-joined="false"
-        repost-context
-        :empty-title="emptySection.title"
-        :empty-message="emptySection.message"
-        :loading="sectionLoading"
-        :blocked-by-owner="space.blockedByOwner"
-        :read-only="viewingAsVisitor"
-        @changed="handleSpaceActivityChanged"
-      />
-    </Transition>
+      <Transition
+        name="space-section"
+        mode="out-in"
+      >
+        <UserSpacePhotos
+          v-if="activeSection === 'photos'"
+          key="photos"
+          :account="space.profile.account"
+          :is-owner="showOwnerControls"
+        />
+        <UserSpaceActivity
+          v-else-if="activeSection === 'activity'"
+          key="activity"
+          :account="space.profile.account"
+          :dynamics="dynamics"
+          :default-avatar-url="defaultAvatarUrl"
+          :joined-at="joinedAt"
+          :loading="sectionLoading"
+          :blocked-by-owner="space.blockedByOwner"
+          :read-only="viewingAsVisitor"
+          @changed="handleSpaceActivityChanged"
+        />
+        <UserSpaceActivity
+          v-else-if="activeSection === 'likes'"
+          key="likes"
+          section-id="likes"
+          :account="space.profile.account"
+          :dynamics="likedDynamics"
+          :default-avatar-url="defaultAvatarUrl"
+          :include-joined="false"
+          :empty-title="emptySection.title"
+          :empty-message="emptySection.message"
+          :loading="sectionLoading"
+          :blocked-by-owner="space.blockedByOwner"
+          :read-only="viewingAsVisitor"
+          @changed="handleSpaceActivityChanged"
+        />
+        <UserSpaceActivity
+          v-else-if="activeSection === 'favorites'"
+          key="favorites"
+          section-id="favorites"
+          :account="space.profile.account"
+          :dynamics="favoriteDynamics"
+          :default-avatar-url="defaultAvatarUrl"
+          :include-joined="false"
+          :empty-title="emptySection.title"
+          :empty-message="emptySection.message"
+          :loading="sectionLoading"
+          :blocked-by-owner="space.blockedByOwner"
+          :read-only="viewingAsVisitor"
+          @changed="handleSpaceActivityChanged"
+        />
+        <UserSpaceActivity
+          v-else
+          key="reposts"
+          section-id="reposts"
+          :account="space.profile.account"
+          :dynamics="repostedDynamics"
+          :default-avatar-url="defaultAvatarUrl"
+          :include-joined="false"
+          repost-context
+          :empty-title="emptySection.title"
+          :empty-message="emptySection.message"
+          :loading="sectionLoading"
+          :blocked-by-owner="space.blockedByOwner"
+          :read-only="viewingAsVisitor"
+          @changed="handleSpaceActivityChanged"
+        />
+      </Transition>
+    </template>
 
     <ConfirmDialog
       v-model:show="unfollowDialogOpen"
@@ -496,6 +557,38 @@ useSeoMeta({
   min-height: 100dvh;
   overflow-x: clip;
   background: var(--nn-canvas);
+}
+
+.space-content-restricted {
+  display: flex;
+  width: min(calc(100% - 2rem), 980px);
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin: 1rem auto 3rem;
+  padding: 1rem 1.1rem;
+  color: var(--nn-text-soft);
+  background: var(--nn-card);
+  border: 1px solid var(--nn-line);
+  border-radius: 12px;
+}
+
+.space-content-restricted > svg {
+  flex: 0 0 auto;
+  margin-top: 0.1rem;
+  color: var(--nn-danger);
+}
+
+.space-content-restricted h2 {
+  margin: 0;
+  color: var(--nn-text);
+  font-size: 0.9rem;
+}
+
+.space-content-restricted p {
+  margin: 0.35rem 0 0;
+  color: var(--nn-text-muted);
+  font-size: 0.8rem;
+  line-height: 1.6;
 }
 
 .space-section-enter-active,

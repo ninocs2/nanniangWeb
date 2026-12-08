@@ -2,10 +2,12 @@
 <script setup lang="ts">
 import {
   LayoutGrid,
+  LockKeyhole,
   MapPin,
   MessageCircle,
   Pin,
   Rows3,
+  ShieldAlert,
   SquarePen
 } from 'lucide-vue-next'
 import {
@@ -15,6 +17,10 @@ import {
   type DynamicItem
 } from '@/api/dynamics'
 import { useSystemConfig } from '@/api/system'
+import {
+  fetchCurrentUserRestriction,
+  type UserRestrictionStatus
+} from '@/api/users'
 
 definePageMeta({
   title: '社区-用户动态'
@@ -23,7 +29,22 @@ definePageMeta({
 type ViewMode = 'grid' | 'list'
 
 const { $api } = useNuxtApp()
+const { isLoggedIn, accessToken } = useAuthSession()
 const { data: systemConfig } = useSystemConfig()
+const restriction = ref<UserRestrictionStatus | null>(null)
+
+const loadRestriction = async () => {
+  if (!isLoggedIn.value || !accessToken.value) {
+    restriction.value = null
+    return
+  }
+  try {
+    const response = await fetchCurrentUserRestriction($api, accessToken.value)
+    restriction.value = response.data?.active ? response.data : null
+  } catch {
+    restriction.value = null
+  }
+}
 const viewModeCookie = useCookie<ViewMode | null>('dynamics-view', {
   default: () => null,
   sameSite: 'lax',
@@ -125,6 +146,15 @@ const setViewMode = (mode: ViewMode) => {
   viewMode.value = mode
 }
 
+const restrictionDeadline = computed(() => (
+  restriction.value?.expiresAt
+    ? `截止 ${formatTime(restriction.value.expiresAt)}`
+    : '长期有效'
+))
+
+onMounted(loadRestriction)
+watch([isLoggedIn, accessToken], loadRestriction)
+
 useSeoMeta({
   description: '浏览男娘社区用户发布的公开动态，查看文字、位置和发布时间。'
 })
@@ -170,14 +200,39 @@ useSeoMeta({
           </div>
 
           <NuxtLink
+            v-if="!restriction || restriction.canPublish"
             to="/activities/new"
             class="publish-link"
           >
             <SquarePen :size="16" />
             发动态
           </NuxtLink>
+          <button
+            v-else
+            type="button"
+            class="publish-link publish-link--disabled"
+            disabled
+            :title="restriction.reason"
+          >
+            <LockKeyhole :size="16" />
+            暂不可发布
+          </button>
         </div>
       </header>
+
+      <aside
+        v-if="restriction"
+        class="restriction-banner"
+        :class="{ 'restriction-banner--freeze': restriction.type === 'FREEZE' }"
+        role="alert"
+      >
+        <ShieldAlert :size="21" aria-hidden="true" />
+        <div>
+          <strong>账号当前处于{{ restriction.typeLabel }}状态</strong>
+          <p>{{ restriction.reason }}</p>
+          <small>{{ restrictionDeadline }}。{{ restriction.spaceVisible ? '你的空间仍可被公开访问。' : '你的用户空间暂不展示。' }}{{ restriction.contentAction === 'HIDE_ALL' ? '已有动态已全部隐藏。' : '已有动态仍然保留。' }}</small>
+        </div>
+      </aside>
 
       <div
         v-if="feedLoading"
@@ -561,6 +616,51 @@ useSeoMeta({
 
 .publish-link:hover {
   background: rgb(91 206 250 / 12%);
+}
+
+.publish-link--disabled {
+  color: var(--nn-danger);
+  cursor: not-allowed;
+  border-color: rgb(248 113 113 / 30%);
+  background: rgb(248 113 113 / 8%);
+}
+
+.restriction-banner {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 0.9rem 1rem;
+  color: #fde68a;
+  background: rgb(180 83 9 / 12%);
+  border: 1px solid rgb(245 158 11 / 28%);
+  border-radius: 14px;
+}
+
+.restriction-banner--freeze {
+  color: #fecaca;
+  background: rgb(185 28 28 / 12%);
+  border-color: rgb(248 113 113 / 30%);
+}
+
+.restriction-banner strong {
+  color: currentColor;
+  font-size: 0.86rem;
+}
+
+.restriction-banner p {
+  margin: 0.25rem 0 0;
+  color: var(--nn-text-soft);
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.restriction-banner small {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--nn-text-muted);
+  font-size: 0.72rem;
+  line-height: 1.5;
 }
 
 .pin-mark {

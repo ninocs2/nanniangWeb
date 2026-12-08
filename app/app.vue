@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import { alertService } from '@/utils/alertService'
+import { logout as logoutRequest } from '@/api/auth'
 import ConfirmDialog from '@/components/window/ConfirmDialog.vue'
 import HeaderAnnouncement from '@/components/HeaderAnnouncement.vue'
 import LoadingGif from '@/components/load/LoadingGif.vue'
@@ -9,7 +10,8 @@ import LoadingGif from '@/components/load/LoadingGif.vue'
 const title = '男娘❀femboy'
 const description = '男娘网：男娘、伪娘、跨性别的动态和聚集地。郊狼连接、地图打卡还在做。'
 const route = useRoute()
-const { clearSession } = useAuthSession()
+const { $api } = useNuxtApp()
+const { accessToken, clearSession } = useAuthSession()
 const routeLoading = useState<boolean>('global-route-loading', () => false)
 const showLogoutConfirm = ref(false)
 const currentPageTitle = computed(() => (
@@ -29,9 +31,15 @@ const handleLogoutRequest = () => {
   showLogoutConfirm.value = true
 }
 
-const confirmLogout = () => {
-  clearSession()
-  alertService.success('已退出登录')
+const confirmLogout = async () => {
+  try {
+    if (accessToken.value) await logoutRequest($api, accessToken.value)
+  } catch {
+    // 即使服务端暂时不可达，本地也必须退出。
+  } finally {
+    clearSession()
+    alertService.success('已退出登录')
+  }
 }
 
 useSeoMeta({

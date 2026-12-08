@@ -40,6 +40,13 @@ export interface PublicUserSpace {
   profile: PublicUserProfile
   activities: PublicUserActivity[]
   blockedByOwner: boolean
+  contentRestricted?: boolean
+  restriction?: {
+    type: string
+    typeLabel: string
+    reason: string
+    expiresAt: string | null
+  } | null
 }
 
 export interface PublicUserFollowState {
@@ -49,6 +56,24 @@ export interface PublicUserFollowState {
 
 export interface PublicUserBlockState {
   blocked: boolean
+}
+
+export interface UserRestrictionStatus {
+  id: number
+  account: string
+  type: 'MUTE' | 'LOGIN_DENY' | 'FREEZE' | string
+  typeLabel: string
+  reason: string
+  spaceVisible: boolean
+  contentAction: 'KEEP' | 'HIDE_ALL' | string
+  contentActionLabel: string
+  startsAt: string
+  expiresAt: string | null
+  active: boolean
+  canLogin: boolean
+  canPublish: boolean
+  canComment: boolean
+  canInteract: boolean
 }
 
 export type PublicUserSpaceResponse = ApiResponse<PublicUserSpace>
@@ -197,6 +222,24 @@ export function fetchCurrentUserSpace(
 export function normalizePublicAccount(value: string): string | null {
   const account = value.trim().replace(/^@/, '').toLowerCase()
   return /^[a-z0-9_-]{4,32}$/.test(account) ? account : null
+}
+
+export function fetchCurrentUserRestriction(
+  request: typeof $fetch,
+  accessToken: string,
+  signal?: AbortSignal
+): Promise<ApiResponse<UserRestrictionStatus | null>> {
+  return request<ApiResponse<UserRestrictionStatus | null>>(
+    '/api/users/me/restriction',
+    {
+      headers: {
+        Authorization: `Bearer ${accessToken}`
+      },
+      signal,
+      timeout: 10000,
+      retry: 0
+    }
+  )
 }
 
 export function publicProfilePath(account: string): string {

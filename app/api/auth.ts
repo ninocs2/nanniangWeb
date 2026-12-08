@@ -10,6 +10,7 @@ const AUTH_ENDPOINTS = {
   registerAccountAvailability: '/api/auth/register/account-available',
   activate: '/api/auth/activate',
   refresh: '/api/auth/refresh',
+  logout: '/api/auth/logout',
   me: '/api/auth/me',
   githubExchange: '/api/auth/oauth/github/exchange',
   googleExchange: '/api/auth/oauth/google/exchange',
@@ -274,6 +275,20 @@ export function refreshAuth(request: typeof $fetch, refreshToken: string): Promi
     body: { refreshToken } satisfies RefreshRequest,
     retry: 0,
     timeout: 15000
+  })
+}
+
+export function logout(
+  request: typeof $fetch,
+  accessToken: string
+): Promise<ApiResponse<null>> {
+  return request<ApiResponse<null>>(AUTH_ENDPOINTS.logout, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`
+    },
+    retry: 0,
+    timeout: 10000
   })
 }
 

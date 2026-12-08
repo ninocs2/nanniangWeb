@@ -48,8 +48,6 @@
     "@capacitor/browser": "9.0.2",
     "@capacitor/camera": "9.0.0",
     "@capacitor/core": "9.1.1",
-    "@capacitor/filesystem": "9.0.0",
-    "@capacitor/push-notifications": "9.0.2",
     "@capawesome/capacitor-file-picker": "8.1.1",
     "@iconify-json/lucide": "^1.2.142",
     "@iconify-json/simple-icons": "^1.2.99",
