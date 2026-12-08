@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core'
+import { sanitizeReturnTo } from '#shared/utils/safeRedirect'
 
 export type OAuthProvider = 'github' | 'google' | 'telegram' | 'x'
 
@@ -82,7 +83,10 @@ export async function openOAuthUrl(pathOrUrl: string) {
   window.location.assign(url)
 }
 
-export async function startOAuthFlow(provider: OAuthProvider) {
+export async function startOAuthFlow(
+  provider: OAuthProvider,
+  returnTo?: unknown
+) {
   if (!import.meta.client) return
   const nonce = createOAuthNonce()
   rememberOAuthNonce(provider, nonce)
@@ -91,6 +95,8 @@ export async function startOAuthFlow(provider: OAuthProvider) {
     client_nonce: nonce,
     flow: Capacitor.isNativePlatform() ? 'app' : 'web'
   })
+  const safeReturnTo = sanitizeReturnTo(returnTo)
+  if (safeReturnTo) query.set('return_to', safeReturnTo)
   await openOAuthUrl(`/auth/oauth/${provider}/start?${query}`)
 }
 

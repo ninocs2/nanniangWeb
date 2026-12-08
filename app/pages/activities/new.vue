@@ -35,6 +35,7 @@ definePageMeta({
 })
 
 const DRAFT_STORAGE_KEY = 'nanniang:dynamic-draft'
+const route = useRoute()
 const router = useRouter()
 const { $api } = useNuxtApp()
 const { session, isLoggedIn, accessToken } = useAuthSession()
@@ -111,7 +112,10 @@ const resizeContentTextarea = () => {
 }
 
 const redirectToLogin = () => {
-  void router.replace('/taffy?login=1')
+  void router.replace({
+    path: '/taffy',
+    query: { login: '1', return_to: route.fullPath }
+  })
 }
 
 const discardStagedAssets = async (assetIds: number[]) => {

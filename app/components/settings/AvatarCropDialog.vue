@@ -277,7 +277,7 @@ const confirmCrop = async () => {
 }
 
 .avatar-cropper :deep(.vue-advanced-cropper__foreground) {
-  opacity: 1;
+  opacity: 0.55;
 }
 
 .avatar-cropper :deep(.vue-circle-stencil),
@@ -358,16 +358,30 @@ const confirmCrop = async () => {
 
 @media (max-width: 640px) {
   .avatar-crop-overlay {
-    align-items: end;
-    padding: 0.4rem 0.4rem max(0.4rem, env(safe-area-inset-bottom));
-    backdrop-filter: blur(4px);
+    display: block;
+    padding: 0;
+    overflow: hidden;
+    background: var(--nn-canvas);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    overscroll-behavior: none;
   }
 
   .avatar-crop-panel {
-    width: min(100%, 360px);
-    max-height: calc(100dvh - 0.8rem - env(safe-area-inset-bottom));
-    padding: 0.8rem;
-    border-radius: 16px;
+    display: flex;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    flex-direction: column;
+    padding:
+      max(0.8rem, env(safe-area-inset-top))
+      0.9rem
+      max(0.8rem, env(safe-area-inset-bottom));
+    overflow: hidden;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
   }
 
   .avatar-crop-eyebrow {
@@ -384,15 +398,22 @@ const confirmCrop = async () => {
   }
 
   .avatar-crop-stage {
+    display: grid;
+    min-height: 0;
+    flex: 1 1 auto;
+    place-items: center;
     margin-top: 0.65rem;
   }
 
   .avatar-cropper {
-    width: min(100%, 46dvh, 320px);
+    width: min(100%, 42dvh, 320px);
+    max-width: 100%;
+    max-height: 100%;
     border-radius: 12px;
   }
 
   .avatar-crop-actions {
+    flex: none;
     display: grid;
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
     gap: 0.5rem;

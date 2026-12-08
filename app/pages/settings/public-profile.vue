@@ -27,6 +27,7 @@ definePageMeta({
   title: '账户-公开资料'
 })
 
+const route = useRoute()
 const router = useRouter()
 const { $api } = useNuxtApp()
 const { session, isLoggedIn, accessToken, setSession } = useAuthSession()
@@ -85,7 +86,10 @@ watch(userInfo, (user) => {
 }, { immediate: true })
 
 const redirectToLogin = () => {
-  void router.replace('/taffy?login=1')
+  void router.replace({
+    path: '/taffy',
+    query: { login: '1', return_to: route.fullPath }
+  })
 }
 
 watch(isLoggedIn, (loggedIn) => {

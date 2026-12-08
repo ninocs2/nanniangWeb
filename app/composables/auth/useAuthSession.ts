@@ -4,10 +4,11 @@
  */
 import type { LoginResult } from '@/api/auth'
 
-export const AUTH_COOKIE_NAME = 'nanniang.auth'
+const AUTH_COOKIE_NAME = 'nanniang.auth'
 export const LEGACY_AUTH_STORAGE_KEY = 'nanniang.auth'
 
-const AUTH_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
+/** Cookie 只负责保存令牌；真实过期由后端鉴权响应决定。 */
+const AUTH_COOKIE_MAX_AGE = 60 * 60 * 24 * 400
 
 export function isAccessTokenValid(
   session: LoginResult | null | undefined,
@@ -22,27 +23,27 @@ export function isAccessTokenValid(
 }
 
 export function isAuthSessionValid(
-  session: LoginResult | null | undefined,
-  now = Date.now()
+  session: LoginResult | null | undefined
 ): session is LoginResult {
-  if (!session?.accessToken || !session.refreshToken || !session.user) {
-    return false
-  }
-
-  const refreshExpiresAt = Date.parse(session.refreshExpiresAt)
-  return Number.isFinite(refreshExpiresAt) && refreshExpiresAt > now
+  return Boolean(
+    session?.accessToken
+    && session.refreshToken
+    && session.user
+    && session.tokenType === 'Bearer'
+  )
 }
 
-const createAuthCookie = () => useCookie<LoginResult | null>(AUTH_COOKIE_NAME, {
-  default: () => null,
-  path: '/',
-  sameSite: 'lax',
-  secure: import.meta.env.PROD,
-  maxAge: AUTH_COOKIE_MAX_AGE
-})
+export const useAuthSessionCookie = () =>
+  useCookie<LoginResult | null>(AUTH_COOKIE_NAME, {
+    default: () => null,
+    path: '/',
+    sameSite: 'lax',
+    secure: import.meta.env.PROD,
+    maxAge: AUTH_COOKIE_MAX_AGE
+  })
 
 export function useAuthSessionState() {
-  const cookie = createAuthCookie()
+  const cookie = useAuthSessionCookie()
   const sessionState = useState<LoginResult | null>('auth-session', () => (
     isAuthSessionValid(cookie.value) ? cookie.value : null
   ))
@@ -50,7 +51,7 @@ export function useAuthSessionState() {
 }
 
 export function useAuthSession() {
-  const cookie = createAuthCookie()
+  const cookie = useAuthSessionCookie()
   const sessionState = useAuthSessionState()
 
   const session = computed(() => (

@@ -8,11 +8,15 @@ definePageMeta({
   title: '账户-设置'
 })
 
+const route = useRoute()
 const router = useRouter()
 const { isLoggedIn } = useAuthSession()
 
 const redirectToLogin = () => {
-  void router.replace('/taffy?login=1')
+  void router.replace({
+    path: '/taffy',
+    query: { login: '1', return_to: route.fullPath }
+  })
 }
 
 onMounted(() => {

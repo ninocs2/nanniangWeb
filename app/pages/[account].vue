@@ -39,6 +39,10 @@ const rawAccount = String(routeAccount ?? '')
 const account = rawAccount.startsWith('@')
   ? normalizePublicAccount(rawAccount)
   : null
+const loginRoute = computed(() => ({
+  path: '/taffy',
+  query: { login: '1', return_to: route.fullPath }
+}))
 
 if (!account) {
   throw createError({
@@ -143,7 +147,7 @@ const loadFollowState = async () => {
 
 const toggleFollow = async () => {
   if (!isLoggedIn.value || !accessToken.value) {
-    await navigateTo('/taffy?login=1')
+    await navigateTo(loginRoute.value)
     return
   }
   if (isOwner.value || followLoading.value) return
@@ -166,7 +170,7 @@ const toggleFollow = async () => {
 
 const handleFollowClick = async () => {
   if (!isLoggedIn.value || !accessToken.value) {
-    await navigateTo('/taffy?login=1')
+    await navigateTo(loginRoute.value)
     return
   }
   if (followState.value.following) {
@@ -193,7 +197,7 @@ const loadBlockState = async () => {
 
 const toggleBlock = async (blocked: boolean) => {
   if (!isLoggedIn.value || !accessToken.value || blockLoading.value) {
-    if (!isLoggedIn.value) await navigateTo('/taffy?login=1')
+    if (!isLoggedIn.value) await navigateTo(loginRoute.value)
     return
   }
   blockLoading.value = true
@@ -216,7 +220,7 @@ const toggleBlock = async (blocked: boolean) => {
 
 const handleBlockClick = async () => {
   if (!isLoggedIn.value || !accessToken.value) {
-    await navigateTo('/taffy?login=1')
+    await navigateTo(loginRoute.value)
     return
   }
   if (blockState.value.blocked) {

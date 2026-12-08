@@ -17,6 +17,10 @@ const conversations = ref<PrivateConversationPreview[]>([])
 const loading = ref(true)
 const loadError = ref('')
 const hasActiveConversation = computed(() => Boolean(route.params.account))
+const loginRoute = computed(() => ({
+  path: '/taffy',
+  query: { login: '1', return_to: route.fullPath }
+}))
 
 const formatTime = (value: string) => {
   const normalized = /(?:Z|[+-]\d{2}:\d{2})$/i.test(value) ? value : `${value}Z`
@@ -56,7 +60,7 @@ const openConversation = (account: string) => {
 
 onMounted(() => {
   if (!isLoggedIn.value) {
-    void router.replace('/taffy?login=1')
+    void router.replace(loginRoute.value)
     return
   }
   void loadConversations()
@@ -64,7 +68,7 @@ onMounted(() => {
 
 watch(isLoggedIn, (loggedIn) => {
   if (!loggedIn) {
-    void router.replace('/taffy?login=1')
+    void router.replace(loginRoute.value)
     return
   }
   void loadConversations()

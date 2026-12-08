@@ -24,6 +24,11 @@ const props = defineProps<{
 
 const { $api } = useNuxtApp()
 const { isLoggedIn, accessToken } = useAuthSession()
+const route = useRoute()
+const loginRoute = computed(() => ({
+  path: '/taffy',
+  query: { login: '1', return_to: route.fullPath }
+}))
 
 /** 连拖多张时合并保存顺序，避免每次都发请求。 */
 const ORDER_SAVE_DELAY_MS = 1000
@@ -725,7 +730,7 @@ const uploadPhotoFile = async (file: File | undefined) => {
     return
   }
   if (!isLoggedIn.value || !accessToken.value) {
-    await navigateTo('/taffy?login=1')
+    await navigateTo(loginRoute.value)
     return
   }
 

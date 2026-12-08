@@ -45,6 +45,10 @@ const route = useRoute()
 const { $api } = useNuxtApp()
 const { session, isLoggedIn, accessToken } = useAuthSession()
 const requestUrl = useRequestURL()
+const loginRoute = computed(() => ({
+  path: '/taffy',
+  query: { login: '1', return_to: route.fullPath }
+}))
 const rawId = String(route.params.id ?? '')
 if (!/^[1-9]\d*$/.test(rawId)) {
   throw createError({ statusCode: 404, statusMessage: '动态不存在' })
@@ -214,7 +218,7 @@ const formatTime = computed(() => {
 
 const startReply = async (comment: DynamicComment) => {
   if (!isLoggedIn.value) {
-    await navigateTo('/taffy?login=1')
+    await navigateTo(loginRoute.value)
     return
   }
   replyTarget.value = comment
@@ -234,7 +238,7 @@ const submitComment = async () => {
     return
   }
   if (!isLoggedIn.value || !accessToken.value) {
-    await navigateTo('/taffy?login=1')
+    await navigateTo(loginRoute.value)
     return
   }
   submittingComment.value = true
@@ -310,7 +314,7 @@ onBeforeUnmount(() => {
 
 const requestDeleteComment = async (comment: DynamicComment) => {
   if (!isLoggedIn.value || !accessToken.value) {
-    await navigateTo('/taffy?login=1')
+    await navigateTo(loginRoute.value)
     return
   }
   pendingDelete.value = { kind: 'comment', comment }
@@ -358,7 +362,7 @@ const confirmDelete = async () => {
 
 const toggleInteraction = async (action: DynamicInteractionAction) => {
   if (!isLoggedIn.value || !accessToken.value) {
-    await navigateTo('/taffy?login=1')
+    await navigateTo(loginRoute.value)
     return
   }
   if (interactionBusy.value) return
@@ -391,7 +395,7 @@ const handleFollowClick = () => {
 
 const openRepostDialog = async () => {
   if (!isLoggedIn.value || !accessToken.value) {
-    await navigateTo('/taffy?login=1')
+    await navigateTo(loginRoute.value)
     return
   }
   repostDraft.value = interactionState.value.repostComment ?? ''
@@ -897,7 +901,7 @@ useHead(() => ({
           v-else
           class="comment-login-tip"
         >
-          <NuxtLink to="/taffy?login=1">登录</NuxtLink>
+          <NuxtLink :to="loginRoute">登录</NuxtLink>
           后参与评论和回复
         </p>
 

@@ -1,5 +1,8 @@
+import { sanitizeReturnTo } from '#shared/utils/safeRedirect'
+
 const OAUTH_PROVIDERS = new Set(['github', 'google', 'telegram', 'x'])
 const OAUTH_COOKIE_NAME = 'nanniang_oauth_pending'
+const OAUTH_RETURN_COOKIE_NAME = 'nanniang_oauth_return_to'
 const OAUTH_COOKIE_MAX_AGE = 30 * 60
 const NONCE_PATTERN = /^[A-Za-z0-9_-]{16,128}$/
 
@@ -44,6 +47,18 @@ export default defineEventHandler((event) => {
     path: '/',
     maxAge: OAUTH_COOKIE_MAX_AGE
   })
+  const returnTo = sanitizeReturnTo(query.return_to)
+  if (returnTo) {
+    setCookie(event, OAUTH_RETURN_COOKIE_NAME, returnTo, {
+      httpOnly: true,
+      secure: getRequestProtocol(event) === 'https',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: OAUTH_COOKIE_MAX_AGE
+    })
+  } else {
+    deleteCookie(event, OAUTH_RETURN_COOKIE_NAME, { path: '/' })
+  }
   setResponseHeader(event, 'cache-control', 'no-store')
   return sendRedirect(event, authorizeUrl, 302)
 })

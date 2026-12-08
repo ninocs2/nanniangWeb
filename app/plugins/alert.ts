@@ -1,11 +1,13 @@
-import type { LoginResult } from '~/api/auth'
 import { alertService } from '~/utils/alertService'
 import {
-  AUTH_COOKIE_NAME,
   LEGACY_AUTH_STORAGE_KEY,
-  isAccessTokenValid,
+  useAuthSessionCookie,
   useAuthSessionState
 } from '~/composables/auth/useAuthSession'
+import {
+  isAuthExpiredError,
+  isAuthExpiredPayload
+} from '~/utils/authError'
 
 type ApiRecord = Record<string, unknown>
 
@@ -51,13 +53,7 @@ export default defineNuxtPlugin({
     }
 
     const authSession = useAuthSessionState()
-    const authCookie = useCookie<LoginResult | null>(AUTH_COOKIE_NAME, {
-      default: () => null,
-      path: '/',
-      sameSite: 'lax',
-      secure: import.meta.env.PROD,
-      maxAge: 60 * 60 * 24 * 7
-    })
+    const authCookie = useAuthSessionCookie()
     const resolveRequest = (request: Parameters<typeof $fetch>[0]) => {
       if (!isCapacitorBuild) return request
       if (!apiBase) throw new Error('CAPACITOR 构建缺少线上 API 地址')
@@ -88,7 +84,7 @@ export default defineNuxtPlugin({
     const rawApi = $fetch.create({
       onRequest({ options }) {
         const session = authSession.value
-        if (!isAccessTokenValid(session)) return
+        if (!session?.accessToken) return
 
         const headers = new Headers(options.headers)
         if (!headers.has('Authorization')) {
@@ -102,6 +98,7 @@ export default defineNuxtPlugin({
         const payload = asRecord(response._data)
         if (!payload || !('code' in payload)) return
         if (['0', '200'].includes(String(payload.code))) return
+        if (isAuthExpiredPayload(payload)) return
 
         alertService.error(readMessage(payload, '请求失败，请稍后重试'))
       },
@@ -118,16 +115,39 @@ export default defineNuxtPlugin({
       if (import.meta.client) localStorage.removeItem(LEGACY_AUTH_STORAGE_KEY)
     }
 
-    const responseStatus = (error: unknown) => {
-      const record = asRecord(error)
-      const response = asRecord(record?.response)
-      return response?.status === 401 ? 401 : 0
-    }
-
     const requestPath = (request: Parameters<typeof $fetch>[0]) => {
       if (typeof request === 'string') return request
       if (request instanceof Request) return new URL(request.url).pathname
       return ''
+    }
+
+    const expireSession = (message: string) => {
+      clearAuth()
+      alertService.error(message)
+      return new Error(message)
+    }
+
+    const renewSession = async (): Promise<boolean> => {
+      const refreshSession = (
+        nuxtApp as unknown as {
+          $refreshAuthSession?: (force?: boolean) => Promise<boolean>
+        }
+      ).$refreshAuthSession
+      if (!refreshSession) return false
+      try {
+        return await refreshSession(true)
+      } catch (error) {
+        if (isAuthExpiredError(error)) return false
+        throw new Error('登录续期暂时失败', { cause: error })
+      }
+    }
+
+    const withoutStaleAuthorization = (
+      options?: Parameters<typeof $fetch>[1]
+    ): Parameters<typeof $fetch>[1] => {
+      const headers = new Headers(options?.headers)
+      headers.delete('Authorization')
+      return { ...options, headers, retry: 0 }
     }
 
     const api = (async (
@@ -136,60 +156,37 @@ export default defineNuxtPlugin({
     ) => {
       let retried = false
       while (true) {
+        let failure: unknown
+        let message = '登录已失效，请重新登录'
+
         try {
-          return await rawApi(resolveRequest(request), options)
+          const result = await rawApi(resolveRequest(request), options)
+          if (!isAuthExpiredPayload(result)) return result
+          message = readMessage(result, message)
+          failure = new Error(message)
         } catch (error) {
-          if (!import.meta.client || responseStatus(error) !== 401) throw error
+          if (!isAuthExpiredError(error)) throw error
           const record = asRecord(error)
           const response = asRecord(record?.response)
-          const originalMessage = readMessage(
+          message = readMessage(
             record?.data ?? response?._data,
             statusMessage(401)
           )
-          if (!authSession.value?.refreshToken) {
-            alertService.error(originalMessage)
-            throw error
-          }
-          if (retried || requestPath(request).includes('/api/auth/refresh')) {
-            clearAuth()
-            alertService.error('登录状态已失效，请重新登录')
-            throw error
-          }
-
-          const refreshSession = (
-            nuxtApp as unknown as {
-              $refreshAuthSession?: (force?: boolean) => Promise<boolean>
-            }
-          ).$refreshAuthSession
-          if (!refreshSession) {
-            clearAuth()
-            alertService.error('登录状态已失效，请重新登录')
-            throw error
-          }
-          try {
-            if (!(await refreshSession(true))) {
-              clearAuth()
-              alertService.error('登录状态已失效，请重新登录')
-              throw error
-            }
-          } catch (refreshError) {
-            if (responseStatus(refreshError) === 401) {
-              clearAuth()
-              alertService.error('登录状态已失效，请重新登录')
-              throw refreshError
-            }
-            throw new Error('登录续期暂时失败', { cause: refreshError })
-          }
-
-          retried = true
-          const retryHeaders = new Headers(options?.headers)
-          retryHeaders.delete('Authorization')
-          options = {
-            ...options,
-            headers: retryHeaders,
-            retry: 0
-          }
+          failure = error
         }
+
+        if (!import.meta.client) throw failure
+        if (!authSession.value?.refreshToken
+          || retried
+          || requestPath(request).includes('/api/auth/refresh')) {
+          throw expireSession(message)
+        }
+        if (!(await renewSession())) {
+          throw expireSession(message)
+        }
+
+        retried = true
+        options = withoutStaleAuthorization(options)
       }
     }) as typeof $fetch
 

@@ -106,7 +106,10 @@ const createdAt = computed(() => {
 })
 
 const redirectToLogin = () => {
-  void router.replace('/taffy?login=1')
+  void router.replace({
+    path: '/taffy',
+    query: { login: '1', return_to: route.fullPath }
+  })
 }
 
 const queryText = (value: unknown) => {

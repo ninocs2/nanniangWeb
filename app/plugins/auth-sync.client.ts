@@ -4,16 +4,12 @@ import {
   isAccessTokenValid,
   useAuthSession
 } from '@/composables/auth/useAuthSession'
+import {
+  isAuthExpiredError,
+  isAuthExpiredPayload
+} from '@/utils/authError'
 
 const TOKEN_REFRESH_THRESHOLD_MS = 5 * 60 * 1000
-
-const isUnauthorizedError = (error: unknown) => {
-  if (typeof error !== 'object' || error === null || !('response' in error)) {
-    return false
-  }
-  const response = (error as { response?: { status?: number } }).response
-  return response?.status === 401
-}
 
 export default defineNuxtPlugin({
   name: 'auth-sync',
@@ -26,6 +22,29 @@ export default defineNuxtPlugin({
     const { session, setSession, clearSession } = useAuthSession()
     let syncPromise: Promise<boolean> | null = null
 
+    const refreshCurrentSession = async (
+      currentSession: NonNullable<typeof session.value>
+    ): Promise<boolean> => {
+      try {
+        const refreshed = await refreshAuth($apiRaw, currentSession.refreshToken)
+        if (isAuthExpiredPayload(refreshed)) {
+          clearSession()
+          return false
+        }
+        if (!isAuthSuccess(refreshed) || !refreshed.data) {
+          throw new Error(
+            refreshed.message || refreshed.msg || '登录续期失败'
+          )
+        }
+        setSession(refreshed.data)
+        return true
+      } catch (error) {
+        if (!isAuthExpiredError(error)) throw error
+        clearSession()
+        return false
+      }
+    }
+
     const syncAuthSession = async (forceRefresh = false): Promise<boolean> => {
       if (syncPromise) return syncPromise
 
@@ -36,65 +55,32 @@ export default defineNuxtPlugin({
         const expiresAt = Date.parse(currentSession.expiresAt)
         const remaining = expiresAt - Date.now()
 
+        if (forceRefresh
+          || !isAccessTokenValid(currentSession)
+          || (Number.isFinite(expiresAt) && remaining <= TOKEN_REFRESH_THRESHOLD_MS)) {
+          return refreshCurrentSession(currentSession)
+        }
+
         try {
-          if (forceRefresh
-            || !isAccessTokenValid(currentSession)
-            || (Number.isFinite(expiresAt) && remaining <= TOKEN_REFRESH_THRESHOLD_MS)) {
-            try {
-              const refreshed = await refreshAuth($apiRaw, currentSession.refreshToken)
-              if (!isAuthSuccess(refreshed) || !refreshed.data) {
-                throw new Error(
-                  refreshed.message || refreshed.msg || '登录续期失败'
-                )
-              }
-              setSession(refreshed.data)
-              return true
-            } catch (error) {
-              if (!isUnauthorizedError(error)) throw error
-              clearSession()
-              return false
-            }
+          const response = await fetchCurrentUserSpace(
+            $apiRaw,
+            currentSession.accessToken
+          )
+          if (isAuthExpiredPayload(response)) {
+            return refreshCurrentSession(currentSession)
+          }
+          if (!isAuthSuccess(response) || !response.data) {
+            throw new Error(response.message || response.msg || '用户信息同步失败')
           }
 
-          try {
-            const response = await fetchCurrentUserSpace(
-              $apiRaw,
-              currentSession.accessToken
-            )
-            if (!isAuthSuccess(response) || !response.data) {
-              throw new Error(response.message || response.msg || '用户信息同步失败')
-            }
-
-            setSession({
-              ...currentSession,
-              user: response.data
-            })
-            return true
-          } catch (error) {
-            if (!isUnauthorizedError(error)) throw error
-
-            try {
-              const refreshed = await refreshAuth($apiRaw, currentSession.refreshToken)
-              if (!isAuthSuccess(refreshed) || !refreshed.data) {
-                throw new Error(
-                  refreshed.message || refreshed.msg || '登录续期失败',
-                  { cause: error }
-                )
-              }
-              setSession(refreshed.data)
-              return true
-            } catch (refreshError) {
-              if (!isUnauthorizedError(refreshError)) {
-                throw new Error('登录续期失败', { cause: refreshError })
-              }
-              clearSession()
-              return false
-            }
-          }
+          setSession({
+            ...currentSession,
+            user: response.data
+          })
+          return true
         } catch (error) {
-          if (isUnauthorizedError(error)) {
-            clearSession()
-            return false
+          if (isAuthExpiredError(error)) {
+            return refreshCurrentSession(currentSession)
           }
           throw error
         }

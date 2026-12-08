@@ -1,4 +1,7 @@
+import { sanitizeReturnTo } from '#shared/utils/safeRedirect'
+
 const OAUTH_COOKIE_NAME = 'nanniang_oauth_pending'
+const OAUTH_RETURN_COOKIE_NAME = 'nanniang_oauth_return_to'
 const OAUTH_CALLBACK_PATHS = new Set([
   '/taffy',
   '/Taffy',
@@ -38,7 +41,9 @@ export default defineEventHandler((event) => {
   if (!callback) return
 
   const pending = getCookie(event, OAUTH_COOKIE_NAME) || ''
+  const returnTo = sanitizeReturnTo(getCookie(event, OAUTH_RETURN_COOKIE_NAME))
   deleteCookie(event, OAUTH_COOKIE_NAME, { path: '/' })
+  deleteCookie(event, OAUTH_RETURN_COOKIE_NAME, { path: '/' })
   setResponseHeader(event, 'cache-control', 'no-store')
 
   const separator = pending.lastIndexOf('.')
@@ -48,6 +53,8 @@ export default defineEventHandler((event) => {
   for (const [name, value] of url.searchParams) {
     target.searchParams.append(name, value)
   }
+  target.searchParams.delete('return_to')
+  if (returnTo) target.searchParams.set('return_to', returnTo)
 
   if (!nonce || !['app', 'web'].includes(flow)) {
     if (url.pathname.toLowerCase() === '/settings/account') {

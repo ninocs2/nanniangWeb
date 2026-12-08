@@ -244,13 +244,13 @@
       v-if="oauthTotpChallenge"
       :challenge="oauthTotpChallenge"
       @success="handleOAuthTotpSuccess"
-      @cancel="oauthTotpChallenge = null"
+      @cancel="cancelOAuthTotp"
     />
     <OAuthRegisterModal
       v-if="oauthRegistrationChallenge"
       :challenge="oauthRegistrationChallenge"
       @success="handleOAuthRegistrationSuccess"
-      @cancel="oauthRegistrationChallenge = null"
+      @cancel="cancelOAuthRegistration"
     />
   </div>
 
@@ -272,6 +272,7 @@
 <script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { safeReturnTo } from '#shared/utils/safeRedirect'
 import {
   exchangeGithubCode,
   exchangeGoogleCode,
@@ -325,6 +326,7 @@ const { $api } = useNuxtApp()
 const { isLoggedIn, setSession } = useAuthSession()
 const { data: systemConfig } = useSystemConfig()
 const registrationEnabled = computed(() => systemConfig.value?.registrationEnabled !== false)
+const authReturnTo = () => safeReturnTo(route.query.return_to)
 
 const isQueryFlagEnabled = (value: unknown) => {
   if (value === undefined) return false
@@ -425,13 +427,17 @@ const handleOpenLogin = () => {
 }
 
 const handleRegisterSuccess = () => {
-  // 注册后账号尚未激活，不自动切换到登录弹窗。
-  void switchAuthModal(null)
+  showLoginModal.value = false
+  showRegisterModal.value = false
+  void router.replace(authReturnTo())
 }
 
 // 处理登录成功事件
 const handleLoginSuccess = () => {
-  void switchAuthModal(null)
+  accessDenied = true
+  showLoginModal.value = false
+  showRegisterModal.value = false
+  void router.replace(authReturnTo())
 }
 
 const handleCloseAuth = () => {
@@ -482,11 +488,13 @@ const finishOAuthExchange = (
 }
 
 const handleOAuthRegistrationSuccess = (result: LoginResult) => {
+  const provider = oauthRegistrationChallenge.value?.provider
   accessDenied = true
   setSession(result)
   alertService.success(`${oauthRegistrationChallenge.value?.providerLabel || '第三方'} 账户创建成功`)
   oauthRegistrationChallenge.value = null
-  void router.replace('/')
+  clearOAuthProviderQuery(provider)
+  void router.replace(authReturnTo())
 }
 
 const handleOAuthTotpSuccess = (result: LoginResult) => {
@@ -494,7 +502,20 @@ const handleOAuthTotpSuccess = (result: LoginResult) => {
   setSession(result)
   alertService.success(oauthSuccessMessage(oauthTotpProvider.value, result))
   oauthTotpChallenge.value = null
-  void router.replace('/')
+  clearOAuthProviderQuery(oauthTotpProvider.value.toLowerCase())
+  void router.replace(authReturnTo())
+}
+
+const cancelOAuthRegistration = () => {
+  const provider = oauthRegistrationChallenge.value?.provider
+  oauthRegistrationChallenge.value = null
+  clearOAuthProviderQuery(provider)
+}
+
+const cancelOAuthTotp = () => {
+  const provider = oauthTotpProvider.value.toLowerCase()
+  oauthTotpChallenge.value = null
+  clearOAuthProviderQuery(provider)
 }
 
 const clearGithubQuery = () => {
@@ -527,14 +548,17 @@ const handleGithubCallback = async () => {
   }
 
   githubLoading.value = true
+  let keepCallbackQuery = false
   try {
     const response = await exchangeGithubCode($api, code)
     if (!isAuthSuccess(response) || !response.data) {
       throw new Error(response.message || response.msg || 'GitHub 登录失败')
     }
 
-    if (finishOAuthExchange('GitHub', response.data)) {
-      await router.replace('/')
+    const loginFinished = finishOAuthExchange('GitHub', response.data)
+    keepCallbackQuery = !loginFinished
+    if (loginFinished) {
+      await router.replace(authReturnTo())
     }
   } catch (error) {
     console.error('GitHub 登录失败:', error)
@@ -542,7 +566,7 @@ const handleGithubCallback = async () => {
     alertService.error(error instanceof Error ? error.message : 'GitHub 登录失败，请重试')
   } finally {
     githubLoading.value = false
-    clearGithubQuery()
+    if (!keepCallbackQuery) clearGithubQuery()
   }
 }
 
@@ -576,14 +600,17 @@ const handleGoogleCallback = async () => {
   }
 
   googleLoading.value = true
+  let keepCallbackQuery = false
   try {
     const response = await exchangeGoogleCode($api, code)
     if (!isAuthSuccess(response) || !response.data) {
       throw new Error(response.message || response.msg || 'Google 登录失败')
     }
 
-    if (finishOAuthExchange('Google', response.data)) {
-      await router.replace('/')
+    const loginFinished = finishOAuthExchange('Google', response.data)
+    keepCallbackQuery = !loginFinished
+    if (loginFinished) {
+      await router.replace(authReturnTo())
     }
   } catch (error) {
     console.error('Google 登录失败:', error)
@@ -591,7 +618,7 @@ const handleGoogleCallback = async () => {
     alertService.error(error instanceof Error ? error.message : 'Google 登录失败，请重试')
   } finally {
     googleLoading.value = false
-    clearGoogleQuery()
+    if (!keepCallbackQuery) clearGoogleQuery()
   }
 }
 
@@ -625,14 +652,17 @@ const handleTelegramCallback = async () => {
   }
 
   telegramLoading.value = true
+  let keepCallbackQuery = false
   try {
     const response = await exchangeTelegramCode($api, code)
     if (!isAuthSuccess(response) || !response.data) {
       throw new Error(response.message || response.msg || 'Telegram 登录失败')
     }
 
-    if (finishOAuthExchange('Telegram', response.data)) {
-      await router.replace('/')
+    const loginFinished = finishOAuthExchange('Telegram', response.data)
+    keepCallbackQuery = !loginFinished
+    if (loginFinished) {
+      await router.replace(authReturnTo())
     }
   } catch (error) {
     console.error('Telegram 登录失败:', error)
@@ -640,7 +670,7 @@ const handleTelegramCallback = async () => {
     alertService.error(error instanceof Error ? error.message : 'Telegram 登录失败，请重试')
   } finally {
     telegramLoading.value = false
-    clearTelegramQuery()
+    if (!keepCallbackQuery) clearTelegramQuery()
   }
 }
 
@@ -656,6 +686,13 @@ const clearXQuery = () => {
   void router.replace({ query }).catch((error: unknown) => {
     console.error('清理 X 登录参数失败:', error)
   })
+}
+
+const clearOAuthProviderQuery = (provider?: string) => {
+  if (provider === 'github') clearGithubQuery()
+  else if (provider === 'google') clearGoogleQuery()
+  else if (provider === 'telegram') clearTelegramQuery()
+  else if (provider === 'x') clearXQuery()
 }
 
 const handleXCallback = async () => {
@@ -674,14 +711,17 @@ const handleXCallback = async () => {
   }
 
   xLoading.value = true
+  let keepCallbackQuery = false
   try {
     const response = await exchangeXCode($api, code)
     if (!isAuthSuccess(response) || !response.data) {
       throw new Error(response.message || response.msg || 'X 登录失败')
     }
 
-    if (finishOAuthExchange('X', response.data)) {
-      await router.replace('/')
+    const loginFinished = finishOAuthExchange('X', response.data)
+    keepCallbackQuery = !loginFinished
+    if (loginFinished) {
+      await router.replace(authReturnTo())
     }
   } catch (error) {
     console.error('X 登录失败:', error)
@@ -689,7 +729,7 @@ const handleXCallback = async () => {
     alertService.error(error instanceof Error ? error.message : 'X 登录失败，请重试')
   } finally {
     xLoading.value = false
-    clearXQuery()
+    if (!keepCallbackQuery) clearXQuery()
   }
 }
 
@@ -699,7 +739,7 @@ const denyAuthenticatedAccess = () => {
   showLoginModal.value = false
   showRegisterModal.value = false
   alertService.info('您已登录，无需重复访问登录页面')
-  void router.replace('/')
+  void router.replace(authReturnTo())
 }
 
 const oauthCallbackQueryKey = () => [
@@ -866,7 +906,7 @@ const handleGithubLogin = async () => {
   if (githubLoading.value) return
   githubLoading.value = true
   try {
-    await startOAuthFlow('github')
+    await startOAuthFlow('github', route.query.return_to)
   } catch {
     githubLoading.value = false
     alertService.error('无法打开 GitHub 登录页面')
@@ -877,7 +917,7 @@ const handleGoogleLogin = async () => {
   if (googleLoading.value) return
   googleLoading.value = true
   try {
-    await startOAuthFlow('google')
+    await startOAuthFlow('google', route.query.return_to)
   } catch {
     googleLoading.value = false
     alertService.error('无法打开 Google 登录页面')
@@ -888,7 +928,7 @@ const handleTelegramLogin = async () => {
   if (telegramLoading.value) return
   telegramLoading.value = true
   try {
-    await startOAuthFlow('telegram')
+    await startOAuthFlow('telegram', route.query.return_to)
   } catch {
     telegramLoading.value = false
     alertService.error('无法打开 Telegram 登录页面')
@@ -899,7 +939,7 @@ const handleXLogin = async () => {
   if (xLoading.value) return
   xLoading.value = true
   try {
-    await startOAuthFlow('x')
+    await startOAuthFlow('x', route.query.return_to)
   } catch {
     xLoading.value = false
     alertService.error('无法打开 X 登录页面')

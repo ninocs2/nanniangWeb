@@ -24,6 +24,7 @@ definePageMeta({
   title: '账户-隐私设置'
 })
 
+const route = useRoute()
 const router = useRouter()
 const { $api } = useNuxtApp()
 const { session, isLoggedIn, accessToken, setSession } = useAuthSession()
@@ -82,7 +83,10 @@ const fillForm = () => {
 watch(userInfo, fillForm, { immediate: true })
 
 const redirectToLogin = () => {
-  void router.replace('/taffy?login=1')
+  void router.replace({
+    path: '/taffy',
+    query: { login: '1', return_to: route.fullPath }
+  })
 }
 
 onMounted(() => {
