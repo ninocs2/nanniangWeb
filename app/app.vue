@@ -64,7 +64,7 @@ useSeoMeta({
       <UMain>
         <NuxtPage :page-key="pageKey" />
       </UMain>
-      <SiteFooter v-if="!route.path.startsWith('/notifications/chat') && !route.path.startsWith('/map')" />
+      <SiteFooter v-if="!route.path.startsWith('/notifications/chat') && !route.path.startsWith('/map') && !route.path.startsWith('/circles') && route.path !== '/challenge'" />
     </div>
   </UApp>
 

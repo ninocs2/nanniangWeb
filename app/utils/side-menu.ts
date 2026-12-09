@@ -29,6 +29,11 @@ export const sideMenuItems: SideMenuItem[] = [
     to: '/discover'
   },
   {
+    label: '兴趣圈',
+    icon: 'i-lucide-users-round',
+    to: '/circles'
+  },
+  {
     label: '聚集地-地区分布',
     icon: 'i-lucide-map',
     to: '/map'

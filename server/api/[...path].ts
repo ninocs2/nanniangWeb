@@ -36,9 +36,11 @@ export default defineEventHandler((event) => {
   const path = url.pathname.replace(/^\/api(?=\/|$)/, '')
   const proxyTimeout = /^\/api\/uploads\//.test(url.pathname) ? 210000 : 15000
   return proxyRequest(event, `${base}${path}${url.search}`, {
-    // h3 1.x 没有 xfwd 选项，手动转发真实客户端信息给上游。
+    // h3 1.x 的 proxyRequest 没有 xfwd 选项，手动转发真实客户端信息给上游。
+    // 若 Nuxt 前面还有 Nginx / Cloudflare 等代理，必须读取上游 X-Forwarded-For，
+    // 否则转发给后端的是最近一层代理的地址（常见为 127.0.0.1 或局域网 IP）。
     headers: {
-      'x-forwarded-for': getRequestIP(event) ?? '',
+      'x-forwarded-for': getRequestIP(event, { xForwardedFor: true }) ?? '',
       'x-forwarded-proto': getRequestProtocol(event),
       'x-forwarded-host': getRequestHost(event)
     },

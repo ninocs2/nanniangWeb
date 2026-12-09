@@ -8,6 +8,7 @@ import {
   isAuthExpiredError,
   isAuthExpiredPayload
 } from '~/utils/authError'
+import { useGeetestPassCookie } from '~/utils/captcha/geetestPass'
 
 type ApiRecord = Record<string, unknown>
 
@@ -40,6 +41,12 @@ function statusMessage(status: number): string {
   return '请求失败，请稍后重试'
 }
 
+function isCaptchaChallenge(value: unknown): boolean {
+  const payload = asRecord(value)
+  const data = asRecord(payload?.data)
+  return data?.captchaRequired === true && data.provider === 'geetest'
+}
+
 export default defineNuxtPlugin({
   name: 'alert',
   setup(nuxtApp) {
@@ -47,6 +54,8 @@ export default defineNuxtPlugin({
     const isCapacitorBuild = runtimeConfig.public.capacitor === true
     const apiBase = String(runtimeConfig.public.apiBase || '').trim().replace(/\/+$/, '')
     const trustedApiOrigin = apiBase ? new URL(apiBase).origin : ''
+    const router = useRouter()
+    const captchaPassCookie = useGeetestPassCookie()
 
     if (import.meta.client) {
       alertService.init()
@@ -83,6 +92,13 @@ export default defineNuxtPlugin({
 
     const rawApi = $fetch.create({
       onRequest({ options }) {
+        if (captchaPassCookie.value) {
+          const headers = new Headers(options.headers)
+          if (!headers.has('X-Captcha-Pass')) {
+            headers.set('X-Captcha-Pass', captchaPassCookie.value)
+          }
+          options.headers = headers
+        }
         const session = authSession.value
         if (!session?.accessToken) return
 
@@ -105,6 +121,7 @@ export default defineNuxtPlugin({
       onResponseError({ response }) {
         if (!import.meta.client) return
         if (response.status === 401) return
+        if (isCaptchaChallenge(response._data)) return
         alertService.error(readMessage(response._data, statusMessage(response.status)))
       }
     })
@@ -165,11 +182,24 @@ export default defineNuxtPlugin({
           message = readMessage(result, message)
           failure = new Error(message)
         } catch (error) {
-          if (!isAuthExpiredError(error)) throw error
           const record = asRecord(error)
           const response = asRecord(record?.response)
+          const responsePayload = record?.data ?? response?._data
+          if (isCaptchaChallenge(responsePayload)) {
+            if (!import.meta.client
+              || router.currentRoute.value.path === '/challenge') {
+              throw error
+            }
+            const returnTo = router.currentRoute.value.fullPath
+            await navigateTo({
+              path: '/challenge',
+              query: { return_to: returnTo }
+            })
+            throw new Error('需要完成极验验证')
+          }
+          if (!isAuthExpiredError(error)) throw error
           message = readMessage(
-            record?.data ?? response?._data,
+            responsePayload,
             statusMessage(401)
           )
           failure = error

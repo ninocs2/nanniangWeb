@@ -20,10 +20,24 @@ interface GeetestCaptcha {
   destroy: () => void
 }
 
+export interface GeetestInitOptions {
+  product?: 'float' | 'popup' | 'bind'
+  nativeButton?: {
+    width?: string
+    height?: string
+  }
+  hideSuccess?: boolean
+}
+
 declare global {
   interface Window {
     initGeetest4?: (
-      config: { captchaId: string, product?: 'bind' },
+      config: {
+        captchaId: string
+        product?: GeetestInitOptions['product']
+        nativeButton?: GeetestInitOptions['nativeButton']
+        hideSuccess?: boolean
+      },
       callback: (captcha: GeetestCaptcha) => void
     ) => void
   }
@@ -74,7 +88,10 @@ const loadGeetestScript = (): Promise<void> => {
 }
 
 /** 初始化全局 Geetest 实例；并发调用共享同一次初始化。 */
-export const initGeetestGlobal = async (captchaId: string): Promise<GeetestCaptcha> => {
+export const initGeetestGlobal = async (
+  captchaId: string,
+  options: GeetestInitOptions = {}
+): Promise<GeetestCaptcha> => {
   if (geetestInstance) return geetestInstance
   if (initializationPromise) return initializationPromise
 
@@ -90,7 +107,12 @@ export const initGeetestGlobal = async (captchaId: string): Promise<GeetestCaptc
     if (!initGeetest4) throw new Error('Geetest initGeetest4 函数未找到')
 
     return new Promise<GeetestCaptcha>((resolve, reject) => {
-      initGeetest4({ captchaId: normalizedCaptchaId, product: 'bind' }, (captcha) => {
+      initGeetest4({
+        captchaId: normalizedCaptchaId,
+        product: options.product || 'bind',
+        nativeButton: options.nativeButton,
+        hideSuccess: options.hideSuccess
+      }, (captcha) => {
         if (generation !== geetestGeneration) {
           captcha.destroy()
           reject(new Error('Geetest 初始化已取消'))
