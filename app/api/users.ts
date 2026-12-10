@@ -13,6 +13,16 @@ export interface PublicUserProfile {
   sexualOrientation: string | null
   createdAt: string | null
   location: string
+  /** 省级属地，例如「广西壮族自治区」。 */
+  ipProvince?: string | null
+  /** 仅当访问者获授权时才有市级属地，否则为 null。 */
+  ipCity?: string | null
+  /** 当前访问者是否能看到市级属地。 */
+  cityIpVisible?: boolean
+  /** 是否因为同好认证门槛隐藏了市级属地。 */
+  locationProtected?: boolean
+  /** 被查看用户是否已通过同好认证。 */
+  communityVerified?: boolean
   socialLinks: PublicSocialLink[]
   followingCount: number
   followerCount: number

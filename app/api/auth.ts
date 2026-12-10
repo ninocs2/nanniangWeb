@@ -80,6 +80,7 @@ export interface RegisterRequest {
   avatarUrl?: string | null
   latitude?: number
   longitude?: number
+  ipLocation?: string
   lot_number: string
   captcha_output: string
   pass_token: string
@@ -138,6 +139,7 @@ export interface OAuthRegistrationRequest {
   emailCode?: string
   latitude?: number
   longitude?: number
+  ipLocation?: string
 }
 
 export interface OAuthRegistrationEmailCodeRequest {

@@ -12,6 +12,12 @@ import {
   type PublicUserBlockState,
   type PublicUserFollowState
 } from '@/api/users'
+import {
+  fetchMyVerification,
+  isVerificationSuccess,
+  useVerificationConfig,
+  type VerificationStatus
+} from '@/api/verification'
 import { useSystemConfig } from '@/api/system'
 import {
   fetchPublicDynamics,
@@ -116,6 +122,44 @@ const isOwner = computed(() => (
   && normalizePublicAccount(session.value?.user.account ?? '')
   === normalizePublicAccount(space.profile.account)
 ))
+
+/*
+ * 同好认证门槛只用于「提前提示」，最终能否私聊仍由后端判断：
+ * 关闭同好认证、接口失败或状态未知时一律不做额外限制。
+ */
+const verificationConfigRequest = useVerificationConfig({ lazy: true })
+const myVerificationStatus = ref<VerificationStatus | null>(null)
+const chatRequiresVerification = computed(() => (
+  isLoggedIn.value
+  && verificationConfigRequest.data.value?.enabled === true
+  && myVerificationStatus.value !== null
+  && myVerificationStatus.value !== 'APPROVED'
+))
+const loadMyVerificationStatus = async () => {
+  if (!import.meta.client) return
+  if (!isLoggedIn.value || !accessToken.value || isOwner.value) {
+    myVerificationStatus.value = null
+    return
+  }
+  try {
+    const mine = await fetchMyVerification($api, accessToken.value)
+    if (!isVerificationSuccess(mine) || !mine.data) {
+      myVerificationStatus.value = null
+      return
+    }
+    myVerificationStatus.value = mine.data.status
+  } catch {
+    myVerificationStatus.value = null
+  }
+}
+if (import.meta.client) {
+  watch([
+    isLoggedIn,
+    () => verificationConfigRequest.data.value?.enabled === true
+  ], () => {
+    void loadMyVerificationStatus()
+  }, { immediate: true })
+}
 const contentRestricted = space.contentRestricted === true
 const viewingAsVisitor = ref(false)
 const showOwnerControls = computed(() => isOwner.value && !viewingAsVisitor.value)
@@ -422,6 +466,8 @@ useSeoMeta({
       :can-block="!isOwner"
       :can-chat="!isOwner && !space.blockedByOwner && !blockState.blocked"
       :chat-path="`/notifications/chat/${encodeURIComponent(space.profile.account)}`"
+      :chat-requires-verification="chatRequiresVerification"
+      :viewer-logged-in="isLoggedIn"
       :can-switch-view="isOwner"
       :visitor-view="viewingAsVisitor"
       @follow="handleFollowClick"

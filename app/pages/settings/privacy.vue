@@ -17,6 +17,13 @@ import {
   type PrivacySettingsRequest
 } from '@/api/users'
 import { isAuthSuccess } from '@/api/auth'
+import {
+  fetchMyVerification,
+  isVerificationSuccess,
+  updateVerificationPrivacy,
+  useVerificationConfig,
+  type VerificationStatus
+} from '@/api/verification'
 import { alertService } from '@/utils/alertService'
 import SettingsNav from '@/components/settings/SettingsNav.vue'
 
@@ -32,6 +39,18 @@ const { session, isLoggedIn, accessToken, setSession } = useAuthSession()
 const userInfo = computed(() => session.value?.user ?? null)
 const saving = ref(false)
 const locating = ref(false)
+
+/*
+ * 市级 IP 属地展示：属于同好认证模块的设置，单独保存（修改立即生效），
+ * 不走本页的批量保存接口。
+ */
+const { data: verificationConfig } = useVerificationConfig({ lazy: true })
+const verificationEnabled = computed(() => verificationConfig.value?.enabled === true)
+const verificationStatus = ref<VerificationStatus | null>(null)
+const verificationStatusLabel = ref('')
+const cityIpEnabled = ref(false)
+const cityIpSaving = ref(false)
+const cityIpReady = ref(false)
 const location = ref<{ latitude: number, longitude: number } | null>(null)
 const form = reactive<PrivacySettingsRequest>({
   showLikes: true,
@@ -121,6 +140,56 @@ onMounted(() => {
 watch(isLoggedIn, (loggedIn) => {
   if (!loggedIn) redirectToLogin()
 })
+
+const loadVerificationPrivacy = async () => {
+  if (!import.meta.client || !accessToken.value || !verificationEnabled.value) return
+  try {
+    const response = await fetchMyVerification($api, accessToken.value)
+    if (!isVerificationSuccess(response) || !response.data) return
+    verificationStatus.value = response.data.status
+    verificationStatusLabel.value = response.data.statusLabel || ''
+    cityIpEnabled.value = response.data.showCityIpLocation === true
+    cityIpReady.value = true
+  } catch {
+    // 认证状态读取失败不影响其它隐私项，静默降级。
+  }
+}
+
+watch(verificationEnabled, (enabled) => {
+  if (enabled) void loadVerificationPrivacy()
+}, { immediate: true })
+
+const cityIpHint = computed(() => {
+  if (!verificationEnabled.value) return '同好认证当前未开启，此项不会生效。'
+  if (!cityIpReady.value) return '正在读取当前认证状态…'
+  if (verificationStatus.value === 'APPROVED') return '你已通过同好认证，开关修改后立即生效。'
+  return `认证通过后生效；当前状态：${verificationStatusLabel.value || '尚未申请'}。`
+})
+
+const toggleCityIp = async () => {
+  if (!verificationEnabled.value || cityIpSaving.value) return
+  if (!accessToken.value) {
+    alertService.error('登录状态已失效，请重新登录')
+    return
+  }
+  const next = !cityIpEnabled.value
+  cityIpSaving.value = true
+  cityIpEnabled.value = next
+  try {
+    const response = await updateVerificationPrivacy($api, accessToken.value, {
+      showCityIpLocation: next
+    })
+    if (!isVerificationSuccess(response) || !response.data) {
+      throw new Error(response.message || response.msg || '属地展示设置保存失败')
+    }
+    cityIpEnabled.value = response.data.showCityIpLocation === true
+    alertService.success(cityIpEnabled.value ? '已开启市级属地展示' : '已关闭市级属地展示')
+  } catch {
+    cityIpEnabled.value = !next
+  } finally {
+    cityIpSaving.value = false
+  }
+}
 
 const handleSave = async () => {
   if (saving.value || !session.value || !accessToken.value) return
@@ -404,6 +473,32 @@ const locateCurrentPosition = () => {
               <span />
             </button>
           </section>
+
+          <section
+            v-if="verificationEnabled"
+            class="privacy-option"
+          >
+            <span class="option-icon location">
+              <MapPin :size="20" />
+            </span>
+            <div class="option-copy">
+              <h2>市级 IP 属地展示</h2>
+              <p>即使完成同好认证，未开启此项时其他用户仍只能看到省级属地；开启后属地展示精确到城市。</p>
+              <small class="option-note">{{ cityIpHint }}</small>
+            </div>
+            <button
+              type="button"
+              class="privacy-switch"
+              :class="{ active: cityIpEnabled }"
+              role="switch"
+              :aria-checked="cityIpEnabled"
+              aria-label="市级 IP 属地展示"
+              :disabled="cityIpSaving"
+              @click="toggleCityIp"
+            >
+              <span />
+            </button>
+          </section>
         </div>
 
         <section class="location-panel">
@@ -545,6 +640,14 @@ const locateCurrentPosition = () => {
   color: var(--nn-text-muted);
   font-size: 0.78rem;
   line-height: 1.6;
+}
+
+.option-note {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--nn-sky);
+  font-size: 0.72rem;
+  line-height: 1.5;
 }
 
 .privacy-switch {

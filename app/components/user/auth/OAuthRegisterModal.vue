@@ -10,11 +10,15 @@ import {
 } from '@/api/auth'
 import { alertService } from '@/utils/alertService'
 import { useRegistrationLocation } from '@/composables/auth/useRegistrationLocation'
+import { useRegistrationIpLocation } from '@/composables/auth/useRegistrationIpLocation'
 import { useRegistrationAccountAvailability } from '@/composables/auth/useRegistrationAccountAvailability'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   challenge: OAuthRegistrationChallenge
-}>()
+  amapWebServiceKey?: string
+}>(), {
+  amapWebServiceKey: ''
+})
 
 const emit = defineEmits<{
   success: [result: LoginResult]
@@ -39,6 +43,7 @@ const {
   status: locationStatus,
   requestLocation
 } = useRegistrationLocation()
+const { requestIpLocation } = useRegistrationIpLocation()
 const {
   status: accountStatus,
   statusMessage: accountStatusMessage,
@@ -167,7 +172,10 @@ const submit = async () => {
       alertService.warning('该登录账户已被占用，请更换一个')
       return
     }
-    const coordinates = await requestLocation()
+    const [coordinates, ipLocation] = await Promise.all([
+      requestLocation(),
+      requestIpLocation(props.amapWebServiceKey)
+    ])
     const response = await completeOAuthRegistration(
       $api,
       props.challenge.provider,
@@ -184,7 +192,8 @@ const submit = async () => {
               latitude: coordinates.latitude,
               longitude: coordinates.longitude
             }
-          : {})
+          : {}),
+        ...(ipLocation ? { ipLocation } : {})
       }
     )
     if (!isAuthSuccess(response) || !response.data) {

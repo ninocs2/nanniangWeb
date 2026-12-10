@@ -278,7 +278,14 @@ import {
   useRegistrationLocation,
   type RegistrationCoordinates
 } from '@/composables/auth/useRegistrationLocation'
+import { useRegistrationIpLocation } from '@/composables/auth/useRegistrationIpLocation'
 import { useRegistrationAccountAvailability } from '@/composables/auth/useRegistrationAccountAvailability'
+
+const props = withDefaults(defineProps<{
+  amapWebServiceKey?: string
+}>(), {
+  amapWebServiceKey: ''
+})
 
 const emit = defineEmits<{
   close: []
@@ -311,6 +318,7 @@ const {
   status: locationStatus,
   requestLocation
 } = useRegistrationLocation()
+const { requestIpLocation } = useRegistrationIpLocation()
 const {
   status: accountStatus,
   statusMessage: accountStatusMessage,
@@ -343,6 +351,7 @@ let previouslyFocusedElement: HTMLElement | null = null
 let captchaAttempt = 0
 let captchaEventsBound = false
 let registrationLocationRequest: Promise<RegistrationCoordinates | null> | null = null
+let registrationIpLocationRequest: Promise<string | null> | null = null
 
 const setFocused = (field: keyof typeof isFocused, value: boolean) => {
   isFocused[field] = value
@@ -407,6 +416,7 @@ const handleRegisterSubmit = async () => {
     return
   }
   registrationLocationRequest = requestLocation()
+  registrationIpLocationRequest = requestIpLocation(props.amapWebServiceKey)
   void openCaptcha(normalized)
 }
 
@@ -468,8 +478,12 @@ const handleCaptchaVerify = async (
   isLoading.value = true
 
   try {
-    const coordinates = await (registrationLocationRequest ?? requestLocation())
+    const [coordinates, ipLocation] = await Promise.all([
+      registrationLocationRequest ?? requestLocation(),
+      registrationIpLocationRequest ?? requestIpLocation(props.amapWebServiceKey)
+    ])
     registrationLocationRequest = null
+    registrationIpLocationRequest = null
     const response = await registerRequest($api, {
       account: values.account,
       password: form.password,
@@ -480,6 +494,7 @@ const handleCaptchaVerify = async (
             longitude: coordinates.longitude
           }
         : {}),
+      ...(ipLocation ? { ipLocation } : {}),
       ...validation
     })
     if (!isAuthSuccess(response) || !response.data) {

@@ -143,6 +143,12 @@ defineProps<{
   transform: scale(0.97);
 }
 
+@media (max-width: 900px) {
+  .masthead {
+    display: none;
+  }
+}
+
 @keyframes masthead-in {
   from {
     opacity: 0;

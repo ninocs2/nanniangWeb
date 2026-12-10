@@ -11,7 +11,12 @@ import {
   Sun,
   Users
 } from 'lucide-vue-next'
-import { sideMenuItems } from '@/utils/side-menu'
+import {
+  guardSideMenuAccess,
+  promptSideMenuLoginRequired,
+  sideMenuItemRequiresAuth,
+  sideMenuItems
+} from '@/utils/side-menu'
 import type { SideMenuItem } from '@/utils/side-menu'
 import { useSystemConfig } from '@/api/system'
 import { useNotificationUnread } from '@/composables/realtime/useNotificationUnread'
@@ -43,6 +48,7 @@ const userAccount = computed(() => userInfo.value?.account ?? '')
 const defaultAvatarUrl = computed(() => systemConfig.value?.defaultAvatarUrl || '/yuban.png')
 const userAvatar = computed(() => userInfo.value?.avatarUrl || defaultAvatarUrl.value)
 const menuItems = computed<SideMenuItem[]>(() => sideMenuItems.map((item) => {
+  if (!isLoggedIn.value) return { ...item, badge: 0 }
   if (item.to === '/notifications') {
     return {
       ...item,
@@ -54,12 +60,7 @@ const menuItems = computed<SideMenuItem[]>(() => sideMenuItems.map((item) => {
   }
   return item
 }))
-const desktopMenuItems = computed(() => (
-  menuItems.value.filter(item => (
-    item.to !== '/activities/new'
-    && (!isLoggedIn.value || item.to !== '/')
-  ))
-))
+const desktopMenuItems = computed(() => menuItems.value)
 const onlinePresenceLabel = computed(() => {
   if (!isLoggedIn.value) return '登录后显示在线人数'
   if (!onlinePresenceConnected.value || onlineCount.value === null) {
@@ -80,20 +81,38 @@ const mobileNavItems = computed<SideMenuItem[]>(() => {
   const hiddenMobilePaths = new Set(['/', '/activities/new', '/discover'])
   const items = menuItems.value.filter(item => (
     !hiddenMobilePaths.has(item.to ?? '')
-    && (isLoggedIn.value || item.to !== '/notifications')
   )).flatMap(item => (
     item.to ? [item] : (item.children?.filter(child => Boolean(child.to)) ?? [])
   ))
   return isLoggedIn.value
     ? items
-    : [...items, { label: '登录', icon: 'i-lucide-log-in', to: '/taffy' }]
+    : [...items, {
+        label: '登录',
+        icon: 'i-lucide-log-in',
+        to: '/taffy',
+        requiresAuth: false
+      }]
 })
 
 const isMobileNavActive = (item: SideMenuItem) => {
+  if (!isLoggedIn.value && sideMenuItemRequiresAuth(item)) return false
   if (!item.to) return false
   const resolvedPath = router.resolve(item.to).path
   if (resolvedPath === '/' || item.exact) return route.path === resolvedPath
   return route.path === resolvedPath || route.path.startsWith(`${resolvedPath}/`)
+}
+const isMobileNavLocked = (item: SideMenuItem) => (
+  !isLoggedIn.value && sideMenuItemRequiresAuth(item)
+)
+const handleMobileNavClick = (event: MouseEvent, item: SideMenuItem) => {
+  if (!guardSideMenuAccess(item, isLoggedIn.value)) {
+    event.preventDefault()
+  }
+}
+const handleProtectedNavigation = (event: MouseEvent) => {
+  if (isLoggedIn.value) return
+  event.preventDefault()
+  promptSideMenuLoginRequired()
 }
 
 const requestLogout = () => {
@@ -170,6 +189,7 @@ if (import.meta.client) {
           v-for="item in desktopMenuItems"
           :key="item.to || item.label"
           :item="item"
+          :is-logged-in="isLoggedIn"
         />
       </nav>
 
@@ -191,8 +211,13 @@ if (import.meta.client) {
       <NuxtLink
         to="/activities/new"
         class="side-menu-publish"
-        :class="{ active: route.path === '/activities/new' }"
+        :class="{
+          active: route.path === '/activities/new' && isLoggedIn,
+          locked: !isLoggedIn
+        }"
         aria-label="发动态"
+        :aria-disabled="!isLoggedIn || undefined"
+        @click.capture="handleProtectedNavigation"
       >
         <SquarePen :size="18" />
         <span>发动态</span>
@@ -443,9 +468,14 @@ if (import.meta.client) {
     <NuxtLink
       to="/activities/new"
       class="mobile-publish-fab"
-      :class="{ active: route.path === '/activities/new' }"
+      :class="{
+        active: route.path === '/activities/new' && isLoggedIn,
+        locked: !isLoggedIn
+      }"
       aria-label="发动态"
       title="发动态"
+      :aria-disabled="!isLoggedIn || undefined"
+      @click.capture="handleProtectedNavigation"
     >
       <SquarePen :size="22" />
     </NuxtLink>
@@ -459,9 +489,14 @@ if (import.meta.client) {
         :key="item.to"
         :to="item.to"
         class="mobile-nav-item"
-        :class="{ active: isMobileNavActive(item) }"
-        :aria-label="item.label"
+        :class="{
+          active: isMobileNavActive(item),
+          locked: isMobileNavLocked(item)
+        }"
+        :aria-label="isMobileNavLocked(item) ? `${item.label}，需要登录` : item.label"
         :aria-current="isMobileNavActive(item) ? 'page' : undefined"
+        :aria-disabled="isMobileNavLocked(item) || undefined"
+        @click.capture="handleMobileNavClick($event, item)"
       >
         <UIcon
           v-if="item.icon"
@@ -603,6 +638,19 @@ if (import.meta.client) {
 .side-menu-publish.active {
   filter: brightness(1.06);
   transform: translateY(-1px);
+}
+
+.side-menu-publish.locked,
+.mobile-publish-fab.locked {
+  cursor: pointer;
+  filter: grayscale(0.75);
+  opacity: 0.42;
+}
+
+.side-menu-publish.locked:hover,
+.mobile-publish-fab.locked:hover {
+  filter: grayscale(0.75);
+  transform: none;
 }
 
 .side-menu-user {
@@ -1022,6 +1070,11 @@ if (import.meta.client) {
   .mobile-nav-item.active {
     color: var(--nn-text);
     background: transparent;
+  }
+
+  .mobile-nav-item.locked {
+    cursor: pointer;
+    opacity: 0.42;
   }
 
   .mobile-nav-badge {

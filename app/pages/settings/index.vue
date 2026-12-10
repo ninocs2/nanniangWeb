@@ -1,7 +1,8 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
-import { onMounted, watch } from 'vue'
-import { KeyRound, LockKeyhole, UserRoundCog } from 'lucide-vue-next'
+import { computed, onMounted, watch } from 'vue'
+import { KeyRound, LockKeyhole, ShieldCheck, UserRoundCog } from 'lucide-vue-next'
+import { useVerificationConfig } from '@/api/verification'
 import SettingsNav from '@/components/settings/SettingsNav.vue'
 
 definePageMeta({
@@ -12,6 +13,9 @@ definePageMeta({
 const route = useRoute()
 const router = useRouter()
 const { isLoggedIn } = useAuthSession()
+const { data: verificationConfig } = await useVerificationConfig()
+// 同好认证属于可选功能：开关未开启或配置请求失败时都不展示入口。
+const verificationEnabled = computed(() => verificationConfig.value?.enabled === true)
 
 const redirectToLogin = () => {
   void router.replace({
@@ -78,6 +82,20 @@ watch(isLoggedIn, (loggedIn) => {
             <div>
               <h2>隐私设置</h2>
               <p>控制关系列表、公开内容以及地图位置的可见性。</p>
+            </div>
+          </NuxtLink>
+
+          <NuxtLink
+            v-if="verificationEnabled"
+            to="/settings/verification"
+            class="settings-entry"
+          >
+            <div class="entry-icon">
+              <ShieldCheck :size="22" />
+            </div>
+            <div>
+              <h2>同好认证</h2>
+              <p>提交社区参与证明，解锁私聊与更精确的属地展示。</p>
             </div>
           </NuxtLink>
         </div>

@@ -34,7 +34,13 @@ export default defineEventHandler((event) => {
 
   // 只去掉本地 /api 前缀，保留查询参数；目标主机只取自服务端配置。
   const path = url.pathname.replace(/^\/api(?=\/|$)/, '')
-  const proxyTimeout = /^\/api\/uploads\//.test(url.pathname) ? 210000 : 15000
+  // 同好认证的证明材料图片同样走 multipart，需与 /api/uploads 使用同一档长超时，
+  // 否则手机拍摄的大图会在 15 秒处被网关先掐断。
+  const proxyTimeout = (/^\/api\/uploads\//.test(url.pathname)
+    || /^\/api\/kyc\/me\/images$/.test(url.pathname)
+    || /^\/api\/community-verification\/me\/proofs\/images\/?$/.test(url.pathname))
+    ? 210000
+    : 15000
   return proxyRequest(event, `${base}${path}${url.search}`, {
     // h3 1.x 的 proxyRequest 没有 xfwd 选项，手动转发真实客户端信息给上游。
     // 若 Nuxt 前面还有 Nginx / Cloudflare 等代理，必须读取上游 X-Forwarded-For，

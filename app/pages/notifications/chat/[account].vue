@@ -7,6 +7,7 @@ import {
   Maximize2,
   MessageCircle,
   Send,
+  ShieldAlert,
   Video,
   X
 } from 'lucide-vue-next'
@@ -28,6 +29,7 @@ import { normalizePublicAccount, publicProfilePath } from '@/api/users'
 import { useNotificationUnread } from '@/composables/realtime/useNotificationUnread'
 import { useSystemConfig } from '@/api/system'
 import { formatDateTimeShort } from '@/utils/api-time'
+import { isVerificationRequiredError, verificationRequiredMessage } from '@/utils/verificationError'
 
 definePageMeta({
   title: '私聊'
@@ -44,6 +46,8 @@ const content = ref('')
 const loading = ref(true)
 const sending = ref(false)
 const errorMessage = ref('')
+/** 后端 403 + COMMUNITY_VERIFICATION_REQUIRED（兼容旧码 KYC_REQUIRED）的持久提示：文案来自后端 message。 */
+const verificationNotice = ref('')
 const messageList = ref<HTMLElement | null>(null)
 const imageInput = ref<HTMLInputElement | null>(null)
 const videoInput = ref<HTMLInputElement | null>(null)
@@ -119,10 +123,17 @@ const loadConversation = async () => {
       throw new Error(response.message || response.msg || '私聊加载失败')
     }
     conversation.value = response.data
+    verificationNotice.value = ''
     await refreshUnread()
     await scrollToLatest()
-  } catch {
-    errorMessage.value = '私聊加载失败，请稍后重试'
+  } catch (error) {
+    if (isVerificationRequiredError(error)) {
+      // 后端在部分场景会直接拦截私聊读取，这里不当作通用加载失败。
+      verificationNotice.value = verificationRequiredMessage(error)
+      errorMessage.value = ''
+    } else {
+      errorMessage.value = '私聊加载失败，请稍后重试'
+    }
   } finally {
     loading.value = false
   }
@@ -206,12 +217,19 @@ const sendMessage = async () => {
     }
     content.value = ''
     location.value = null
+    verificationNotice.value = ''
     await loadConversation()
     if (optimistic?.mediaUrl) URL.revokeObjectURL(optimistic.mediaUrl)
     optimisticMessage.value = null
     await scrollToLatest()
   } catch (error) {
     if (optimisticMessage.value) optimisticMessage.value.uploadStatus = 'FAILED'
+    if (isVerificationRequiredError(error)) {
+      // 同好认证门槛拦截：保留已输入内容与待发送媒体，只提示去认证。
+      verificationNotice.value = verificationRequiredMessage(error)
+      errorMessage.value = ''
+      return
+    }
     errorMessage.value = error instanceof Error
       ? error.message
       : '消息发送失败，请稍后重试'
@@ -477,6 +495,21 @@ watch(isLoggedIn, (loggedIn) => {
         >私聊</span>
       </header>
 
+      <section
+        v-if="verificationNotice"
+        class="chat-verification-notice"
+        role="alert"
+      >
+        <ShieldAlert :size="17" />
+        <p>{{ verificationNotice }}</p>
+        <NuxtLink
+          to="/settings/verification"
+          class="chat-verification-notice-link"
+        >
+          前往认证
+        </NuxtLink>
+      </section>
+
       <div
         ref="messageList"
         class="chat-messages"
@@ -502,7 +535,7 @@ watch(isLoggedIn, (loggedIn) => {
         </div>
 
         <div
-          v-else-if="!displayMessages.length"
+          v-else-if="!displayMessages.length && !verificationNotice"
           class="chat-empty"
         >
           <MessageCircle :size="28" />
@@ -995,6 +1028,45 @@ watch(isLoggedIn, (loggedIn) => {
   padding: 1rem;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+.chat-verification-notice {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.6rem;
+  padding: 0.6rem 0.85rem;
+  color: #fecaca;
+  background: rgb(127 29 29 / 18%);
+  border-bottom: 1px solid rgb(248 113 113 / 26%);
+}
+
+.chat-verification-notice > svg {
+  flex: 0 0 auto;
+  color: var(--nn-danger);
+}
+
+.chat-verification-notice p {
+  min-width: 0;
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.chat-verification-notice-link {
+  flex: 0 0 auto;
+  color: var(--nn-sky);
+  font-size: 0.78rem;
+  font-weight: 650;
+  text-decoration: none;
+  border-bottom: 1px solid var(--nn-line-sky);
+}
+
+.chat-verification-notice-link:hover {
+  color: var(--nn-text);
 }
 
 .chat-empty {

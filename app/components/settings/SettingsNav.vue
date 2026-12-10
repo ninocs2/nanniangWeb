@@ -1,12 +1,16 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
 import { computed, inject } from 'vue'
-import { KeyRound, LockKeyhole, UserRoundCog } from 'lucide-vue-next'
+import { KeyRound, LockKeyhole, ShieldCheck, UserRoundCog } from 'lucide-vue-next'
+import { useVerificationConfig } from '@/api/verification'
 import { useSystemConfig } from '@/api/system'
 import { settingsProfilePreviewKey } from '@/components/settings/profile-preview'
 
 const { session } = useAuthSession()
 const { data: systemConfig } = useSystemConfig()
+const { data: verificationConfig } = useVerificationConfig()
+// 同好认证未开启或配置读取失败时，导航项不展示。
+const verificationEnabled = computed(() => verificationConfig.value?.enabled === true)
 const draft = inject(settingsProfilePreviewKey, null)
 const savedUser = computed(() => session.value?.user ?? null)
 const defaultAvatar = computed(() => systemConfig.value?.defaultAvatarUrl || '/yuban.png')
@@ -106,6 +110,15 @@ const bannerPreview = computed(() => preview.value?.bannerUrl.trim() || '')
       >
         <LockKeyhole :size="18" />
         <span>隐私设置</span>
+      </NuxtLink>
+      <NuxtLink
+        v-if="verificationEnabled"
+        to="/settings/verification"
+        class="settings-nav-link"
+        active-class="active"
+      >
+        <ShieldCheck :size="18" />
+        <span>同好认证</span>
       </NuxtLink>
     </nav>
   </aside>

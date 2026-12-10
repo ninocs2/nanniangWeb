@@ -8,10 +8,13 @@ import {
   Link2,
   MapPin,
   MessageCircle,
+  ShieldAlert,
+  ShieldCheck,
   UserCheck,
   UserPlus,
   UserX,
-  Users
+  Users,
+  X
 } from 'lucide-vue-next'
 import type { PublicUserProfile } from '@/api/users'
 
@@ -27,6 +30,10 @@ const props = defineProps<{
   canBlock?: boolean
   canChat?: boolean
   chatPath?: string
+  /** 当前登录用户未通过同好认证：私聊按钮改为提示 + 前往认证。 */
+  chatRequiresVerification?: boolean
+  /** 当前访问者是否为登录用户，决定是否提示「完成同好认证后可见更精确属地」。 */
+  viewerLoggedIn?: boolean
   canSwitchView?: boolean
   visitorView?: boolean
 }>()
@@ -40,6 +47,7 @@ const emit = defineEmits<{
 const bannerFailed = ref(false)
 const avatarFailed = ref(false)
 const avatarViewerOpen = ref(false)
+const chatVerificationNoticeOpen = ref(false)
 
 watch(() => props.profile.defaultUserBannerUrl, () => {
   bannerFailed.value = false
@@ -84,6 +92,37 @@ const socialLinks = computed(() => (
 const displayedFollowerCount = computed(() => (
   props.followerCount ?? props.profile.followerCount
 ))
+
+/** 属地优先用后端拼好的 location，缺失时回退到省级字段。 */
+const locationLabel = computed(() => (
+  props.profile.location?.trim()
+  || props.profile.ipProvince?.trim()
+  || '位置未公开'
+))
+
+/**
+ * 只有「登录访客 + 后端标记属地因同好认证门槛被隐藏」时才提示补认证；
+ * 未登录访客直接只显示省级属地，不做任何引导。
+ */
+const showProtectedLocationHint = computed(() => (
+  props.profile.locationProtected === true
+  && Boolean(props.profile.ipProvince?.trim())
+  && props.viewerLoggedIn === true
+))
+
+const communityVerified = computed(() => props.profile.communityVerified === true)
+
+const handleChatClick = () => {
+  chatVerificationNoticeOpen.value = true
+}
+
+const closeChatVerificationNotice = () => {
+  chatVerificationNoticeOpen.value = false
+}
+
+watch(() => props.chatRequiresVerification, (required) => {
+  if (required !== true) chatVerificationNoticeOpen.value = false
+})
 
 function formatCount(value: number) {
   if (!Number.isFinite(value) || value <= 0) return '0'
@@ -146,7 +185,19 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
             <Link2 :size="14" />
             公开空间
           </p>
-          <h1>{{ profile.userName }}</h1>
+          <h1>
+            {{ profile.userName }}
+            <span
+              v-if="communityVerified"
+              class="space-verified-badge"
+              role="img"
+              aria-label="已通过同好认证"
+              title="已通过同好认证"
+            >
+              <ShieldCheck :size="15" />
+              已认证同好
+            </span>
+          </h1>
           <p class="space-account">
             @{{ profile.account }}
           </p>
@@ -173,8 +224,18 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
             />
             {{ visitorView ? '返回本人视角' : '访客视角' }}
           </button>
+          <button
+            v-if="canChat && chatRequiresVerification"
+            type="button"
+            class="space-chat-button"
+            title="该功能需要完成同好认证后才能使用"
+            @click="handleChatClick"
+          >
+            <MessageCircle :size="16" />
+            私聊
+          </button>
           <NuxtLink
-            v-if="canChat && chatPath"
+            v-else-if="canChat && chatPath"
             :to="chatPath"
             class="space-chat-button"
           >
@@ -213,6 +274,29 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
         </div>
       </div>
 
+      <div
+        v-if="canChat && chatRequiresVerification && chatVerificationNoticeOpen"
+        class="space-verification-notice"
+        role="status"
+      >
+        <ShieldAlert :size="16" />
+        <span>该功能需要完成同好认证后才能使用。</span>
+        <NuxtLink
+          to="/settings/verification"
+          class="space-verification-notice-link"
+        >
+          前往认证
+        </NuxtLink>
+        <button
+          type="button"
+          class="space-verification-notice-close"
+          aria-label="关闭同好认证提示"
+          @click="closeChatVerificationNotice"
+        >
+          <X :size="14" />
+        </button>
+      </div>
+
       <p class="space-bio">
         {{ profile.bio?.trim() || '这个用户还没有填写个人简介。' }}
       </p>
@@ -245,10 +329,18 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
       </div>
 
       <div class="space-facts">
-        <span class="space-fact space-location">
-          <MapPin :size="15" />
-          {{ profile.location || '位置未公开' }}
-        </span>
+        <div class="space-location-group">
+          <span class="space-fact space-location">
+            <MapPin :size="15" />
+            {{ locationLabel }}
+          </span>
+          <small
+            v-if="showProtectedLocationHint"
+            class="space-location-hint"
+          >
+            完成同好认证后可见更精确属地
+          </small>
+        </div>
         <span class="space-stat">
           <Users :size="15" />
           <strong>{{ formatCount(profile.followingCount) }}</strong>
@@ -538,6 +630,74 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
   font-size: clamp(0.92rem, 1.6vw, 1.15rem);
 }
 
+.space-verified-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  margin-left: 0.45rem;
+  padding: 0.18rem 0.55rem;
+  color: var(--nn-sky);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+  background: rgb(91 206 250 / 16%);
+  border: 1px solid var(--nn-line-sky);
+  border-radius: 999px;
+  filter: drop-shadow(0 2px 10px rgb(0 0 0 / 42%));
+}
+
+.space-verification-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.7rem;
+  color: var(--nn-text-soft);
+  font-size: 0.78rem;
+  background: rgb(91 206 250 / 12%);
+  border: 1px solid var(--nn-line-sky);
+  border-radius: var(--nn-radius-md);
+  backdrop-filter: blur(10px);
+}
+
+.space-verification-notice > svg {
+  flex: 0 0 auto;
+  color: var(--nn-sky);
+}
+
+.space-verification-notice-link {
+  color: var(--nn-sky);
+  font-weight: 650;
+  text-decoration: none;
+  border-bottom: 1px solid var(--nn-line-sky);
+}
+
+.space-verification-notice-link:hover {
+  color: var(--nn-text);
+}
+
+.space-verification-notice-close {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin-left: auto;
+  color: var(--nn-text-muted);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+}
+
+.space-verification-notice-close:hover {
+  color: var(--nn-text);
+  background: rgb(255 255 255 / 10%);
+}
+
 .space-bio {
   max-width: 780px;
   margin: 0;
@@ -619,6 +779,20 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
   color: var(--nn-sky);
 }
 
+.space-location-group {
+  display: grid;
+  justify-items: start;
+  gap: 0.28rem;
+}
+
+.space-location-hint {
+  padding-left: 0.15rem;
+  color: var(--nn-text-muted);
+  font-size: 0.7rem;
+  line-height: 1.4;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 46%);
+}
+
 @media (max-width: 720px) {
   .space-banner {
     --space-banner-min-height: 300px;
@@ -674,6 +848,24 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
     margin: 0;
     font-size: 0.8rem;
     overflow-wrap: anywhere;
+  }
+
+  .space-verified-badge {
+    margin-left: 0.35rem;
+  }
+
+  .space-verification-notice {
+    flex-wrap: wrap;
+    gap: 0.35rem 0.5rem;
+    font-size: 0.74rem;
+  }
+
+  .space-location-group {
+    max-width: 100%;
+  }
+
+  .space-location-hint {
+    font-size: 0.68rem;
   }
 
   .space-banner-actions {

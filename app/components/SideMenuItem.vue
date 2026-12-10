@@ -1,6 +1,10 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
 import { ChevronDown } from 'lucide-vue-next'
+import {
+  guardSideMenuAccess,
+  sideMenuItemRequiresAuth
+} from '@/utils/side-menu'
 import type { SideMenuItem } from '@/utils/side-menu'
 
 defineOptions({
@@ -9,6 +13,7 @@ defineOptions({
 
 const props = withDefaults(defineProps<{
   item: SideMenuItem
+  isLoggedIn: boolean
   depth?: number
 }>(), {
   depth: 0
@@ -22,6 +27,9 @@ const route = useRoute()
 const router = useRouter()
 const hasChildren = computed(() => Boolean(props.item.children?.length))
 const expanded = ref(props.depth === 0)
+const isLocked = computed(() => (
+  !props.isLoggedIn && sideMenuItemRequiresAuth(props.item)
+))
 
 const isRouteActive = (item: Pick<SideMenuItem, 'to' | 'exact'>) => {
   if (!item.to) return false
@@ -48,11 +56,22 @@ watch(
   { immediate: true }
 )
 
-const toggle = () => {
+const toggle = (event: MouseEvent) => {
+  if (!guardSideMenuAccess(props.item, props.isLoggedIn)) {
+    event.preventDefault()
+    return
+  }
   if (hasChildren.value) expanded.value = !expanded.value
 }
 
-const handleNavigate = () => {
+const handleNavigate = (event: MouseEvent) => {
+  if (!guardSideMenuAccess(props.item, props.isLoggedIn)) {
+    event.preventDefault()
+    return
+  }
+  emit('navigate')
+}
+const handleChildNavigate = () => {
   emit('navigate')
 }
 
@@ -69,15 +88,22 @@ const badgeText = computed(() => (
   <div class="side-menu-item">
     <div
       class="side-menu-row"
-      :class="{ 'side-menu-row--active': isActive, 'side-menu-row--group': hasChildren }"
+      :class="{
+        'side-menu-row--active': isActive && !isLocked,
+        'side-menu-row--group': hasChildren,
+        'side-menu-row--locked': isLocked
+      }"
       :style="{ '--menu-depth': depth }"
+      :title="isLocked ? '登录后可使用' : undefined"
     >
       <NuxtLink
         v-if="item.to"
         :to="item.to"
         class="side-menu-link"
-        :aria-current="isActive ? 'page' : undefined"
-        @click="handleNavigate"
+        :aria-current="isActive && !isLocked ? 'page' : undefined"
+        :aria-disabled="isLocked || undefined"
+        :aria-label="isLocked ? `${item.label}，需要登录` : undefined"
+        @click.capture="handleNavigate"
       >
         <UIcon
           v-if="item.icon"
@@ -100,6 +126,7 @@ const badgeText = computed(() => (
         type="button"
         class="side-menu-link side-menu-link--button"
         :aria-expanded="expanded"
+        :aria-disabled="isLocked || undefined"
         @click="toggle"
       >
         <UIcon
@@ -116,6 +143,7 @@ const badgeText = computed(() => (
         class="side-menu-chevron"
         :aria-label="`${expanded ? '收起' : '展开'}${item.label}`"
         :aria-expanded="expanded"
+        :aria-disabled="isLocked || undefined"
         @click="toggle"
       >
         <ChevronDown
@@ -133,8 +161,9 @@ const badgeText = computed(() => (
         v-for="child in item.children"
         :key="child.to || child.label"
         :item="child"
+        :is-logged-in="isLoggedIn"
         :depth="depth + 1"
-        @navigate="handleNavigate"
+        @navigate="handleChildNavigate"
       />
     </div>
   </div>
@@ -161,6 +190,15 @@ const badgeText = computed(() => (
 .side-menu-row--active {
   background: rgb(91 206 250 / 14%);
   box-shadow: inset 0 0 0 1px var(--nn-line-sky);
+}
+
+.side-menu-row--locked {
+  cursor: pointer;
+  opacity: 0.42;
+}
+
+.side-menu-row--locked:hover {
+  background: rgb(148 163 184 / 6%);
 }
 
 .side-menu-link {
@@ -190,6 +228,10 @@ const badgeText = computed(() => (
 .side-menu-row--active .side-menu-link {
   color: var(--nn-text);
   font-weight: 600;
+}
+
+.side-menu-row--locked .side-menu-link {
+  color: var(--nn-text-muted);
 }
 
 .side-menu-icon {
