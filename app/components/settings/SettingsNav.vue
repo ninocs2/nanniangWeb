@@ -87,7 +87,6 @@ const bannerPreview = computed(() => preview.value?.bannerUrl.trim() || '')
         to="/settings/public-profile"
         class="settings-nav-link"
         active-class="active"
-        style="--row-index: 0"
       >
         <UserRoundCog :size="18" />
         <span>公开资料</span>
@@ -96,7 +95,6 @@ const bannerPreview = computed(() => preview.value?.bannerUrl.trim() || '')
         to="/settings/account"
         class="settings-nav-link"
         active-class="active"
-        style="--row-index: 1"
       >
         <KeyRound :size="18" />
         <span>账户</span>
@@ -105,7 +103,6 @@ const bannerPreview = computed(() => preview.value?.bannerUrl.trim() || '')
         to="/settings/privacy"
         class="settings-nav-link"
         active-class="active"
-        style="--row-index: 2"
       >
         <LockKeyhole :size="18" />
         <span>隐私设置</span>

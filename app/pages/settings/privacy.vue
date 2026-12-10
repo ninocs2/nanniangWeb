@@ -21,7 +21,8 @@ import { alertService } from '@/utils/alertService'
 import SettingsNav from '@/components/settings/SettingsNav.vue'
 
 definePageMeta({
-  title: '账户-隐私设置'
+  title: '账户-隐私设置',
+  middleware: 'require-auth'
 })
 
 const route = useRoute()
@@ -48,6 +49,21 @@ const locationSummary = computed(() => {
   if (!location.value) return '尚未设置地图位置'
   return form.ipLocation || '已获取当前位置'
 })
+
+/** 表单当前值快照：用来区分「用户已经改过」和「后台同步回来的用户信息」。 */
+const formSignature = () => JSON.stringify([
+  form.showLikes,
+  form.showFavorites,
+  form.showFollowers,
+  form.showFollowing,
+  form.showLocation,
+  form.showSocialLinks,
+  form.latitude,
+  form.longitude,
+  form.ipLocation
+])
+
+let formBaseline = ''
 
 const fillForm = () => {
   if (!userInfo.value) return
@@ -78,9 +94,18 @@ const fillForm = () => {
         longitude
       }
     : null
+  formBaseline = formSignature()
 }
 
-watch(userInfo, fillForm, { immediate: true })
+/*
+ * auth-sync 插件在每次 page:finish 后都会把服务端的用户对象写回会话，
+ * 直接 watch(userInfo, fillForm) 会把用户尚未保存的开关静默回滚。
+ * 这里只在表单没有未保存改动时才重新填充。
+ */
+watch(userInfo, () => {
+  if (!userInfo.value) return
+  if (formSignature() === formBaseline) fillForm()
+}, { immediate: true })
 
 const redirectToLogin = () => {
   void router.replace({
@@ -238,7 +263,6 @@ const locateCurrentPosition = () => {
         <div class="privacy-options">
           <section
             class="privacy-option"
-            style="--row-index: 0"
           >
             <span class="option-icon likes">
               <Heart :size="20" />
@@ -263,7 +287,6 @@ const locateCurrentPosition = () => {
 
           <section
             class="privacy-option"
-            style="--row-index: 1"
           >
             <span class="option-icon favorites">
               <Star :size="20" />
@@ -288,7 +311,6 @@ const locateCurrentPosition = () => {
 
           <section
             class="privacy-option"
-            style="--row-index: 2"
           >
             <span class="option-icon following">
               <UserPlus :size="20" />
@@ -313,7 +335,6 @@ const locateCurrentPosition = () => {
 
           <section
             class="privacy-option"
-            style="--row-index: 3"
           >
             <span class="option-icon followers">
               <Users :size="20" />
@@ -338,7 +359,6 @@ const locateCurrentPosition = () => {
 
           <section
             class="privacy-option"
-            style="--row-index: 4"
           >
             <span class="option-icon location">
               <MapPin :size="20" />
@@ -363,7 +383,6 @@ const locateCurrentPosition = () => {
 
           <section
             class="privacy-option"
-            style="--row-index: 5"
           >
             <span class="option-icon social">
               <Share2 :size="20" />

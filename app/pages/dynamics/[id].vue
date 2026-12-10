@@ -35,6 +35,7 @@ import DynamicDetailHeader from '@/components/dynamics/detail/DynamicDetailHeade
 import DynamicMediaGallery from '@/components/dynamics/detail/DynamicMediaGallery.vue'
 import DynamicRepostDialog from '@/components/dynamics/detail/DynamicRepostDialog.vue'
 import { alertService } from '@/utils/alertService'
+import { formatDateTimeWithYear, parseApiDate } from '@/utils/api-time'
 
 const route = useRoute()
 const { $api } = useNuxtApp()
@@ -234,24 +235,7 @@ const amapUrl = computed(() => {
     + '&src=nanniang&coordinate=gaode&callnative=1'
 })
 
-const parseDynamicDate = (value: string) => {
-  const normalized = /(?:Z|[+-]\d{2}:\d{2})$/i.test(value) ? value : `${value}Z`
-  const date = new Date(normalized)
-  return Number.isFinite(date.getTime()) ? date : null
-}
-
-const formatTime = computed(() => {
-  const date = parseDynamicDate(dynamic.value.createdAt)
-  if (!date) return '时间未知'
-  return new Intl.DateTimeFormat('zh-CN', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Asia/Shanghai'
-  }).format(date)
-})
+const formatTime = computed(() => formatDateTimeWithYear(dynamic.value.createdAt))
 
 const startReply = async (comment: DynamicComment) => {
   if (!isLoggedIn.value) {
@@ -518,7 +502,7 @@ const canonicalUrl = computed(() => (
   new URL(route.path, requestUrl.origin).href
 ))
 const publishedAt = computed(() => (
-  parseDynamicDate(dynamic.value.createdAt)?.toISOString()
+  parseApiDate(dynamic.value.createdAt)?.toISOString()
 ))
 const toAbsoluteUrl = (value: string | null | undefined) => {
   if (!value) return undefined

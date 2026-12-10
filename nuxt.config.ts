@@ -4,24 +4,23 @@ const productionSiteUrl = 'https://xn--lzsz44d.com'
 export default defineNuxtConfig({
   modules: [
     '@nuxt/eslint',
-    '@nuxt/ui',
-    '@nuxtjs/turnstile'
+    '@nuxt/ui'
   ],
 
   ssr: true,
 
+  // composables 按 auth / realtime / ui / data 分子目录存放；Nuxt 默认只扫描
+  // composables 顶层与「带 index 的目录」，这里显式递归注册，不能删。
   imports: {
     dirs: ['composables/**']
-  },
-
-  devtools: {
-    enabled: true
   },
 
   app: {
     buildAssetsDir: '/nuxt/'
   },
 
+  // 单文件入口：Tailwind v4 只在引入 tailwindcss 的 CSS 文件里处理 @theme，
+  // 且 color-mix 的降级写法与所在文件相关，因此这里不做拆分（拆分会导致品牌色板丢失）。
   css: ['~/assets/css/main.css'],
 
   colorMode: {
@@ -55,7 +54,8 @@ export default defineNuxtConfig({
   },
   compatibilityDate: '2026-06-30',
 
-  // 地图区县数据体积较大，构建时预压缩公共资源并优先返回 gzip/brotli。
+  // 公共资源总量很小（13 个静态文件），保留预压缩不会带来额外构建负担，
+  // 同时让上游 CDN 直接拿到 gzip/brotli 版本。
   nitro: {
     compressPublicAssets: true
   },

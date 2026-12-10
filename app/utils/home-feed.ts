@@ -1,6 +1,4 @@
 import type { DynamicItem, DynamicMedia } from '@/api/dynamics'
-import { normalizePublicAccount } from '@/api/users'
-import type { HomeFeedAuthor } from '@/types/home'
 
 const toText = (value: unknown): string => (typeof value === 'string' ? value : '')
 
@@ -99,28 +97,4 @@ export function normalizeHomeFeed(input: unknown): DynamicItem[] {
   }
 
   return items
-}
-
-/**
- * 从时间线里按“首次出现顺序”取作者，用于最近活跃用户。
- * 规则稳定：只看公开动态的顺序，去重后取前 N 位，不做随机与加权。
- */
-export function pickRecentAuthors(items: DynamicItem[], limit = 5): HomeFeedAuthor[] {
-  const max = Math.max(1, Math.trunc(limit))
-  const seen = new Set<string>()
-  const authors: HomeFeedAuthor[] = []
-
-  for (const item of items) {
-    const account = normalizePublicAccount(toText(item.userAccount))
-    if (!account || seen.has(account)) continue
-    seen.add(account)
-    authors.push({
-      account,
-      name: toText(item.userName).trim() || account,
-      avatarUrl: toText(item.userAvatarUrl).trim() || null
-    })
-    if (authors.length >= max) break
-  }
-
-  return authors
 }

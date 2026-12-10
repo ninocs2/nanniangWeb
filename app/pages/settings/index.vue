@@ -5,7 +5,8 @@ import { KeyRound, LockKeyhole, UserRoundCog } from 'lucide-vue-next'
 import SettingsNav from '@/components/settings/SettingsNav.vue'
 
 definePageMeta({
-  title: '账户-设置'
+  title: '账户-设置',
+  middleware: 'require-auth'
 })
 
 const route = useRoute()
@@ -44,7 +45,6 @@ watch(isLoggedIn, (loggedIn) => {
           <NuxtLink
             to="/settings/public-profile"
             class="settings-entry"
-            style="--row-index: 0"
           >
             <div class="entry-icon">
               <UserRoundCog :size="22" />
@@ -58,7 +58,6 @@ watch(isLoggedIn, (loggedIn) => {
           <NuxtLink
             to="/settings/account"
             class="settings-entry"
-            style="--row-index: 1"
           >
             <div class="entry-icon">
               <KeyRound :size="22" />
@@ -72,7 +71,6 @@ watch(isLoggedIn, (loggedIn) => {
           <NuxtLink
             to="/settings/privacy"
             class="settings-entry"
-            style="--row-index: 2"
           >
             <div class="entry-icon">
               <LockKeyhole :size="22" />

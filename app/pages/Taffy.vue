@@ -215,7 +215,6 @@
         class="auth-modal-layer"
       >
         <LoginModal
-          :show="showLoginModal"
           :initial-account="loginInitialAccount"
           :registration-enabled="registrationEnabled"
           @close="handleCloseAuth"
@@ -1243,24 +1242,6 @@ const handleXLogin = async () => {
 
 .register-btn:active:not(.disabled-btn) {
   transform: translateY(0);
-}
-
-.disabled-btn {
-  opacity: 0.6;
-  cursor: not-allowed;
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--nn-text-muted);
-  border-color: var(--nn-text-muted);
-}
-
-.disabled-btn:hover {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: var(--nn-text-muted);
-  transform: none;
-}
-
-.disabled-btn .btn-icon {
-  filter: brightness(0) opacity(0.4);
 }
 
 /* 按钮图标样式 */

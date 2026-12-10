@@ -27,6 +27,7 @@ import ChatMessageSkeleton from '@/components/notifications/ChatMessageSkeleton.
 import { normalizePublicAccount, publicProfilePath } from '@/api/users'
 import { useNotificationUnread } from '@/composables/realtime/useNotificationUnread'
 import { useSystemConfig } from '@/api/system'
+import { formatDateTimeShort } from '@/utils/api-time'
 
 definePageMeta({
   title: '私聊'
@@ -49,7 +50,6 @@ const videoInput = ref<HTMLInputElement | null>(null)
 const locationDialogOpen = ref(false)
 const location = ref<DynamicLocation | null>(null)
 const draftLocation = ref<DynamicLocation | null>(null)
-let previousBodyOverflow = ''
 const account = normalizePublicAccount(String(route.params.account ?? ''))
 
 interface ChatMedia {
@@ -95,18 +95,7 @@ const canSend = computed(() => (
   )
 ))
 
-const formatTime = (value: string) => {
-  const normalized = /(?:Z|[+-]\d{2}:\d{2})$/i.test(value) ? value : `${value}Z`
-  const date = new Date(normalized)
-  if (!Number.isFinite(date.getTime())) return '时间未知'
-  return new Intl.DateTimeFormat('zh-CN', {
-    month: 'numeric',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Asia/Shanghai'
-  }).format(date)
-}
+const formatTime = formatDateTimeShort
 
 const scrollToLatest = async () => {
   await nextTick()
@@ -392,21 +381,9 @@ const redirectToLogin = () => {
   })
 }
 
-const handleLocationDialogKeydown = (event: KeyboardEvent) => {
-  if (event.key === 'Escape') closeLocationDialog()
-}
-
-watch(locationDialogOpen, (open) => {
-  if (!import.meta.client) return
-  if (open) {
-    previousBodyOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    window.addEventListener('keydown', handleLocationDialogKeydown)
-    return
-  }
-  document.body.style.overflow = previousBodyOverflow
-  window.removeEventListener('keydown', handleLocationDialogKeydown)
-})
+// 滚动锁与 Esc 关闭都收敛到共享 composable，跟随弹窗开关挂载/卸载。
+useBodyScrollLock(() => locationDialogOpen.value)
+useEscapeKey(closeLocationDialog, () => locationDialogOpen.value)
 
 onMounted(() => {
   if (!account) {
@@ -440,10 +417,6 @@ onBeforeUnmount(() => {
         [optimisticMessage.value.uploadedAssetId]
       )
     }
-  }
-  if (import.meta.client) {
-    document.body.style.overflow = previousBodyOverflow
-    window.removeEventListener('keydown', handleLocationDialogKeydown)
   }
 })
 
@@ -1621,7 +1594,6 @@ watch(isLoggedIn, (loggedIn) => {
 @media (prefers-reduced-motion: reduce) {
   .chat-message,
   .chat-attachment-preview,
-  .chat-spinner,
   .chat-media-upload-spinner {
     animation: none;
   }

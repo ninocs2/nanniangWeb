@@ -39,11 +39,6 @@ export const sideMenuItems: SideMenuItem[] = [
     to: '/map'
   },
   {
-    label: '发动态',
-    icon: 'i-lucide-square-pen',
-    to: '/activities/new'
-  },
-  {
     label: '消息',
     icon: 'i-lucide-bell',
     to: '/notifications',

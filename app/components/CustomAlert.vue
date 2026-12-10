@@ -1,8 +1,14 @@
 <!-- 自定义弹窗 -->
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
   <div class="alert-container">
     <TransitionGroup name="fade">
-      <div v-for="alert in alerts" :key="alert.id" class="custom-alert" :class="alert.type">
+      <div
+        v-for="alert in alerts"
+        :key="alert.id"
+        class="custom-alert"
+        :class="alert.type"
+      >
         <div class="alert-content">
           <!-- 图标 -->
           <div class="alert-icon">
@@ -14,12 +20,19 @@
               class="size-6"
             >
           </div>
-          
+
           <!-- 消息内容 -->
-          <div class="alert-message">{{ alert.message }}</div>
-          
+          <div class="alert-message">
+            {{ alert.message }}
+          </div>
+
           <!-- 关闭按钮 -->
-          <button type="button" aria-label="关闭提示" class="close-button" @click="handleClose(alert.id)">
+          <button
+            type="button"
+            aria-label="关闭提示"
+            class="close-button"
+            @click="handleClose(alert.id)"
+          >
             <svg
               width="16"
               height="16"
@@ -38,7 +51,10 @@
         </div>
         <!-- 进度条 -->
         <div class="progress-container">
-          <div class="progress-bar" :style="{ width: alert.progress + '%' }"></div>
+          <div
+            class="progress-bar"
+            :style="{ width: alert.progress + '%' }"
+          />
         </div>
       </div>
     </TransitionGroup>
@@ -66,8 +82,8 @@ const alertIcons: Record<string, string> = {
 // 组件属性
 const props = defineProps({
   show: { type: Boolean, default: false },
-  type: { 
-    type: String, 
+  type: {
+    type: String,
     default: 'info',
     validator: (value: string) => ['error', 'warning', 'success', 'info'].includes(value)
   },
@@ -86,23 +102,23 @@ let timer: number | null = null
 const updateProgress = () => {
   const now = Date.now()
   let hasActiveAlerts = false
-  
-  alerts.value.forEach(alert => {
+
+  alerts.value.forEach((alert) => {
     const remaining = Math.max(0, alert.endTime - now)
     alert.progress = (remaining / props.duration) * 100
-    
+
     if (remaining <= 0) {
       handleClose(alert.id)
     } else {
       hasActiveAlerts = true
     }
   })
-  
+
   if (hasActiveAlerts) {
     // 优先使用requestAnimationFrame，失败则使用setInterval
     try {
       timer = requestAnimationFrame(updateProgress)
-    } catch (e) {
+    } catch {
       if (timer !== null) clearInterval(timer as unknown as number)
       timer = setInterval(updateProgress, 16) as unknown as number
     }
@@ -125,17 +141,17 @@ const addAlert = () => {
     progress: 100,
     endTime: Date.now() + props.duration
   }
-  
+
   alerts.value.push(alert)
-  
+
   if (timer === null) {
     try {
       timer = requestAnimationFrame(updateProgress)
-    } catch (e) {
+    } catch {
       timer = setInterval(updateProgress, 16) as unknown as number
     }
   }
-  
+
   // 重置show属性，以便下次能再次触发
   setTimeout(() => emit('update:show', false), 0)
 }
@@ -252,8 +268,8 @@ onUnmounted(() => {
 }
 
 /* 动画效果：修复抽搐 */
-.fade-enter-active, .fade-leave-active { 
-  transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); 
+.fade-enter-active, .fade-leave-active {
+  transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
   transform-style: preserve-3d;
   backface-visibility: hidden;
 }
@@ -261,9 +277,9 @@ onUnmounted(() => {
   position: absolute;
   /* 移除 left/right/margin，依靠父元素的 align-items: center 保持原有位置和宽度 */
 }
-.fade-enter-from, .fade-leave-to { 
-  opacity: 0; 
-  transform: translateY(-20px) perspective(1000px) rotateX(90deg); 
+.fade-enter-from, .fade-leave-to {
+  opacity: 0;
+  transform: translateY(-20px) perspective(1000px) rotateX(90deg);
 }
 .fade-enter-to, .fade-leave-from {
   opacity: 1;

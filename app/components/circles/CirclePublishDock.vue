@@ -48,6 +48,7 @@ const entries = [
 ] as const
 </script>
 
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
   <section
     class="publish-dock"

@@ -31,7 +31,8 @@ import {
 } from '@/utils/oauth'
 
 definePageMeta({
-  title: '账户-账户信息'
+  title: '账户-账户信息',
+  middleware: 'require-auth'
 })
 
 const route = useRoute()
@@ -61,15 +62,13 @@ const showEmailForm = ref(false)
 const showPasswordForm = ref(false)
 const emailSaving = ref(false)
 const emailCodeLoading = ref(false)
-const emailCountdown = ref(0)
+const { remaining: emailCountdown, start: startEmailCountdown } = useCountdown()
 const passwordSaving = ref(false)
 const showDeletionForm = ref(false)
 const deletionCodeLoading = ref(false)
 const deletionSaving = ref(false)
-const deletionCountdown = ref(0)
+const { remaining: deletionCountdown, start: startDeletionCountdown } = useCountdown()
 const deletionAcknowledged = ref(false)
-let emailTimer: number | undefined
-let deletionTimer: number | undefined
 
 const resetBindingLoading = () => {
   for (const provider of Object.keys(bindingLoading)) {
@@ -269,32 +268,6 @@ const confirmUnbind = async () => {
   }
 }
 
-const startEmailCountdown = (seconds: number) => {
-  if (emailTimer !== undefined) window.clearInterval(emailTimer)
-  emailCountdown.value = Math.max(0, seconds)
-  if (emailCountdown.value === 0) return
-  emailTimer = window.setInterval(() => {
-    emailCountdown.value = Math.max(0, emailCountdown.value - 1)
-    if (emailCountdown.value === 0 && emailTimer !== undefined) {
-      window.clearInterval(emailTimer)
-      emailTimer = undefined
-    }
-  }, 1000)
-}
-
-const startDeletionCountdown = (seconds: number) => {
-  if (deletionTimer !== undefined) window.clearInterval(deletionTimer)
-  deletionCountdown.value = Math.max(0, seconds)
-  if (deletionCountdown.value === 0) return
-  deletionTimer = window.setInterval(() => {
-    deletionCountdown.value = Math.max(0, deletionCountdown.value - 1)
-    if (deletionCountdown.value === 0 && deletionTimer !== undefined) {
-      window.clearInterval(deletionTimer)
-      deletionTimer = undefined
-    }
-  }, 1000)
-}
-
 const handleSendEmailCode = async () => {
   const email = emailForm.email.trim()
   if (emailCodeLoading.value || emailCountdown.value > 0) return
@@ -466,8 +439,6 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  if (emailTimer !== undefined) window.clearInterval(emailTimer)
-  if (deletionTimer !== undefined) window.clearInterval(deletionTimer)
   window.removeEventListener('pageshow', resetBindingLoading)
 })
 
@@ -500,7 +471,6 @@ watch(
 
           <section
             class="account-details"
-            style="--row-index: 0"
           >
             <div class="section-heading">
               <h2>账户信息</h2>
@@ -536,7 +506,6 @@ watch(
 
           <section
             class="settings-section"
-            style="--row-index: 1"
           >
             <div class="section-heading">
               <h2>第三方账号</h2>
@@ -581,7 +550,6 @@ watch(
 
           <section
             class="settings-section"
-            style="--row-index: 2"
           >
             <div class="section-heading action-heading">
               <div>
@@ -656,7 +624,6 @@ watch(
 
           <section
             class="settings-section"
-            style="--row-index: 3"
           >
             <div class="section-heading action-heading">
               <div>
@@ -721,7 +688,6 @@ watch(
 
           <section
             class="settings-section deletion-section"
-            style="--row-index: 4"
           >
             <div class="section-heading action-heading">
               <div>

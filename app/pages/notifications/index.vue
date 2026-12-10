@@ -12,7 +12,6 @@ import {
   X
 } from 'lucide-vue-next'
 import {
-  emptyNotificationUnread,
   fetchNotifications,
   markAllNotificationsRead,
   markNotificationRead,
@@ -21,6 +20,7 @@ import {
 import NotificationListSkeleton from '@/components/notifications/NotificationListSkeleton.vue'
 import { useNotificationUnread } from '@/composables/realtime/useNotificationUnread'
 import { publicProfilePath } from '@/api/users'
+import { formatDateTimeWithYear } from '@/utils/api-time'
 
 definePageMeta({
   title: '消息'
@@ -42,6 +42,7 @@ const markingAll = ref(false)
 const loadError = ref('')
 const failedAvatarIds = ref(new Set<string>())
 const selectedNotification = ref<NotificationItem | null>(null)
+const bodyScroll = useBodyScrollLock()
 
 const filters: Array<{ id: NotificationFilter, label: string }> = [
   { id: 'ALL', label: '全部' },
@@ -82,19 +83,7 @@ const PAGE_SIZE = 50
 let notificationLoadVersion = 0
 let loadedRawCount = 0
 
-const formatTime = (value: string) => {
-  const normalized = /(?:Z|[+-]\d{2}:\d{2})$/i.test(value) ? value : `${value}Z`
-  const date = new Date(normalized)
-  if (!Number.isFinite(date.getTime())) return '时间未知'
-  return new Intl.DateTimeFormat('zh-CN', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Asia/Shanghai'
-  }).format(date)
-}
+const formatTime = formatDateTimeWithYear
 
 const notificationIcon = (item: NotificationItem) => {
   if (item.eventType === 'ANNOUNCEMENT') return Megaphone
@@ -230,10 +219,6 @@ const markRead = async (item: NotificationItem) => {
   }
 }
 
-const handleDetailKeydown = (event: KeyboardEvent) => {
-  if (event.key === 'Escape') closeNotificationDetail()
-}
-
 const markAllRead = async () => {
   const messageUnread = unread.value.total - unread.value.privateMessage
   if (!accessToken.value || markingAll.value || messageUnread === 0) return
@@ -244,7 +229,13 @@ const markAllRead = async () => {
       throw new Error(response.message || response.msg || '操作失败')
     }
     items.value = items.value.map(item => ({ ...item, read: true }))
-    setUnread(emptyNotificationUnread())
+    // 只清零公告 / 系统 / 总未读；私聊未读由私聊页单独维护，不能被一起清掉。
+    setUnread({
+      ...unread.value,
+      total: unread.value.privateMessage,
+      announcement: 0,
+      system: 0
+    })
   } catch {
     loadError.value = '全部标记已读失败，请稍后重试'
   } finally {
@@ -252,21 +243,16 @@ const markAllRead = async () => {
   }
 }
 
+// Esc 关闭与滚动锁都收敛到共享 composable，跟随详情的选中状态挂载/卸载。
+useEscapeKey(closeNotificationDetail, () => Boolean(selectedNotification.value))
+
 if (import.meta.client) {
-  let previousBodyOverflow = ''
   watch(selectedNotification, (selected) => {
     if (selected) {
-      previousBodyOverflow = document.body.style.overflow
-      document.body.style.overflow = 'hidden'
-      window.addEventListener('keydown', handleDetailKeydown)
+      bodyScroll.lock()
       return
     }
-    document.body.style.overflow = previousBodyOverflow
-    window.removeEventListener('keydown', handleDetailKeydown)
-  })
-  onBeforeUnmount(() => {
-    document.body.style.overflow = previousBodyOverflow
-    window.removeEventListener('keydown', handleDetailKeydown)
+    bodyScroll.unlock()
   })
 }
 
@@ -950,16 +936,6 @@ watch(activeFilter, () => {
   overflow-wrap: anywhere;
 }
 
-.notification-sender-name {
-  color: inherit;
-  text-decoration: none;
-}
-
-.notification-sender-name:hover {
-  color: var(--nn-sky);
-  text-decoration: underline;
-}
-
 .notification-item-heading time {
   flex: 0 0 auto;
   color: var(--nn-text-muted);
@@ -979,10 +955,6 @@ watch(activeFilter, () => {
 
 .notification-level--error {
   color: #fca5a5;
-}
-
-.notification-level--private {
-  color: var(--nn-pink);
 }
 
 .notification-content-preview {
@@ -1268,8 +1240,7 @@ watch(activeFilter, () => {
 
 @media (prefers-reduced-motion: reduce) {
   .notification-item,
-  .notification-empty,
-  .notification-spinner {
+  .notification-empty {
     animation: none;
   }
 

@@ -16,6 +16,7 @@ const emit = defineEmits<{
 }>()
 </script>
 
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
   <section
     class="members-panel"

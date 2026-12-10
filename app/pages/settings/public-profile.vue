@@ -18,7 +18,8 @@ import SettingsNav from '@/components/settings/SettingsNav.vue'
 import { settingsProfilePreviewKey } from '@/components/settings/profile-preview'
 
 definePageMeta({
-  title: '账户-公开资料'
+  title: '账户-公开资料',
+  middleware: 'require-auth'
 })
 
 const route = useRoute()

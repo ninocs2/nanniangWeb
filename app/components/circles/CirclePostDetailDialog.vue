@@ -156,24 +156,28 @@ const toggleSignup = async () => {
   }
 }
 
+// 滚动锁交给共享 composable：与发布弹窗、媒体灯箱叠加时不会互相清空锁。
+const bodyScroll = useBodyScrollLock()
+
 watch(
   () => [props.show, props.postId] as const,
   () => {
     if (!props.show) {
-      if (import.meta.client) document.body.style.overflow = ''
+      bodyScroll.unlock()
       return
     }
-    if (import.meta.client) document.body.style.overflow = 'hidden'
+    bodyScroll.lock()
     void load()
   },
   { immediate: true }
 )
 
 onBeforeUnmount(() => {
-  if (import.meta.client) document.body.style.overflow = ''
+  bodyScroll.unlock()
 })
 </script>
 
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
   <Teleport to="body">
     <Transition name="detail-fade">

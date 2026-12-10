@@ -40,6 +40,7 @@ const isEnded = (post: InterestCirclePost) => (
 )
 </script>
 
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
   <section
     class="meetup-panel"

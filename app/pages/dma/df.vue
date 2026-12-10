@@ -1,65 +1,24 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import {
+  DF_LAYERS,
+  DF_MAP_GROUPS,
+  DF_SOURCE_LABEL
+} from '@/utils/df-layers'
 
 definePageMeta({
   title: '航天基地'
 })
 
-interface MapLayer {
-  key: string
-  name: string
-  tag: string
-  group: 'firestorm' | 'war'
-  ext: 'jpg' | 'png'
-  parent?: string
-  minLevel: number
-  maxLevel: number
-  tileSize: number
-  zoom: number
-  cx: number
-  cy: number
-}
-
-const LAYERS: MapLayer[] = [
-  { key: 'map_db', name: '零号大坝', tag: '常规 / 机密 / 绝密', group: 'firestorm', minLevel: 2, maxLevel: 5, tileSize: 256, zoom: 3.09, cx: 0.5, cy: 0.5, ext: 'jpg' },
-  { key: 'daba_0f', name: '零号大坝·行政辖区', tag: '行政 B1', group: 'firestorm', minLevel: 4, maxLevel: 5, tileSize: 512, zoom: 4.85, cx: 0.266, cy: 0.156, parent: 'map_db', ext: 'jpg' },
-  { key: 'daba_1f', name: '零号大坝·行政辖区', tag: '行政 1F', group: 'firestorm', minLevel: 4, maxLevel: 5, tileSize: 512, zoom: 5.45, cx: 0.281, cy: 0.125, parent: 'map_db', ext: 'jpg' },
-  { key: 'daba_2f', name: '零号大坝·行政辖区', tag: '行政 2F', group: 'firestorm', minLevel: 4, maxLevel: 5, tileSize: 512, zoom: 5.45, cx: 0.281, cy: 0.125, parent: 'map_db', ext: 'jpg' },
-  { key: 'map_yc', name: '长弓溪谷', tag: '常规 / 机密', group: 'firestorm', minLevel: 2, maxLevel: 5, tileSize: 256, zoom: 3.09, cx: 0.5, cy: 0.5, ext: 'jpg' },
-  { key: 'map_yc2', name: '长弓溪谷', tag: '随机事件', group: 'firestorm', minLevel: 2, maxLevel: 5, tileSize: 256, zoom: 3.09, cx: 0.5, cy: 0.5, parent: 'map_yc', ext: 'jpg' },
-  { key: 'cgxg_1f', name: '长弓溪谷', tag: '1F', group: 'firestorm', minLevel: 5, maxLevel: 5, tileSize: 512, zoom: 6.45, cx: 0.234, cy: 0.297, parent: 'map_yc', ext: 'jpg' },
-  { key: 'cgxg_2f', name: '长弓溪谷', tag: '2F', group: 'firestorm', minLevel: 5, maxLevel: 5, tileSize: 512, zoom: 6.45, cx: 0.234, cy: 0.297, parent: 'map_yc', ext: 'jpg' },
-  { key: 'cgxg_ldz_b1', name: '钻石皇后酒店', tag: '钻石 B1', group: 'firestorm', minLevel: 5, maxLevel: 5, tileSize: 512, zoom: 2.98, cx: 0.203, cy: 0.234, parent: 'map_yc', ext: 'jpg' },
-  { key: 'cgxg_ldz_1f', name: '钻石皇后酒店', tag: '钻石 1F', group: 'firestorm', minLevel: 5, maxLevel: 5, tileSize: 512, zoom: 2.98, cx: 0.203, cy: 0.234, parent: 'map_yc', ext: 'jpg' },
-  { key: 'cgxg_ldz_2f', name: '钻石皇后酒店', tag: '钻石 2F', group: 'firestorm', minLevel: 5, maxLevel: 5, tileSize: 512, zoom: 2.98, cx: 0.203, cy: 0.234, parent: 'map_yc', ext: 'jpg' },
-  { key: 'cgxg_ldz_3f', name: '钻石皇后酒店', tag: '钻石 3F', group: 'firestorm', minLevel: 5, maxLevel: 5, tileSize: 512, zoom: 2.98, cx: 0.203, cy: 0.234, parent: 'map_yc', ext: 'jpg' },
-  { key: 'cgxg_ldz_4f', name: '钻石皇后酒店', tag: '钻石 4F', group: 'firestorm', minLevel: 5, maxLevel: 5, tileSize: 512, zoom: 2.98, cx: 0.203, cy: 0.234, parent: 'map_yc', ext: 'jpg' },
-  { key: 'map_htjd', name: '航天基地', tag: '常规 / 绝密', group: 'firestorm', minLevel: 2, maxLevel: 5, tileSize: 256, zoom: 3.09, cx: 0.5, cy: 0.5, ext: 'jpg' },
-  { key: 'map_htjd2', name: '航天基地', tag: '断桥事件', group: 'firestorm', minLevel: 2, maxLevel: 4, tileSize: 256, zoom: 3.09, cx: 0.5, cy: 0.5, parent: 'map_htjd', ext: 'jpg' },
-  { key: 'map_bks2', name: '巴克什', tag: '常规 / 机密 / 绝密', group: 'firestorm', minLevel: 2, maxLevel: 5, tileSize: 256, zoom: 3.09, cx: 0.5, cy: 0.5, ext: 'jpg' },
-  { key: 'bks_1f', name: '皇家博物馆', tag: '博物馆 B1', group: 'firestorm', minLevel: 4, maxLevel: 5, tileSize: 512, zoom: 4.44, cx: 0.25, cy: 0.25, parent: 'map_bks2', ext: 'jpg' },
-  { key: 'bks_2f', name: '皇家博物馆', tag: '博物馆 1F', group: 'firestorm', minLevel: 4, maxLevel: 5, tileSize: 512, zoom: 4.44, cx: 0.25, cy: 0.25, parent: 'map_bks2', ext: 'jpg' },
-  { key: 'bks_3f', name: '皇家博物馆', tag: '博物馆 2F', group: 'firestorm', minLevel: 4, maxLevel: 5, tileSize: 512, zoom: 4.44, cx: 0.25, cy: 0.25, parent: 'map_bks2', ext: 'jpg' },
-  { key: 'map_cxjy', name: '潮汐监狱', tag: '常规 / 机密', group: 'firestorm', minLevel: 2, maxLevel: 4, tileSize: 256, zoom: 3.09, cx: 0.5, cy: 0.5, ext: 'jpg' },
-  { key: 'cxjy_1f', name: '潮汐监狱', tag: '1F', group: 'firestorm', minLevel: 2, maxLevel: 4, tileSize: 512, zoom: 3.44, cx: 0.25, cy: 0.219, parent: 'map_cxjy', ext: 'jpg' },
-  { key: 'cxjy_2f', name: '潮汐监狱', tag: '2F', group: 'firestorm', minLevel: 2, maxLevel: 4, tileSize: 512, zoom: 3.44, cx: 0.25, cy: 0.219, parent: 'map_cxjy', ext: 'jpg' },
-  { key: 'cxjy_3f', name: '潮汐监狱', tag: '3F', group: 'firestorm', minLevel: 2, maxLevel: 4, tileSize: 512, zoom: 3.85, cx: 0.281, cy: 0.188, parent: 'map_cxjy', ext: 'jpg' },
-  { key: 'cxjy_4f', name: '潮汐监狱', tag: '4F', group: 'firestorm', minLevel: 2, maxLevel: 4, tileSize: 512, zoom: 4.44, cx: 0.25, cy: 0.219, parent: 'map_cxjy', ext: 'jpg' }
-]
-
-// 瓦片源：三角洲行动地图瓦片，统一走 S3（nanniang-prod 桶）
-const TILE_ROOT = 'https://s3.api.ernai.net/nanniang-prod/map/df'
-const sourceLabel = TILE_ROOT.replace('https://', '')
-const ZOOM_MIN = 1
-const ZOOM_MAX_OFFSET = 1.1
-
 const stage = ref<HTMLElement | null>(null)
 const viewport = reactive({ w: 0, h: 0 })
 
 const view = reactive({ zoom: 3.15, cx: 0.5, cy: 0.5, rot: 0 })
-const activeMapKey = ref(LAYERS[0]!.key)
-const layer = computed(() => LAYERS.find(item => item.key === activeMapKey.value) ?? LAYERS[0]!)
+const activeMapKey = ref(DF_LAYERS[0]!.key)
+const layer = computed(() => (
+  DF_LAYERS.find(item => item.key === activeMapKey.value) ?? DF_LAYERS[0]!
+))
 
 const settings = reactive({
   free: true,
@@ -71,136 +30,59 @@ const settings = reactive({
 const panel = ref(false)
 const mapMenu = ref(false)
 
-interface MapRow {
-  head: MapLayer
-  subs: MapLayer[]
-}
-
-const MAP_GROUPS = computed(() => {
-  const groups: { key: string, title: string, rows: MapRow[] }[] = [
-    { key: 'firestorm', title: '烽火地带', rows: [] },
-    { key: 'war', title: '全面战场', rows: [] }
-  ]
-  const heads = new Map<string, MapRow>()
-
-  for (const item of LAYERS) {
-    const target = groups.find(group => group.key === item.group) ?? groups[0]!
-    if (item.parent) continue
-    const row: MapRow = { head: item, subs: [] }
-    heads.set(item.key, row)
-    target.rows.push(row)
-  }
-
-  for (const item of LAYERS) {
-    if (!item.parent) continue
-    const parentRow = heads.get(item.parent)
-    if (parentRow) parentRow.subs.push(item)
-  }
-
-  return groups.filter(group => group.rows.length > 0)
-})
+// 分组数据是静态的，直接复用 util 里的缓存结果。
+const MAP_GROUPS = DF_MAP_GROUPS
+const sourceLabel = DF_SOURCE_LABEL
 
 /* ---------------- 瓦片视图 ---------------- */
 
-const level = computed(() => Math.max(layer.value.minLevel, Math.min(layer.value.maxLevel, Math.round(view.zoom))))
-const scale = computed(() => Math.pow(2, view.zoom - level.value))
-const worldPx = computed(() => layer.value.tileSize * Math.pow(2, level.value))
-
-const clamp01 = (value: number) => Math.min(1, Math.max(0, value))
-
-const tiles = computed(() => {
-  const { w, h } = viewport
-  if (!w || !h) return []
-
-  const total = Math.pow(2, level.value)
-  const unit = scale.value * worldPx.value
-  const rad = view.rot * Math.PI / 180
-  const cos = Math.cos(rad)
-  const sin = Math.sin(rad)
-  const halfW = w / 2
-  const halfH = h / 2
-
-  const project = (px: number, py: number) => ({
-    u: view.cx + (px * cos + py * sin) / unit,
-    v: view.cy + (-px * sin + py * cos) / unit
-  })
-
-  const corners = [
-    project(-halfW, -halfH),
-    project(halfW, -halfH),
-    project(-halfW, halfH),
-    project(halfW, halfH)
-  ]
-
-  const minU = Math.min(...corners.map(corner => corner.u))
-  const maxU = Math.max(...corners.map(corner => corner.u))
-  const minV = Math.min(...corners.map(corner => corner.v))
-  const maxV = Math.max(...corners.map(corner => corner.v))
-
-  const x0 = Math.max(0, Math.floor(minU * total) - 1)
-  const x1 = Math.min(total - 1, Math.floor(maxU * total) + 1)
-  const y0 = Math.max(0, Math.floor(minV * total) - 1)
-  const y1 = Math.min(total - 1, Math.floor(maxV * total) + 1)
-
-  const size = layer.value.tileSize
-  const list: { key: string, src: string, style: string }[] = []
-  const originX = view.cx * worldPx.value
-  const originY = view.cy * worldPx.value
-
-  for (let x = x0; x <= x1; x++) {
-    for (let y = y0; y <= y1; y++) {
-      list.push({
-        key: `${activeMapKey.value}-${level.value}-${x}-${y}`,
-        src: `${TILE_ROOT}/${activeMapKey.value}/${level.value}_${x}_${y}.${layer.value.ext}`,
-        style: `transform: translate3d(${x * size - originX}px, ${y * size - originY}px, 0)`
-      })
-    }
-  }
-  return list
-})
-
-const interacting = ref(false)
-let interactTimer: number | undefined
-
-const markInteracting = () => {
-  interacting.value = true
-  window.clearTimeout(interactTimer)
-  interactTimer = window.setTimeout(() => {
-    interacting.value = false
-  }, 220)
-}
-
-const worldStyle = computed(() => ({
-  'transform': `rotate(${view.rot}deg) scale(${scale.value})`,
-  'transition': settings.smooth && !interacting.value
-    ? 'transform 150ms cubic-bezier(0.22, 1, 0.36, 1)'
-    : 'none',
-  '--df-tile': `${layer.value.tileSize}px`
-}))
+const {
+  level,
+  scale,
+  worldPx,
+  tiles,
+  worldStyle,
+  markInteracting,
+  clamp01
+} = useDfTiles({ view, layer, viewport, settings, mapKey: activeMapKey })
 
 /* ---------------- 自由视角交互 ---------------- */
 
-let drag: { id: number, x: number, y: number, mode: 'pan' | 'rotate' } | null = null
+const {
+  zoomAt,
+  onPointerDown,
+  onPointerMove,
+  endDrag,
+  onWheel,
+  onKeyDown,
+  resetView,
+  switchMap,
+  toggleFullscreen
+} = useDfControls({
+  view,
+  layer,
+  settings,
+  stage,
+  scale,
+  worldPx,
+  mapKey: activeMapKey,
+  clamp01,
+  markInteracting
+})
 
-const zoomAt = (px: number, py: number, delta: number) => {
-  const next = Math.min(layer.value.maxLevel + ZOOM_MAX_OFFSET, Math.max(ZOOM_MIN, view.zoom + delta))
-  if (Math.abs(next - view.zoom) < 0.001) return
+/* ---------------- HUD 数据 ---------------- */
 
-  const rad = view.rot * Math.PI / 180
-  const cos = Math.cos(rad)
-  const sin = Math.sin(rad)
-  const offsetX = px * cos + py * sin
-  const offsetY = -px * sin + py * cos
-  const unit = scale.value * worldPx.value
-  const anchorU = view.cx + offsetX / unit
-  const anchorV = view.cy + offsetY / unit
+const {
+  pingText,
+  pingTone,
+  speedText,
+  token,
+  connLabel,
+  connTone,
+  submitToken
+} = useDfHud()
 
-  view.zoom = next
-
-  const unitNext = scale.value * worldPx.value
-  view.cx = clamp01(anchorU - offsetX / unitNext)
-  view.cy = clamp01(anchorV - offsetY / unitNext)
-}
+/* ---------------- 瓦片加载兜底与菜单 ---------------- */
 
 const onTileError = (event: Event) => {
   const el = event.target as HTMLImageElement | null
@@ -210,152 +92,6 @@ const onTileError = (event: Event) => {
 const onTileLoad = (event: Event) => {
   const el = event.target as HTMLImageElement | null
   if (el && el.style.visibility === 'hidden') el.style.visibility = ''
-}
-
-const onPointerDown = (event: PointerEvent) => {
-  if (!settings.free) return
-  markInteracting()
-  const target = event.currentTarget as HTMLElement | null
-  target?.setPointerCapture?.(event.pointerId)
-  drag = {
-    id: event.pointerId,
-    x: event.clientX,
-    y: event.clientY,
-    mode: event.button === 2 || event.shiftKey ? 'rotate' : 'pan'
-  }
-}
-
-const onPointerMove = (event: PointerEvent) => {
-  if (!drag || drag.id !== event.pointerId) return
-  markInteracting()
-  const dx = event.clientX - drag.x
-  const dy = event.clientY - drag.y
-  drag.x = event.clientX
-  drag.y = event.clientY
-
-  if (drag.mode === 'rotate') {
-    view.rot = ((view.rot + dx * 0.24) % 360 + 360) % 360
-    return
-  }
-
-  const rad = view.rot * Math.PI / 180
-  const cos = Math.cos(rad)
-  const sin = Math.sin(rad)
-  const unit = scale.value * worldPx.value
-  view.cx = clamp01(view.cx - (dx * cos + dy * sin) / unit)
-  view.cy = clamp01(view.cy - (-dx * sin + dy * cos) / unit)
-}
-
-const endDrag = () => {
-  drag = null
-}
-
-let wheelPending: WheelEvent | null = null
-let wheelFrame = 0
-
-const applyWheel = () => {
-  wheelFrame = 0
-  const event = wheelPending
-  wheelPending = null
-  if (!event) return
-  const rect = stage.value?.getBoundingClientRect()
-  if (!rect) return
-  const px = event.clientX - rect.left - rect.width / 2
-  const py = event.clientY - rect.top - rect.height / 2
-  zoomAt(px, py, -event.deltaY * 0.0016)
-}
-
-const onWheel = (event: WheelEvent) => {
-  if (!settings.free) return
-  event.preventDefault()
-  markInteracting()
-  wheelPending = event
-  if (!wheelFrame) wheelFrame = requestAnimationFrame(applyWheel)
-}
-
-const nudge = (dx: number, dy: number) => {
-  const rad = view.rot * Math.PI / 180
-  const cos = Math.cos(rad)
-  const sin = Math.sin(rad)
-  const unit = scale.value * worldPx.value
-  view.cx = clamp01(view.cx - (dx * cos + dy * sin) / unit)
-  view.cy = clamp01(view.cy - (-dx * sin + dy * cos) / unit)
-}
-
-const onKeyDown = (event: KeyboardEvent) => {
-  const tag = (event.target as HTMLElement | null)?.tagName
-  if (tag === 'INPUT' || tag === 'TEXTAREA') return
-  if (event.key === 'r' || event.key === 'R') {
-    resetView()
-    return
-  }
-  if (event.key === 'f' || event.key === 'F') {
-    settings.free = !settings.free
-    return
-  }
-  if (!settings.free) return
-
-  const step = event.shiftKey ? 240 : 90
-  switch (event.key) {
-    case 'ArrowLeft':
-    case 'a':
-    case 'A':
-      event.preventDefault()
-      nudge(step, 0)
-      break
-    case 'ArrowRight':
-    case 'd':
-    case 'D':
-      event.preventDefault()
-      nudge(-step, 0)
-      break
-    case 'ArrowUp':
-    case 'w':
-    case 'W':
-      event.preventDefault()
-      nudge(0, step)
-      break
-    case 'ArrowDown':
-    case 's':
-    case 'S':
-      event.preventDefault()
-      nudge(0, -step)
-      break
-    case 'q':
-    case 'Q':
-      view.rot = (view.rot - 6 + 360) % 360
-      break
-    case 'e':
-    case 'E':
-      view.rot = (view.rot + 6) % 360
-      break
-    case '+':
-    case '=':
-      zoomAt(0, 0, 0.16)
-      break
-    case '-':
-    case '_':
-      zoomAt(0, 0, -0.16)
-      break
-    default:
-      break
-  }
-}
-
-const resetView = () => {
-  view.zoom = layer.value.zoom
-  view.cx = layer.value.cx
-  view.cy = layer.value.cy
-  view.rot = 0
-}
-
-const switchMap = (key: string) => {
-  if (activeMapKey.value === key) return
-  activeMapKey.value = key
-  view.cx = layer.value.cx
-  view.cy = layer.value.cy
-  view.rot = 0
-  view.zoom = layer.value.zoom
 }
 
 const pickMap = (key: string) => {
@@ -368,162 +104,8 @@ const closeMapMenu = (event: MouseEvent) => {
   if (!target?.closest('.df-maps')) mapMenu.value = false
 }
 
-const toggleFullscreen = async () => {
-  const el = stage.value
-  if (!el) return
-  try {
-    if (document.fullscreenElement) await document.exitFullscreen()
-    else await el.requestFullscreen()
-  } catch {
-    // 全屏被浏览器策略拒绝时保持当前视图。
-  }
-}
-
-/* ---------------- HUD 数据 ---------------- */
-
-const ping = ref<number | null>(null)
-const pingStale = ref(false)
-const speed = ref<number | null>(null)
-
-const pingText = computed(() => (ping.value === null ? '--' : String(ping.value)))
-const pingTone = computed(() => {
-  if (pingStale.value) return 'bad'
-  if (ping.value === null) return 'idle'
-  if (ping.value < 40) return 'good'
-  if (ping.value < 90) return 'warn'
-  return 'bad'
-})
-const speedText = computed(() => (speed.value === null ? '--' : speed.value.toFixed(1)))
-
-const CONNECT_ENDPOINT = '' // 例：wss://api.example.com/dma 或 https://api.example.com/dma/connect
-
-const token = ref('')
-const connState = ref<'idle' | 'connecting' | 'ready' | 'error'>('idle')
-const connLabel = computed(() => {
-  switch (connState.value) {
-    case 'connecting': return '连接中'
-    case 'ready': return '已连接'
-    case 'error': return '连接失败'
-    default: return '待连接'
-  }
-})
-const connTone = computed(() => {
-  if (connState.value === 'ready') return 'good'
-  if (connState.value === 'connecting') return 'warn'
-  if (connState.value === 'error') return 'bad'
-  return 'idle'
-})
-
-const pingBase = () => (typeof window === 'undefined' ? '' : window.location.origin)
-
-const measurePing = () => {
-  if (typeof window === 'undefined') return
-  const started = performance.now()
-  const probe = new Image()
-  let settled = false
-  const finish = (value: number | null) => {
-    if (settled) return
-    settled = true
-    window.clearTimeout(timeout)
-    probe.onload = null
-    probe.onerror = null
-    if (value === null) {
-      pingStale.value = true
-      ping.value = null
-      return
-    }
-    pingStale.value = false
-    ping.value = Math.max(1, Math.round(value))
-  }
-  const timeout = window.setTimeout(() => finish(null), 3000)
-  probe.onload = () => finish(performance.now() - started)
-  probe.onerror = () => finish(performance.now() - started)
-  probe.src = `${pingBase()}/favicon.ico?nn=${Date.now()}`
-}
-
-const SPEED_PROBES = ['5_10_10', '5_11_10', '5_10_11', '5_11_11', '5_12_10', '5_12_11']
-const SPEED_TILE_BYTES = 22000
-
-const measureSpeedByFetch = async (): Promise<number | null> => {
-  const started = performance.now()
-  const stamp = Date.now()
-  const results = await Promise.all(SPEED_PROBES.map(async (name) => {
-    try {
-      const res = await fetch(`${TILE_ROOT}/map_htjd/${name}.jpg?nn=${stamp}`, { cache: 'no-store' })
-      if (!res.ok) return 0
-      return (await res.arrayBuffer()).byteLength
-    } catch {
-      return 0
-    }
-  }))
-  const bytes = results.reduce((sum, size) => sum + size, 0)
-  const seconds = (performance.now() - started) / 1000
-  if (!bytes || seconds <= 0) return null
-  return (bytes * 8) / seconds / 1_000_000
-}
-
-// 跨域瓦片没有 CORS 头时 fetch 读不到字节，用 <img> 计时 + 平均瓦片体积估算
-const measureSpeedByImage = () => new Promise<number | null>((resolve) => {
-  const started = performance.now()
-  let done = 0
-  let bytes = 0
-  let settled = false
-  const finish = () => {
-    if (settled) return
-    settled = true
-    window.clearTimeout(timer)
-    const seconds = (performance.now() - started) / 1000
-    resolve(bytes > 0 && seconds > 0 ? (bytes * 8) / seconds / 1_000_000 : null)
-  }
-  const timer = window.setTimeout(finish, 10000)
-  for (const name of SPEED_PROBES) {
-    const img = new Image()
-    img.onload = () => {
-      done++
-      bytes += SPEED_TILE_BYTES
-      if (done === SPEED_PROBES.length) finish()
-    }
-    img.onerror = () => {
-      done++
-      if (done === SPEED_PROBES.length) finish()
-    }
-    img.src = `${TILE_ROOT}/map_htjd/${name}.jpg?nn=${Date.now()}`
-  }
-})
-
-const measureSpeed = async () => {
-  if (typeof window === 'undefined') return
-  let mbps: number | null = null
-  try {
-    mbps = await measureSpeedByFetch()
-  } catch {
-    mbps = null
-  }
-  if (mbps === null) mbps = await measureSpeedByImage()
-  speed.value = mbps === null ? null : Math.min(999, Math.max(0.1, mbps))
-}
-
-const submitToken = () => {
-  if (typeof window === 'undefined') return
-  const value = token.value.trim()
-  if (!value) {
-    document.querySelector<HTMLInputElement>('.room-composer input')?.focus()
-    return
-  }
-  window.localStorage.setItem('nn-dma-token', value)
-  connState.value = 'connecting'
-  measurePing()
-  void measureSpeed()
-  // CONNECT_ENDPOINT 还没接后端：先停在“待连接”，接好后在这里发起握手
-  window.setTimeout(() => {
-    if (connState.value === 'connecting') connState.value = CONNECT_ENDPOINT ? 'error' : 'idle'
-  }, 1200)
-}
-
 /* ---------------- 生命周期 ---------------- */
 
-let pingTimer: number | undefined
-let speedTimer: number | undefined
 let observer: ResizeObserver | undefined
 
 const onResize = () => {
@@ -548,22 +130,12 @@ watch(stage, (el) => {
 
 onMounted(() => {
   onResize()
-  const saved = window.localStorage.getItem('nn-dma-token')
-  if (saved) token.value = saved
-  measurePing()
-  void measureSpeed()
-  pingTimer = window.setInterval(measurePing, 4000)
-  speedTimer = window.setInterval(() => void measureSpeed(), 12_000)
   window.addEventListener('keydown', onKeyDown)
   document.addEventListener('click', closeMapMenu)
 })
 
 onBeforeUnmount(() => {
   observer?.disconnect()
-  if (wheelFrame) cancelAnimationFrame(wheelFrame)
-  window.clearTimeout(interactTimer)
-  window.clearInterval(pingTimer)
-  window.clearInterval(speedTimer)
   window.removeEventListener('keydown', onKeyDown)
   document.removeEventListener('click', closeMapMenu)
 })
@@ -1719,29 +1291,6 @@ onBeforeUnmount(() => {
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-}
-
-.df-chips {
-  display: flex;
-  gap: 0.4rem;
-  flex-wrap: wrap;
-}
-
-.df-chip {
-  padding: 0.4rem 0.75rem;
-  color: var(--nn-room-text-soft);
-  font-size: 0.76rem;
-  cursor: pointer;
-  background: var(--nn-room-field);
-  border: 1px solid var(--nn-room-line);
-  border-radius: 999px;
-  transition: color 0.2s ease, background 0.2s ease;
-}
-
-.df-chip.is-active {
-  color: var(--nn-room-active-text);
-  background: var(--nn-room-active);
-  border-color: transparent;
 }
 
 .df-switch {

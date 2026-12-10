@@ -80,6 +80,7 @@ useSeoMeta({
 })
 </script>
 
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
   <div class="circles-night">
     <div class="circles-inner">

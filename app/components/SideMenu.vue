@@ -934,24 +934,6 @@ if (import.meta.client) {
     border-color: transparent;
   }
 
-  .mobile-notification-badge {
-    display: grid;
-    position: absolute;
-    top: -5px;
-    right: -6px;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 0.25rem;
-    color: var(--nn-ink);
-    font-size: 0.62rem;
-    font-weight: 750;
-    line-height: 1;
-    place-items: center;
-    background: var(--nn-brand);
-    border: 2px solid var(--nn-canvas);
-    border-radius: 999px;
-  }
-
   .mobile-login {
     display: inline-flex;
     height: 36px;

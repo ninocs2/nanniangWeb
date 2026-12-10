@@ -94,12 +94,13 @@ const reset = () => {
   uploadingCount.value = 0
 }
 
+// 滚动锁交给共享 composable：与帖子详情等弹窗叠加时不会互相清空锁。
+const bodyScroll = useBodyScrollLock()
+
 watch(() => props.show, (visible) => {
   if (!visible) return
   reset()
-  if (import.meta.client) {
-    document.body.style.overflow = 'hidden'
-  }
+  bodyScroll.lock()
 })
 
 const discardAssets = async (assetIds: number[]) => {
@@ -116,7 +117,7 @@ const close = async () => {
   const assetIds = attachments.value.map(item => item.assetId)
   reset()
   await discardAssets(assetIds)
-  if (import.meta.client) document.body.style.overflow = ''
+  bodyScroll.unlock()
   emit('close')
 }
 
@@ -243,7 +244,7 @@ const submit = async () => {
     alertService.success(isMeetup.value ? '约玩已发起' : '内容已发布')
     attachments.value.forEach(item => URL.revokeObjectURL(item.previewUrl))
     attachments.value = []
-    if (import.meta.client) document.body.style.overflow = ''
+    bodyScroll.unlock()
     emit('submitted', post)
   } catch {
     // 全局请求层负责显示服务端错误。
@@ -254,13 +255,14 @@ const submit = async () => {
 
 onBeforeUnmount(() => {
   if (!import.meta.client) return
-  document.body.style.overflow = ''
+  bodyScroll.unlock()
   const assetIds = attachments.value.map(item => item.assetId)
   attachments.value.forEach(item => URL.revokeObjectURL(item.previewUrl))
   if (!submitting.value) void discardAssets(assetIds)
 })
 </script>
 
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
   <Teleport to="body">
     <Transition name="composer-fade">

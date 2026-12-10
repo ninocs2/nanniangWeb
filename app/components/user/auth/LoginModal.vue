@@ -328,11 +328,9 @@ import {
 } from '@/utils/captcha/geetest'
 
 const props = withDefaults(defineProps<{
-  show?: boolean
   initialAccount?: string
   registrationEnabled?: boolean
 }>(), {
-  show: false,
   initialAccount: '',
   registrationEnabled: true
 })
@@ -365,7 +363,6 @@ const showPassword = ref(false)
 const captchaLoading = ref(false)
 const captchaVisible = ref(false)
 const sendCodeLoading = ref(false)
-const codeCountdown = ref(0)
 const agreementChecked = ref(false)
 const passwordCaptchaRequired = ref(false)
 const totpChallenge = ref<TotpChallenge | null>(null)
@@ -398,7 +395,6 @@ let previouslyFocusedElement: HTMLElement | null = null
 let captchaAttempt = 0
 let captchaEventsBound = false
 let captchaPurpose: CaptchaPurpose | null = null
-let codeTimer: number | undefined
 
 const asRecord = (value: unknown): Record<string, unknown> | null => (
   typeof value === 'object' && value !== null
@@ -495,18 +491,7 @@ const submitTotpCode = async () => {
   }
 }
 
-const startCodeCountdown = (seconds: number) => {
-  if (codeTimer !== undefined) window.clearInterval(codeTimer)
-  codeCountdown.value = Math.max(0, seconds)
-  if (codeCountdown.value === 0) return
-  codeTimer = window.setInterval(() => {
-    codeCountdown.value = Math.max(0, codeCountdown.value - 1)
-    if (codeCountdown.value === 0 && codeTimer !== undefined) {
-      window.clearInterval(codeTimer)
-      codeTimer = undefined
-    }
-  }, 1000)
-}
+const { remaining: codeCountdown, start: startCodeCountdown } = useCountdown()
 
 onMounted(() => {
   previouslyFocusedElement = document.activeElement as HTMLElement | null
@@ -535,7 +520,6 @@ onUnmounted(() => {
   captchaAttempt += 1
   captchaEventsBound = false
   captchaPurpose = null
-  if (codeTimer !== undefined) window.clearInterval(codeTimer)
   destroyGeetestGlobal()
   document.body.style.overflow = previousOverflow
   document.body.style.paddingRight = previousPaddingRight

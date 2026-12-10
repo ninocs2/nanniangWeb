@@ -6,7 +6,9 @@ import {
 } from '~/composables/auth/useAuthSession'
 
 export default defineNuxtRouteMiddleware((to, from) => {
-  if (to.path !== '/taffy') return
+  // 页面文件名是 Taffy.vue，生成的路由记录为 /Taffy；站内链接统一写 /taffy。
+  // 这里用忽略大小写的比较，守卫才能真正生效。
+  if (to.path.toLowerCase() !== '/taffy') return
   if (from.path === to.path) return
 
   const session = useAuthSessionState()

@@ -28,6 +28,7 @@ const excerpt = (post: InterestCirclePost) => {
 }
 </script>
 
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
   <section
     class="featured-section"

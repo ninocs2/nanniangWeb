@@ -44,8 +44,6 @@
     "@iconify-json/lucide": "^1.2.142",
     "@iconify-json/simple-icons": "^1.2.99",
     "@nuxt/ui": "^4.11.3",
-    "@nuxtjs/turnstile": "^1.1.3",
-    "lucide": "^1.66.0",
     "lucide-vue-next": "^1.0.0",
     "nprogress": "^0.2.0",
     "nuxt": "^4.7",

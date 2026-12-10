@@ -18,33 +18,14 @@ const emit = defineEmits<{
   'update:show': [value: boolean]
 }>()
 
-let previousBodyOverflow = ''
-
 const close = () => {
   emit('update:show', false)
 }
 
-const handleKeydown = (event: KeyboardEvent) => {
-  if (event.key === 'Escape') close()
-}
-
-watch(() => props.show, (show) => {
-  if (!import.meta.client) return
-  if (show) {
-    previousBodyOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    window.addEventListener('keydown', handleKeydown)
-    return
-  }
-  document.body.style.overflow = previousBodyOverflow
-  window.removeEventListener('keydown', handleKeydown)
-})
-
-onBeforeUnmount(() => {
-  if (!import.meta.client) return
-  document.body.style.overflow = previousBodyOverflow
-  window.removeEventListener('keydown', handleKeydown)
-})
+// 滚动锁交给共享 composable：与其它弹窗叠加时不会互相清空锁。
+useBodyScrollLock(() => Boolean(props.show))
+// Esc 关闭同样收敛到共享 composable，跟随可见状态挂载/卸载监听。
+useEscapeKey(close, () => Boolean(props.show))
 </script>
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->

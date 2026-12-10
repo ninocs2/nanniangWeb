@@ -3,6 +3,7 @@
 import { Reply, Trash2 } from 'lucide-vue-next'
 import type { DynamicComment } from '@/api/dynamics'
 import { publicProfilePath } from '@/api/users'
+import { formatDateTimeShort } from '@/utils/api-time'
 
 const props = withDefaults(defineProps<{
   comment: DynamicComment
@@ -26,18 +27,7 @@ const canDelete = computed(() => (
   || (Boolean(props.currentUserAccount)
     && props.currentUserAccount === props.comment.userAccount)
 ))
-const formatTime = (value: string) => {
-  const normalized = /(?:Z|[+-]\d{2}:\d{2})$/i.test(value) ? value : `${value}Z`
-  const date = new Date(normalized)
-  if (!Number.isFinite(date.getTime())) return '时间未知'
-  return new Intl.DateTimeFormat('zh-CN', {
-    month: 'numeric',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Asia/Shanghai'
-  }).format(date)
-}
+const formatTime = formatDateTimeShort
 </script>
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->

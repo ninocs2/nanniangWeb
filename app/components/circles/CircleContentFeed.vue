@@ -67,6 +67,7 @@ const feedItemClass = (kind: ReturnType<typeof circleContentKind>) => ({
 })[kind]
 </script>
 
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
   <section
     class="content-feed"

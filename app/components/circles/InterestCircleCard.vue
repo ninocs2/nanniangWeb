@@ -127,6 +127,7 @@ onBeforeUnmount(() => {
 })
 </script>
 
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
   <NuxtLink
     :to="`/circles/${circle.slug}`"

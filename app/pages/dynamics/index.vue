@@ -13,14 +13,14 @@ import {
   fetchCurrentUserRestriction,
   type UserRestrictionStatus
 } from '@/api/users'
-import DynamicFeedGrid from '@/components/dynamics/DynamicFeedGrid.vue'
-import DynamicFeedList from '@/components/dynamics/DynamicFeedList.vue'
+import DynamicFeedView from '@/components/dynamics/DynamicFeedView.vue'
 import DynamicsHeader from '@/components/dynamics/DynamicsHeader.vue'
 import DynamicsRestrictionBanner from '@/components/dynamics/DynamicsRestrictionBanner.vue'
 import {
   resolveDynamicGridColumns,
   resolveDynamicGridGap
 } from '@/utils/dynamics-layout'
+import { formatDateTimeLong } from '@/utils/api-time'
 
 definePageMeta({
   title: '社区-用户动态'
@@ -168,18 +168,7 @@ watch(dynamicIds, (ids) => {
 
 /* ---------------- 展示辅助 ---------------- */
 
-const formatTime = (value: string) => {
-  const normalized = /(?:Z|[+-]\d{2}:\d{2})$/i.test(value) ? value : `${value}Z`
-  const date = new Date(normalized)
-  if (!Number.isFinite(date.getTime())) return '时间未知'
-  return new Intl.DateTimeFormat('zh-CN', {
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Asia/Shanghai'
-  }).format(date)
-}
+const formatTime = formatDateTimeLong
 
 const locationText = (item: DynamicItem) => (
   item.address
@@ -288,23 +277,13 @@ useSeoMeta({
           name="feed-switch"
           mode="out-in"
         >
-          <DynamicFeedGrid
-            v-if="viewMode === 'grid'"
-            key="grid"
+          <DynamicFeedView
+            :key="viewMode"
+            :variant="viewMode"
             :items="dynamics"
             :loading="feedLoading"
             :default-avatar="defaultAvatar"
             :set-container="setDynamicGrid"
-            :format-time="formatTime"
-            :location-text="locationText"
-          />
-
-          <DynamicFeedList
-            v-else
-            key="list"
-            :items="dynamics"
-            :loading="feedLoading"
-            :default-avatar="defaultAvatar"
             :summary-for="commentSummaryFor"
             :comments-pending="commentSummariesPending"
             :format-time="formatTime"

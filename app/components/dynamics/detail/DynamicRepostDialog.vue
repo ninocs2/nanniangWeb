@@ -34,7 +34,9 @@ const textarea = ref<HTMLTextAreaElement | null>(null)
 const resizeTextarea = useMobileAutoGrowTextarea(textarea, () => draft.value)
 
 let previousActive: HTMLElement | null = null
-let previousBodyOverflow = ''
+
+// 滚动锁交给共享 composable：与媒体灯箱等弹窗叠加时不会互相清空锁。
+useBodyScrollLock(() => Boolean(props.open))
 
 const authorName = computed(() => (
   props.dynamic.userName?.trim() || props.dynamic.userAccount
@@ -78,8 +80,6 @@ const handleDocumentKeydown = (event: KeyboardEvent) => {
 
 const lockPage = async () => {
   previousActive = document.activeElement as HTMLElement | null
-  previousBodyOverflow = document.body.style.overflow
-  document.body.style.overflow = 'hidden'
   document.addEventListener('keydown', handleDocumentKeydown)
   await nextTick()
   resizeTextarea()
@@ -88,7 +88,6 @@ const lockPage = async () => {
 
 const unlockPage = () => {
   document.removeEventListener('keydown', handleDocumentKeydown)
-  document.body.style.overflow = previousBodyOverflow
   previousActive?.focus({ preventScroll: true })
   previousActive = null
 }
@@ -102,7 +101,6 @@ watch(() => props.open, (open) => {
 onBeforeUnmount(() => {
   if (!import.meta.client) return
   document.removeEventListener('keydown', handleDocumentKeydown)
-  document.body.style.overflow = previousBodyOverflow
 })
 </script>
 

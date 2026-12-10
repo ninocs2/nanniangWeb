@@ -98,14 +98,20 @@ onMounted(startChallenge)
 onBeforeUnmount(destroyGeetestGlobal)
 </script>
 
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
   <Teleport to="body">
     <main class="challenge-screen">
       <section class="challenge-panel">
-        <span class="challenge-mark" aria-hidden="true">
+        <span
+          class="challenge-mark"
+          aria-hidden="true"
+        >
           <ShieldCheck :size="25" />
         </span>
-        <p class="challenge-kicker">安全验证</p>
+        <p class="challenge-kicker">
+          安全验证
+        </p>
         <h1>确认一下是你</h1>
         <div
           :id="containerId"
@@ -113,16 +119,29 @@ onBeforeUnmount(destroyGeetestGlobal)
           :aria-busy="status === 'loading' || status === 'verifying'"
         />
 
-        <p v-if="status === 'loading'" class="challenge-status">
+        <p
+          v-if="status === 'loading'"
+          class="challenge-status"
+        >
           正在加载极验…
         </p>
-        <p v-else-if="status === 'verifying'" class="challenge-status">
+        <p
+          v-else-if="status === 'verifying'"
+          class="challenge-status"
+        >
           正在确认验证结果…
         </p>
-        <div v-else-if="status === 'error'" class="challenge-error" role="alert">
+        <div
+          v-else-if="status === 'error'"
+          class="challenge-error"
+          role="alert"
+        >
           <RefreshCw :size="18" />
           <span>{{ errorMessage }}</span>
-          <button type="button" @click="startChallenge">
+          <button
+            type="button"
+            @click="startChallenge"
+          >
             重新验证
           </button>
         </div>
@@ -189,13 +208,6 @@ onBeforeUnmount(destroyGeetestGlobal)
   color: var(--nn-room-text);
   font-size: 1.55rem;
   font-weight: 650;
-}
-
-.challenge-copy {
-  margin: 0 0 0.4rem;
-  color: var(--nn-room-text-soft);
-  font-size: 0.82rem;
-  line-height: 1.65;
 }
 
 .challenge-widget {

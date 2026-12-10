@@ -30,6 +30,7 @@ const keep = () => {
 }
 </script>
 
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
   <Teleport to="body">
     <Transition name="cookie-fade">

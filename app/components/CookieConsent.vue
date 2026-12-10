@@ -2,6 +2,7 @@
 const { needsConsent, save } = useCookieSettings()
 </script>
 
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
   <Teleport to="body">
     <Transition name="cookie-pop">
@@ -16,47 +17,47 @@ const { needsConsent, save } = useCookieSettings()
           aria-labelledby="cookie-consent-title"
         >
           <div class="cookie-pop-inner">
-          <h2 id="cookie-consent-title">
-            我们使用 Cookie
-          </h2>
-          <p>
-            男娘网会在这台浏览器里保存少量 Cookie，用来维持登录，并记住你的页面设置。我们不投放广告，也不用 Cookie 跟踪你去过的其他网站。
-          </p>
-          <p>
-            你可以接受全部，或只保留登录所需的必要 Cookie。这个选择会保存大约 400 天，之后仍可在页面底部的 Cookie 里修改。详情见
-            <a href="/protocal/privacyPolicy.html">隐私政策</a>。
-          </p>
-          <ul>
-            <li>
-              <div>
-                <strong>必要 Cookie</strong>
-                <em>始终开启</em>
-              </div>
-              <span>记住登录状态。清掉后需要重新登录，因此不能关闭。</span>
-            </li>
-            <li>
-              <div>
-                <strong>偏好 Cookie</strong>
-                <em>可选</em>
-              </div>
-              <span>记住动态是网格还是列表，以及深色或浅色。关闭后按默认方式显示，不影响浏览和发动态。</span>
-            </li>
-          </ul>
-          <div class="cookie-pop-actions">
-            <button
-              type="button"
-              @click="save(false)"
-            >
-              仅必要
-            </button>
-            <button
-              type="button"
-              class="cookie-pop-accept"
-              @click="save(true)"
-            >
-              全部接受
-            </button>
-          </div>
+            <h2 id="cookie-consent-title">
+              我们使用 Cookie
+            </h2>
+            <p>
+              男娘网会在这台浏览器里保存少量 Cookie，用来维持登录，并记住你的页面设置。我们不投放广告，也不用 Cookie 跟踪你去过的其他网站。
+            </p>
+            <p>
+              你可以接受全部，或只保留登录所需的必要 Cookie。这个选择会保存大约 400 天，之后仍可在页面底部的 Cookie 里修改。详情见
+              <a href="/protocal/privacyPolicy.html">隐私政策</a>。
+            </p>
+            <ul>
+              <li>
+                <div>
+                  <strong>必要 Cookie</strong>
+                  <em>始终开启</em>
+                </div>
+                <span>记住登录状态。清掉后需要重新登录，因此不能关闭。</span>
+              </li>
+              <li>
+                <div>
+                  <strong>偏好 Cookie</strong>
+                  <em>可选</em>
+                </div>
+                <span>记住动态是网格还是列表，以及深色或浅色。关闭后按默认方式显示，不影响浏览和发动态。</span>
+              </li>
+            </ul>
+            <div class="cookie-pop-actions">
+              <button
+                type="button"
+                @click="save(false)"
+              >
+                仅必要
+              </button>
+              <button
+                type="button"
+                class="cookie-pop-accept"
+                @click="save(true)"
+              >
+                全部接受
+              </button>
+            </div>
           </div>
         </section>
       </div>

@@ -518,6 +518,7 @@ const reloadPage = async () => {
 }
 </script>
 
+<!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
   <div class="room-page">
     <div
@@ -1039,41 +1040,6 @@ const reloadPage = async () => {
   top: 1rem;
 }
 
-.member-summary {
-  display: grid;
-  justify-items: start;
-  gap: 0.4rem;
-  padding: 1rem;
-  background: var(--nn-room-panel);
-  border: 1px solid var(--nn-room-line);
-  border-radius: 16px;
-  animation: nn-room-reveal 430ms var(--nn-room-ease) 400ms both;
-}
-
-.member-summary p {
-  margin: 0;
-  color: var(--nn-room-text-dim);
-  font-size: 0.68rem;
-}
-
-.member-summary h2 {
-  margin: 0;
-  color: var(--nn-room-text);
-  font-size: 1.08rem;
-  font-weight: 620;
-}
-
-.member-summary span {
-  color: var(--nn-room-text-soft);
-  font-size: 0.74rem;
-  line-height: 1.6;
-}
-
-.member-summary small {
-  color: var(--nn-room-text-dim);
-  font-size: 0.64rem;
-}
-
 .room-composer {
   display: flex;
   position: sticky;
@@ -1246,7 +1212,6 @@ const reloadPage = async () => {
   .room-back,
   .room-hero-copy,
   .room-membership button,
-  .member-summary,
   .room-composer,
   .room-composer button {
     animation: none;

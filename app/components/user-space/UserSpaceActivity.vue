@@ -26,6 +26,7 @@ import {
 } from '@/api/dynamics'
 import { publicProfilePath } from '@/api/users'
 import { alertService } from '@/utils/alertService'
+import { API_TIME_UNKNOWN, formatDateTimeWithYear, parseApiDate } from '@/utils/api-time'
 import ConfirmDialog from '@/components/window/ConfirmDialog.vue'
 
 const props = withDefaults(defineProps<{
@@ -83,24 +84,11 @@ const openMediaViewer = (media: DynamicMedia) => {
   mediaViewerOpen.value = true
 }
 
-const parseTime = (value: string) => {
-  const normalized = /(?:Z|[+-]\d{2}:\d{2})$/i.test(value) ? value : `${value}Z`
-  const timestamp = Date.parse(normalized)
-  return Number.isFinite(timestamp) ? timestamp : 0
-}
+const parseTime = (value: string) => parseApiDate(value)?.getTime() ?? 0
 
-const formatTime = (value: string) => {
-  const date = new Date(parseTime(value))
-  if (!Number.isFinite(date.getTime()) || date.getTime() === 0) return '时间未知'
-  return new Intl.DateTimeFormat('zh-CN', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Asia/Shanghai'
-  }).format(date)
-}
+const formatTime = (value: string) => (
+  parseTime(value) === 0 ? API_TIME_UNKNOWN : formatDateTimeWithYear(value)
+)
 
 const formatCount = (value: number | null | undefined) => {
   const count = Number(value ?? 0)

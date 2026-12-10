@@ -7,6 +7,7 @@ import {
 } from '@/api/notifications'
 import ChatConversationSkeleton from '@/components/notifications/ChatConversationSkeleton.vue'
 import { useNotificationUnread } from '@/composables/realtime/useNotificationUnread'
+import { formatDateTimeShort } from '@/utils/api-time'
 
 const route = useRoute()
 const router = useRouter()
@@ -22,18 +23,7 @@ const loginRoute = computed(() => ({
   query: { login: '1', return_to: route.fullPath }
 }))
 
-const formatTime = (value: string) => {
-  const normalized = /(?:Z|[+-]\d{2}:\d{2})$/i.test(value) ? value : `${value}Z`
-  const date = new Date(normalized)
-  if (!Number.isFinite(date.getTime())) return '时间未知'
-  return new Intl.DateTimeFormat('zh-CN', {
-    month: 'numeric',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Asia/Shanghai'
-  }).format(date)
-}
+const formatTime = formatDateTimeShort
 
 const loadConversations = async () => {
   if (!isLoggedIn.value || !accessToken.value) return
@@ -488,8 +478,7 @@ watch(isLoggedIn, (loggedIn) => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chat-conversation,
-  .chat-sidebar-spinner {
+  .chat-conversation {
     animation: none;
   }
 

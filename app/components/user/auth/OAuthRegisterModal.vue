@@ -35,8 +35,6 @@ const showConfirmPassword = ref(false)
 const agreementChecked = ref(false)
 const loading = ref(false)
 const emailCodeLoading = ref(false)
-const emailCodeCountdown = ref(0)
-let emailCodeTimer: number | undefined
 const {
   status: locationStatus,
   requestLocation
@@ -83,21 +81,11 @@ const handleAccountBlur = () => {
   void checkAccount(form.account)
 }
 
-const stopEmailCodeCountdown = () => {
-  if (emailCodeTimer !== undefined) {
-    window.clearInterval(emailCodeTimer)
-    emailCodeTimer = undefined
-  }
-}
+const { remaining: emailCodeCountdown, start: startEmailCodeCountdown, stop: stopEmailCodeTimer } = useCountdown()
 
-const startEmailCodeCountdown = (seconds: number) => {
-  stopEmailCodeCountdown()
-  emailCodeCountdown.value = Math.max(0, seconds)
-  if (emailCodeCountdown.value === 0) return
-  emailCodeTimer = window.setInterval(() => {
-    emailCodeCountdown.value = Math.max(0, emailCodeCountdown.value - 1)
-    if (emailCodeCountdown.value === 0) stopEmailCodeCountdown()
-  }, 1000)
+const stopEmailCodeCountdown = () => {
+  emailCodeCountdown.value = 0
+  stopEmailCodeTimer()
 }
 
 watch(() => form.email, () => {
@@ -209,8 +197,6 @@ const submit = async () => {
     loading.value = false
   }
 }
-
-onUnmounted(stopEmailCodeCountdown)
 </script>
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->

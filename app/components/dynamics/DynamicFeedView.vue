@@ -1,16 +1,27 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
+/**
+ * 动态信息流的两种视图：网格（瀑布流）与列表。
+ *
+ * 两个视图原先分别是 DynamicFeedGrid / DynamicFeedList：模板骨架、骨架屏数量、
+ * 无障碍文案与根类名不同，选择器互不重叠（除同一份 .feed-sr-only），
+ * 合并成一个带 variant 的组件即可，DOM 结构与 CSS 声明逐字保持不变。
+ */
+import type { ComponentPublicInstance } from 'vue'
 import type {
   DynamicCommentSummary,
   DynamicItem
 } from '@/api/dynamics'
+import DynamicFeedCard from '@/components/dynamics/DynamicFeedCard.vue'
 import DynamicFeedRow from '@/components/dynamics/DynamicFeedRow.vue'
 import DynamicFeedSkeleton from '@/components/dynamics/DynamicFeedSkeleton.vue'
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
+  variant: 'grid' | 'list'
   items: DynamicItem[]
   loading?: boolean
   defaultAvatar: string
+  setContainer: (element: Element | ComponentPublicInstance | null) => void
   summaryFor: (dynamicId: number) => DynamicCommentSummary | undefined
   commentsPending?: boolean
   formatTime: (value: string) => string
@@ -20,12 +31,48 @@ withDefaults(defineProps<{
   commentsPending: false
 })
 
-const skeletonCount = 4
+// 网格 8 个骨架、列表 4 个骨架，与合并前各自的数量一致。
+const skeletonCount = computed(() => (props.variant === 'grid' ? 8 : 4))
 </script>
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
   <section
+    v-if="variant === 'grid'"
+    :ref="setContainer"
+    class="dynamic-grid"
+    :aria-busy="loading || undefined"
+    :aria-label="loading ? '正在加载用户动态' : '用户动态网格'"
+  >
+    <span
+      v-if="loading"
+      class="feed-sr-only"
+      role="status"
+    >正在加载用户动态…</span>
+
+    <template v-if="loading">
+      <DynamicFeedSkeleton
+        v-for="index in skeletonCount"
+        :key="`skeleton-${index}`"
+        variant="grid"
+        :index="index"
+      />
+    </template>
+
+    <DynamicFeedCard
+      v-for="(item, index) in items"
+      v-else
+      :key="item.id"
+      :item="item"
+      :default-avatar="defaultAvatar"
+      :time-label="formatTime(item.createdAt)"
+      :location="locationText(item)"
+      :order="index"
+    />
+  </section>
+
+  <section
+    v-else
     class="dynamic-list"
     :aria-busy="loading || undefined"
     :aria-label="loading ? '正在加载用户动态' : '用户动态列表'"
@@ -60,6 +107,78 @@ const skeletonCount = 4
 </template>
 
 <style scoped>
+.dynamic-grid {
+  --masonry-columns: 1;
+  --masonry-gap: 12px;
+  column-count: var(--masonry-columns);
+  column-gap: var(--masonry-gap);
+  margin-top: 1.15rem;
+}
+
+/* 容器宽度由 .dynamics-feed 提供，和 JS 的列数策略保持一致。 */
+@container dynamics-feed (min-width: 528px) {
+  .dynamic-grid {
+    --masonry-columns: 2;
+  }
+}
+
+@container dynamics-feed (min-width: 560px) {
+  .dynamic-grid {
+    --masonry-gap: 16px;
+  }
+}
+
+@container dynamics-feed (min-width: 816px) {
+  .dynamic-grid {
+    --masonry-columns: 3;
+  }
+}
+
+@container dynamics-feed (min-width: 900px) {
+  .dynamic-grid {
+    --masonry-gap: 18px;
+  }
+}
+
+@container dynamics-feed (min-width: 1135px) {
+  .dynamic-grid {
+    --masonry-columns: 4;
+  }
+}
+
+@container dynamics-feed (min-width: 1513px) {
+  .dynamic-grid {
+    --masonry-columns: 5;
+  }
+}
+
+/* JS 生效前的 CSS 多列降级：只在这一阶段承担布局。 */
+.dynamic-grid:not(.masonry-ready):not(.masonry-measuring) > .dynamic-card {
+  margin-bottom: var(--masonry-gap);
+  -webkit-column-break-inside: avoid;
+  break-inside: avoid;
+}
+
+/* JS 瀑布流阶段：容器改成绝对定位卡片，CSS 多列彻底让位。 */
+.dynamic-grid.masonry-measuring,
+.dynamic-grid.masonry-ready {
+  position: relative;
+  column-count: auto;
+}
+
+.dynamic-grid.masonry-measuring > .dynamic-card,
+.dynamic-grid.masonry-ready > .dynamic-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.dynamic-grid.masonry-measuring > .dynamic-card {
+  visibility: hidden;
+}
+
 .dynamic-list {
   display: grid;
   gap: 0.8rem;
@@ -201,6 +320,10 @@ const skeletonCount = 4
 
   .dynamic-list :deep(.dynamic-row):hover {
     transform: none;
+  }
+
+  .dynamic-grid.masonry-ready > .dynamic-card {
+    transition: none;
   }
 }
 </style>

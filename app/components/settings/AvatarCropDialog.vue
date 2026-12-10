@@ -24,7 +24,8 @@ type AvatarCropper = {
 const cropperRef = ref<AvatarCropper | null>(null)
 const ready = ref(false)
 const exporting = ref(false)
-let previousBodyOverflow = ''
+// 滚动锁交给共享 composable：与其它弹窗叠加时不会互相清空锁。
+const bodyScroll = useBodyScrollLock()
 
 const stencilSize = ({ boundaries }: { boundaries: { width: number, height: number } }) => {
   const size = Math.floor(Math.min(boundaries.width, boundaries.height))
@@ -45,19 +46,15 @@ const requestClose = () => {
   emit('cancel')
 }
 
-const onKeydown = (event: KeyboardEvent) => {
-  if (event.key === 'Escape') requestClose()
-}
+// Esc 关闭收敛到共享 composable，跟随组件生命周期挂载/卸载监听。
+useEscapeKey(requestClose)
 
 onMounted(() => {
-  previousBodyOverflow = document.body.style.overflow
-  document.body.style.overflow = 'hidden'
-  window.addEventListener('keydown', onKeydown)
+  bodyScroll.lock()
 })
 
 onBeforeUnmount(() => {
-  document.body.style.overflow = previousBodyOverflow
-  window.removeEventListener('keydown', onKeydown)
+  bodyScroll.unlock()
 })
 
 const canvasToBlob = (canvas: HTMLCanvasElement, quality: number) => new Promise<Blob | null>((resolve) => {

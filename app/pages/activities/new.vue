@@ -22,13 +22,18 @@ import {
   type DynamicLocation,
   type UploadedDynamicMedia
 } from '@/api/dynamics'
+import {
+  clearStoredDraft,
+  readStoredDraft,
+  writeStoredDraft,
+  type DynamicDraft
+} from '@/utils/dynamic-draft'
 import { alertService } from '@/utils/alertService'
 
 definePageMeta({
   title: '发布动态'
 })
 
-const DRAFT_STORAGE_KEY = 'nanniang:dynamic-draft'
 const route = useRoute()
 const router = useRouter()
 const { $api } = useNuxtApp()
@@ -56,13 +61,6 @@ interface PendingMedia {
   status: 'UPLOADING' | 'READY'
   progress: number
   uploaded?: UploadedDynamicMedia
-}
-
-interface DynamicDraft {
-  content: string
-  location: DynamicLocation | null
-  media: UploadedDynamicMedia[]
-  savedAt: string
 }
 
 const pendingMedia = ref<PendingMedia[]>([])
@@ -311,14 +309,12 @@ const persistDraft = () => {
   if (!import.meta.client) return
   const draft = draftPayload()
   if (!draft) return
-  localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft))
+  writeStoredDraft(draft)
   savedDraft.value = draft
 }
 
 const clearSavedDraft = () => {
-  if (import.meta.client) {
-    localStorage.removeItem(DRAFT_STORAGE_KEY)
-  }
+  clearStoredDraft()
   savedDraft.value = null
 }
 
@@ -417,22 +413,9 @@ const clearDraftLocation = () => {
   draftLocation.value = null
 }
 
-const handleLocationDialogKeydown = (event: KeyboardEvent) => {
-  if (event.key === 'Escape') closeLocationDialog()
-}
-
-let previousBodyOverflow = ''
-watch(locationDialogOpen, (open) => {
-  if (!import.meta.client) return
-  if (open) {
-    previousBodyOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    window.addEventListener('keydown', handleLocationDialogKeydown)
-    return
-  }
-  document.body.style.overflow = previousBodyOverflow
-  window.removeEventListener('keydown', handleLocationDialogKeydown)
-})
+// 滚动锁与 Esc 关闭都收敛到共享 composable，跟随弹窗开关挂载/卸载。
+useBodyScrollLock(() => locationDialogOpen.value)
+useEscapeKey(closeLocationDialog, () => locationDialogOpen.value)
 
 onMounted(() => {
   textareaMediaQuery = window.matchMedia('(max-width: 720px)')
@@ -442,39 +425,12 @@ onMounted(() => {
     redirectToLogin()
     return
   }
-  try {
-    const raw = localStorage.getItem(DRAFT_STORAGE_KEY)
-    if (raw) {
-      const parsed = JSON.parse(raw) as Partial<DynamicDraft>
-      const now = Date.now()
-      const validMedia = Array.isArray(parsed.media)
-        ? parsed.media.filter((media): media is UploadedDynamicMedia => (
-            Number.isSafeInteger(media.assetId)
-            && media.assetId > 0
-            && typeof media.expiresAt === 'string'
-            && Date.parse(media.expiresAt) > now
-            && typeof media.url === 'string'
-            && (media.mediaType === 'IMAGE' || media.mediaType === 'VIDEO')
-          ))
-        : []
-      if (typeof parsed.content === 'string'
-        && Array.isArray(parsed.media)
-        && (parsed.location === null || (typeof parsed.location === 'object'))) {
-        savedDraft.value = {
-          content: parsed.content,
-          location: parsed.location as DynamicLocation | null,
-          media: validMedia,
-          savedAt: typeof parsed.savedAt === 'string'
-            ? parsed.savedAt
-            : new Date().toISOString()
-        }
-        if (validMedia.length !== parsed.media.length) {
-          alertService.warning('部分草稿媒体已过期，需要重新上传')
-        }
-      }
+  const stored = readStoredDraft()
+  if (stored.draft) {
+    savedDraft.value = stored.draft
+    if (stored.droppedMedia) {
+      alertService.warning('部分草稿媒体已过期，需要重新上传')
     }
-  } catch {
-    localStorage.removeItem(DRAFT_STORAGE_KEY)
   }
   dirty.value = false
   window.addEventListener('beforeunload', handleBeforeUnload)
@@ -494,8 +450,6 @@ onBeforeUnmount(() => {
   if (import.meta.client) {
     textareaMediaQuery?.removeEventListener('change', resizeContentTextarea)
     window.removeEventListener('beforeunload', handleBeforeUnload)
-    document.body.style.overflow = previousBodyOverflow
-    window.removeEventListener('keydown', handleLocationDialogKeydown)
   }
 })
 </script>
@@ -1245,17 +1199,6 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: flex-end;
   gap: 1rem;
-}
-
-.publish-actions p {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 0.35rem;
-  margin: 0;
-  color: var(--nn-text-muted);
-  font-size: 0.76rem;
-  overflow-wrap: anywhere;
 }
 
 .publish-actions button {
