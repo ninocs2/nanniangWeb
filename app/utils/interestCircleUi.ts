@@ -42,3 +42,18 @@ export const circleKindLabels: Record<CircleContentKind, string> = {
   recommendation: '种草',
   meetup: '约玩'
 }
+
+export function circleRecruitStatusLabel(value: string | null | undefined): string {
+  switch (String(value || '').trim().toUpperCase()) {
+    case 'OPEN':
+      return '招募中'
+    case 'FULL':
+      return '已满'
+    case 'ENDED':
+      return '已结束'
+    case 'UNKNOWN':
+      return '状态待补充'
+    default:
+      return value || '状态待补充'
+  }
+}

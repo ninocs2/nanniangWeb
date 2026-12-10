@@ -135,7 +135,10 @@ onBeforeUnmount(() => {
     :data-circle-card="circle.slug"
     :style="{ '--circle-accent': safeAccent(circle.accentColor) }"
   >
-    <span class="room-card-media" aria-hidden="true">
+    <span
+      class="room-card-media"
+      aria-hidden="true"
+    >
       <img
         v-if="currentImage"
         :key="currentImage"
@@ -155,7 +158,10 @@ onBeforeUnmount(() => {
       <span class="room-card-scrim" />
     </span>
 
-    <span class="room-stamp" aria-hidden="true">
+    <span
+      class="room-stamp"
+      aria-hidden="true"
+    >
       <UIcon :name="circle.icon || 'i-lucide-door-open'" />
     </span>
     <div class="room-copy">

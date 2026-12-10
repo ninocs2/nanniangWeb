@@ -116,6 +116,7 @@ export async function fetchNotifications(
   request: typeof $fetch,
   accessToken: string,
   limit = 50,
+  offset = 0,
   type?: NotificationType,
   signal?: AbortSignal
 ): Promise<ApiResponse<NotificationItem[]>> {
@@ -125,6 +126,7 @@ export async function fetchNotifications(
     },
     query: {
       limit,
+      offset,
       ...(type ? { type } : {})
     },
     signal,

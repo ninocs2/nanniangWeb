@@ -23,12 +23,6 @@ import {
   type UploadedDynamicMedia
 } from '@/api/dynamics'
 import { alertService } from '@/utils/alertService'
-import {
-  isNativeCapacitor,
-  nativeMediaErrorMessage,
-  pickNativeImages,
-  pickNativeVideos
-} from '@/utils/native-media'
 
 definePageMeta({
   title: '发布动态'
@@ -226,31 +220,12 @@ const handleVideo = async (event: Event) => {
   await uploadVideoFiles(files)
 }
 
-const chooseImages = async () => {
-  if (!isNativeCapacitor()) {
-    imageInput.value?.click()
-    return
-  }
-  try {
-    await uploadImageFiles(await pickNativeImages(
-      9 - imageCount.value,
-      10 * 1024 * 1024
-    ))
-  } catch (error) {
-    alertService.error(nativeMediaErrorMessage(error, '无法打开图片选择器，请稍后重试'))
-  }
+const chooseImages = () => {
+  imageInput.value?.click()
 }
 
-const chooseVideo = async () => {
-  if (!isNativeCapacitor()) {
-    videoInput.value?.click()
-    return
-  }
-  try {
-    await uploadVideoFiles(await pickNativeVideos(1, 200 * 1024 * 1024))
-  } catch (error) {
-    alertService.error(nativeMediaErrorMessage(error, '无法打开视频选择器，请稍后重试'))
-  }
+const chooseVideo = () => {
+  videoInput.value?.click()
 }
 
 const uploadSelectedMedia = async (

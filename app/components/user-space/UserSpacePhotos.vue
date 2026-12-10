@@ -8,11 +8,6 @@ import {
   uploadUserPhoto,
   type UserPhoto
 } from '@/api/userPhotos'
-import {
-  isNativeCapacitor,
-  nativeMediaErrorMessage,
-  pickNativeImages
-} from '@/utils/native-media'
 import { alertService } from '@/utils/alertService'
 import ConfirmDialog from '@/components/window/ConfirmDialog.vue'
 import MediaLightbox from '@/components/media/MediaLightbox.vue'
@@ -689,20 +684,8 @@ const loadPhotos = async () => {
   }
 }
 
-const choosePhoto = async () => {
+const choosePhoto = () => {
   if (uploading.value) return
-  if (isNativeCapacitor()) {
-    try {
-      const [file] = await pickNativeImages(1, 20 * 1024 * 1024)
-      if (file) await uploadPhotoFile(file)
-    } catch (error) {
-      alertService.error(nativeMediaErrorMessage(
-        error,
-        '无法打开图片选择器，请稍后重试'
-      ))
-    }
-    return
-  }
   fileInput.value?.click()
 }
 

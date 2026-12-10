@@ -1,6 +1,6 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
-import { ImageOff } from 'lucide-vue-next'
+import { ImageOff, Play } from 'lucide-vue-next'
 import { dynamicVideoThumbnailUrl, type DynamicMedia } from '@/api/dynamics'
 
 const props = withDefaults(defineProps<{
@@ -20,6 +20,8 @@ const STANDARD_MEDIA_RATIOS = [9 / 16, 3 / 4, 1, 4 / 3, 16 / 9] as const
 const items = computed(() => props.media.slice(0, props.maxCount))
 const hiddenCount = computed(() => Math.max(0, props.media.length - props.maxCount))
 const isSingle = computed(() => items.value.length === 1)
+/* 三张图改成「上二下一」的大图块，避免窄卡片里出现三张过小的缩略图。 */
+const isTriple = computed(() => items.value.length === 3)
 
 /* 每张图单独记录加载状态，未加载完先铺骨架，失败显示占位。 */
 const loadedMedia = reactive(new Set<string>())
@@ -101,7 +103,8 @@ const mediaSrc = (media: DynamicMedia) => (
       'dynamic-media--grid': variant === 'grid',
       'dynamic-media--row': variant === 'row',
       'is-single': isSingle,
-      'is-double': items.length === 2
+      'is-double': items.length === 2,
+      'is-triple': isTriple
     }"
   >
     <span
@@ -120,6 +123,16 @@ const mediaSrc = (media: DynamicMedia) => (
         @load="markMediaLoaded(mediaItem, $event)"
         @error="markMediaFailed(mediaKey(mediaItem))"
       >
+      <span
+        v-if="mediaItem.mediaType === 'VIDEO'"
+        class="dynamic-media-play"
+        aria-hidden="true"
+      >
+        <Play
+          :size="16"
+          fill="currentColor"
+        />
+      </span>
       <span
         v-if="failedMedia.has(mediaKey(mediaItem))"
         class="dynamic-media-fallback"
@@ -173,6 +186,16 @@ const mediaSrc = (media: DynamicMedia) => (
 
 .dynamic-media.is-double {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* 三张图的「上二下一」构图：前两张等宽，第三张横跨整行。 */
+.dynamic-media.is-triple {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dynamic-media.is-triple .dynamic-media-item:nth-child(3) {
+  grid-column: 1 / -1;
+  aspect-ratio: 16 / 9;
 }
 
 .dynamic-media-item {
@@ -229,6 +252,24 @@ const mediaSrc = (media: DynamicMedia) => (
   place-items: center;
 }
 
+/* 视频只显示真实缩略图与播放标识，不自动播放。 */
+.dynamic-media-play {
+  display: grid;
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  color: var(--nn-on-media);
+  pointer-events: none;
+  place-items: center;
+}
+
+.dynamic-media-play :deep(svg) {
+  box-sizing: content-box;
+  padding: 0.5rem;
+  background: var(--nn-media);
+  border-radius: 50%;
+}
+
 .dynamic-media-more {
   display: grid;
   position: absolute;
@@ -256,10 +297,9 @@ const mediaSrc = (media: DynamicMedia) => (
   }
 
   .dynamic-media--row {
-    width: calc(100% + 44px + 0.7rem);
-    max-width: none;
-    margin-top: 0.9rem;
-    margin-left: calc(-44px - 0.7rem);
+    width: 100%;
+    max-width: 100%;
+    margin-top: 0.8rem;
   }
 
   .dynamic-media--row .dynamic-media-item.is-single {

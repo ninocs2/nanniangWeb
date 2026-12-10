@@ -36,6 +36,8 @@ const { isLoggedIn, accessToken } = useAuthSession()
 const { unread, setUnread, refresh: refreshUnread } = useNotificationUnread()
 const items = ref<NotificationItem[]>([])
 const loading = ref(true)
+const loadingMore = ref(false)
+const hasMore = ref(false)
 const markingAll = ref(false)
 const loadError = ref('')
 const failedAvatarIds = ref(new Set<string>())
@@ -76,7 +78,9 @@ const messageUnread = computed(() => (
 const unreadLabel = computed(() => (
   messageUnread.value > 99 ? '99+' : String(messageUnread.value)
 ))
+const PAGE_SIZE = 50
 let notificationLoadVersion = 0
+let loadedRawCount = 0
 
 const formatTime = (value: string) => {
   const normalized = /(?:Z|[+-]\d{2}:\d{2})$/i.test(value) ? value : `${value}Z`
@@ -146,19 +150,34 @@ const closeNotificationDetail = () => {
   selectedNotification.value = null
 }
 
-const loadNotifications = async (refreshSummary = false) => {
+const loadNotifications = async (refreshSummary = false, append = false) => {
   if (!isLoggedIn.value || !accessToken.value) return
   const requestVersion = ++notificationLoadVersion
-  loading.value = true
+  if (append) {
+    loadingMore.value = true
+  } else {
+    loading.value = true
+    loadedRawCount = 0
+    hasMore.value = false
+  }
   loadError.value = ''
   try {
-    const listResponse = await fetchNotifications($api, accessToken.value, 50)
+    const offset = append ? loadedRawCount : 0
+    const listResponse = await fetchNotifications(
+      $api,
+      accessToken.value,
+      PAGE_SIZE,
+      offset
+    )
     if (requestVersion !== notificationLoadVersion) return
     if (!['0', '200'].includes(String(listResponse.code))
       || !Array.isArray(listResponse.data)) {
       throw new Error(listResponse.message || listResponse.msg || '消息加载失败')
     }
-    items.value = listResponse.data.filter(item => item.type !== 'PRIVATE')
+    const visiblePage = listResponse.data.filter(item => item.type !== 'PRIVATE')
+    items.value = append ? [...items.value, ...visiblePage] : visiblePage
+    loadedRawCount = offset + listResponse.data.length
+    hasMore.value = listResponse.data.length === PAGE_SIZE
     loadedFilter.value = activeFilter.value
 
     if (refreshSummary) {
@@ -171,8 +190,14 @@ const loadNotifications = async (refreshSummary = false) => {
   } finally {
     if (requestVersion === notificationLoadVersion) {
       loading.value = false
+      loadingMore.value = false
     }
   }
+}
+
+const loadMore = () => {
+  if (loading.value || loadingMore.value || !hasMore.value) return
+  void loadNotifications(false, true)
 }
 
 const changeFilter = (filter: NotificationFilter) => {
@@ -446,6 +471,19 @@ watch(activeFilter, () => {
           <p>新的互动、公告和系统通知会显示在这里。</p>
         </div>
       </Transition>
+
+      <div
+        v-if="visibleItems.length && hasMore"
+        class="notification-load-more"
+      >
+        <button
+          type="button"
+          :disabled="loadingMore"
+          @click="loadMore"
+        >
+          {{ loadingMore ? '加载中…' : '加载更早消息' }}
+        </button>
+      </div>
     </div>
     <Teleport to="body">
       <Transition name="notification-detail">
@@ -764,6 +802,37 @@ watch(activeFilter, () => {
   margin: 0.9rem 0 0;
   padding: 0;
   list-style: none;
+}
+
+.notification-load-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 0.9rem;
+}
+
+.notification-load-more button {
+  min-height: 38px;
+  padding: 0 1rem;
+  color: var(--nn-text-soft);
+  font: inherit;
+  font-size: 0.78rem;
+  background: var(--nn-fill);
+  border: 1px solid var(--nn-line);
+  border-radius: 999px;
+  transition:
+    color 0.18s ease,
+    background-color 0.18s ease,
+    opacity 0.18s ease;
+}
+
+.notification-load-more button:hover:not(:disabled) {
+  color: var(--nn-text);
+  background: var(--nn-fill-hover);
+}
+
+.notification-load-more button:disabled {
+  cursor: wait;
+  opacity: 0.58;
 }
 
 .notification-item {

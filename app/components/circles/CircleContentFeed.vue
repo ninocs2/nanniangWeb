@@ -5,37 +5,66 @@ import {
   MapPin,
   MessageCircle
 } from 'lucide-vue-next'
-import type { InterestCirclePost } from '@/api/interestCircles'
+import type {
+  InterestCircleContentType,
+  InterestCirclePost
+} from '@/api/interestCircles'
 import {
   circleContentKind,
   circleKindLabels,
   circlePostImages,
+  circleRecruitStatusLabel,
   formatCircleTime,
   safeCircleAccent
 } from '@/utils/interestCircleUi'
 
 const props = defineProps<{
-  talks: InterestCirclePost[]
-  meetups: InterestCirclePost[]
+  posts: InterestCirclePost[]
   accentColor: string
+  filter: 'ALL' | InterestCircleContentType
+  hasMore?: boolean
+  loadingMore?: boolean
+}>()
+
+const emit = defineEmits<{
+  filterChange: [value: 'ALL' | InterestCircleContentType]
+  loadMore: []
+  openPost: [post: InterestCirclePost]
+  signup: [post: InterestCirclePost]
+  cancelSignup: [post: InterestCirclePost]
 }>()
 
 const accent = computed(() => safeCircleAccent(props.accentColor))
 
-const items = computed(() => [
-  ...props.talks.map(post => ({
-    post,
-    kind: circleContentKind(post, 'share')
-  })),
-  ...props.meetups.map(post => ({
-    post,
-    kind: circleContentKind(post, 'meetup')
-  }))
-].sort((left, right) => (
-  Date.parse(right.post.createdAt) - Date.parse(left.post.createdAt)
-)))
+const filters: Array<{
+  value: 'ALL' | InterestCircleContentType
+  label: string
+}> = [
+  { value: 'ALL', label: '全部' },
+  { value: 'TALK', label: '说说' },
+  { value: 'DISCOVERY', label: '发现' },
+  { value: 'RECOMMENDATION', label: '种草' },
+  { value: 'MEETUP', label: '约玩' }
+]
+
+const items = computed(() => props.posts.map(post => ({
+  post,
+  kind: circleContentKind(post, post.contentType === 'MEETUP' ? 'meetup' : 'share')
+})))
 
 const titleFor = (post: InterestCirclePost) => post.title?.trim() || ''
+const isFull = (post: InterestCirclePost) => (
+  String(post.recruitStatus || '').toUpperCase() === 'FULL'
+)
+const isEnded = (post: InterestCirclePost) => (
+  String(post.recruitStatus || '').toUpperCase() === 'ENDED'
+)
+const feedItemClass = (kind: ReturnType<typeof circleContentKind>) => ({
+  share: 'feed-item--share',
+  discovery: 'feed-item--discovery',
+  recommendation: 'feed-item--recommendation',
+  meetup: 'feed-item--meetup'
+})[kind]
 </script>
 
 <template>
@@ -54,6 +83,22 @@ const titleFor = (post: InterestCirclePost) => post.title?.trim() || ''
       <span>{{ items.length }}</span>
     </header>
 
+    <nav
+      class="feed-filters"
+      aria-label="筛选圈内内容"
+    >
+      <button
+        v-for="entry in filters"
+        :key="entry.value"
+        type="button"
+        :class="{ active: filter === entry.value }"
+        :aria-pressed="filter === entry.value"
+        @click="emit('filterChange', entry.value)"
+      >
+        {{ entry.label }}
+      </button>
+    </nav>
+
     <div
       v-if="items.length"
       class="feed-list"
@@ -62,7 +107,7 @@ const titleFor = (post: InterestCirclePost) => post.title?.trim() || ''
         v-for="{ post, kind } in items"
         :key="`${kind}-${post.id}`"
         class="feed-item"
-        :class="`feed-item--${kind}`"
+        :class="feedItemClass(kind)"
       >
         <header class="feed-head">
           <NuxtLink
@@ -126,14 +171,40 @@ const titleFor = (post: InterestCirclePost) => post.title?.trim() || ''
           class="feed-footer"
         >
           <span>
-            {{ post.recruitStatus || '招募状态待接入' }}
+            {{ circleRecruitStatusLabel(post.recruitStatus) }}
           </span>
           <span>
             {{ typeof post.participantCount === 'number'
-              ? `${post.participantCount} 人参与`
-              : '参与人数待接入' }}
+              ? `${post.participantCount}${post.capacity ? ` / ${post.capacity}` : ''} 人`
+              : '0 人参与' }}
           </span>
         </footer>
+
+        <div class="feed-actions">
+          <button
+            type="button"
+            @click="emit('openPost', post)"
+          >
+            查看详情
+          </button>
+          <button
+            v-if="kind === 'meetup' && post.joinedByViewer"
+            type="button"
+            class="feed-action-danger"
+            @click="emit('cancelSignup', post)"
+          >
+            取消报名
+          </button>
+          <button
+            v-else-if="kind === 'meetup'"
+            type="button"
+            class="feed-action-primary"
+            :disabled="isFull(post) || isEnded(post)"
+            @click="emit('signup', post)"
+          >
+            {{ isFull(post) ? '名额已满' : isEnded(post) ? '活动已结束' : '报名约玩' }}
+          </button>
+        </div>
       </article>
     </div>
 
@@ -142,7 +213,20 @@ const titleFor = (post: InterestCirclePost) => post.title?.trim() || ''
       class="feed-empty"
     >
       <MessageCircle :size="24" />
-      <p>圈里还很安静。用底部输入框说出第一句话。</p>
+      <p>这个分类还很安静，换个分类看看，或者发布第一份内容。</p>
+    </div>
+
+    <div
+      v-if="hasMore"
+      class="feed-more"
+    >
+      <button
+        type="button"
+        :disabled="loadingMore"
+        @click="emit('loadMore')"
+      >
+        {{ loadingMore ? '正在翻下一页' : '继续往下看' }}
+      </button>
     </div>
   </section>
 </template>
@@ -182,6 +266,37 @@ const titleFor = (post: InterestCirclePost) => post.title?.trim() || ''
 .section-heading > span {
   color: var(--nn-room-text-dim);
   font-size: 0.68rem;
+}
+
+.feed-filters {
+  display: flex;
+  gap: 0.35rem;
+  padding: 0.72rem 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.feed-filters::-webkit-scrollbar {
+  display: none;
+}
+
+.feed-filters button {
+  min-height: 30px;
+  flex: 0 0 auto;
+  padding: 0 0.68rem;
+  color: var(--nn-room-text-dim);
+  font: inherit;
+  font-size: 0.68rem;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--nn-room-line);
+  border-radius: 999px;
+}
+
+.feed-filters button.active {
+  color: var(--nn-room-active-text);
+  background: var(--nn-room-active);
+  border-color: transparent;
 }
 
 .feed-list {
@@ -324,6 +439,49 @@ const titleFor = (post: InterestCirclePost) => post.title?.trim() || ''
 .feed-footer {
   padding-top: 0.65rem;
   margin-top: 0.75rem;
+  border-top: 1px solid var(--nn-room-line);
+}
+
+.feed-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding-top: 0.7rem;
+}
+
+.feed-actions button,
+.feed-more button {
+  min-height: 32px;
+  padding: 0 0.72rem;
+  color: var(--nn-room-text-soft);
+  font: inherit;
+  font-size: 0.68rem;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--nn-room-line);
+  border-radius: 999px;
+}
+
+.feed-actions .feed-action-primary {
+  color: var(--nn-room-active-text);
+  font-weight: 650;
+  background: var(--nn-room-active);
+  border-color: transparent;
+}
+
+.feed-actions .feed-action-danger {
+  color: #d99a9a;
+}
+
+.feed-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.feed-more {
+  display: flex;
+  justify-content: center;
+  padding-top: 1rem;
   border-top: 1px solid var(--nn-room-line);
 }
 

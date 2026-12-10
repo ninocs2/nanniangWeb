@@ -295,7 +295,6 @@ import { alertService } from '@/utils/alertService'
 import { useSystemConfig } from '@/api/system'
 import {
   consumeOAuthNonce,
-  onOAuthBrowserFinished,
   startOAuthFlow
 } from '@/utils/oauth'
 
@@ -356,7 +355,13 @@ const oauthTotpChallenge = ref<TotpChallenge | null>(null)
 const oauthTotpProvider = ref<'GitHub' | 'Google' | 'Telegram' | 'X'>('GitHub')
 const oauthRegistrationChallenge = ref<OAuthRegistrationChallenge | null>(null)
 let accessDenied = false
-let removeOAuthBrowserListener: (() => void) | null = null
+
+const resetOAuthLoading = () => {
+  githubLoading.value = false
+  googleLoading.value = false
+  telegramLoading.value = false
+  xLoading.value = false
+}
 
 const syncAuthQuery = (mode: AuthModalMode) => {
   const hasLoginQuery = isQueryFlagEnabled(route.query.login)
@@ -884,20 +889,13 @@ onMounted(() => {
   void loadRandomImage()
   void startTypewriter()
   handleOAuthCallbackQueries()
-  void onOAuthBrowserFinished(() => {
-    githubLoading.value = false
-    googleLoading.value = false
-    telegramLoading.value = false
-    xLoading.value = false
-  }).then((remove) => {
-    removeOAuthBrowserListener = remove
-  })
+  /* 从第三方登录页返回（含 bfcache 恢复）时清除按钮 loading。 */
+  window.addEventListener('pageshow', resetOAuthLoading)
 })
 
 onUnmounted(() => {
   disposed = true
-  removeOAuthBrowserListener?.()
-  removeOAuthBrowserListener = null
+  window.removeEventListener('pageshow', resetOAuthLoading)
   typed?.destroy()
   typed = null
 })

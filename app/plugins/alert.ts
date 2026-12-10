@@ -50,10 +50,6 @@ function isCaptchaChallenge(value: unknown): boolean {
 export default defineNuxtPlugin({
   name: 'alert',
   setup(nuxtApp) {
-    const runtimeConfig = useRuntimeConfig()
-    const isCapacitorBuild = runtimeConfig.public.capacitor === true
-    const apiBase = String(runtimeConfig.public.apiBase || '').trim().replace(/\/+$/, '')
-    const trustedApiOrigin = apiBase ? new URL(apiBase).origin : ''
     const router = useRouter()
     const captchaPassCookie = useGeetestPassCookie()
 
@@ -63,32 +59,6 @@ export default defineNuxtPlugin({
 
     const authSession = useAuthSessionState()
     const authCookie = useAuthSessionCookie()
-    const resolveRequest = (request: Parameters<typeof $fetch>[0]) => {
-      if (!isCapacitorBuild) return request
-      if (!apiBase) throw new Error('CAPACITOR 构建缺少线上 API 地址')
-
-      if (typeof request === 'string') {
-        if (/^https?:\/\//i.test(request)) {
-          if (new URL(request).origin !== trustedApiOrigin) {
-            throw new Error('拒绝向非线上 API 域名发送认证请求')
-          }
-          return request
-        }
-        return `${apiBase}${request.replace(/^\/api(?=\/|$)/, '') || '/'}`
-      }
-
-      if (request instanceof Request) {
-        const url = new URL(request.url)
-        if (!['http:', 'https:'].includes(url.protocol)) return request
-        if (url.origin !== trustedApiOrigin) {
-          throw new Error('拒绝向非线上 API 域名发送认证请求')
-        }
-        url.pathname = url.pathname.replace(/^\/api(?=\/|$)/, '') || '/'
-        return new Request(url, request)
-      }
-
-      return request
-    }
 
     const rawApi = $fetch.create({
       onRequest({ options }) {
@@ -177,7 +147,7 @@ export default defineNuxtPlugin({
         let message = '登录已失效，请重新登录'
 
         try {
-          const result = await rawApi(resolveRequest(request), options)
+          const result = await rawApi(request, options)
           if (!isAuthExpiredPayload(result)) return result
           message = readMessage(result, message)
           failure = new Error(message)
@@ -195,7 +165,7 @@ export default defineNuxtPlugin({
               path: '/challenge',
               query: { return_to: returnTo }
             })
-            throw new Error('需要完成极验验证')
+            throw new Error('需要完成极验验证', { cause: error })
           }
           if (!isAuthExpiredError(error)) throw error
           message = readMessage(
@@ -225,7 +195,7 @@ export default defineNuxtPlugin({
     const apiRaw = (async (
       request: Parameters<typeof $fetch>[0],
       options?: Parameters<typeof $fetch>[1]
-    ) => rawApi(resolveRequest(request), options)) as typeof $fetch
+    ) => rawApi(request, options)) as typeof $fetch
 
     return {
       provide: {

@@ -1,4 +1,3 @@
-import { Capacitor } from '@capacitor/core'
 import { sanitizeReturnTo } from '#shared/utils/safeRedirect'
 
 export type OAuthProvider = 'github' | 'google' | 'telegram' | 'x'
@@ -14,13 +13,6 @@ interface PendingOAuthFlow {
 
 function trimUrl(value: string) {
   return value.trim().replace(/\/+$/, '')
-}
-
-function remoteUrl(pathOrUrl: string) {
-  if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl
-  const siteUrl = trimUrl(String(useRuntimeConfig().public.siteUrl || ''))
-  if (!siteUrl) throw new Error('缺少线上站点地址')
-  return `${siteUrl}${pathOrUrl.startsWith('/') ? pathOrUrl : `/${pathOrUrl}`}`
 }
 
 export function resolveOAuthTargetUrl(pathOrUrl: string) {
@@ -71,16 +63,7 @@ export function consumeOAuthNonce(
 
 export async function openOAuthUrl(pathOrUrl: string) {
   if (!import.meta.client) return
-
-  const native = Capacitor.isNativePlatform()
-  const url = native ? remoteUrl(pathOrUrl) : pathOrUrl
-  if (native) {
-    const { Browser } = await import('@capacitor/browser')
-    await Browser.open({ url })
-    return
-  }
-
-  window.location.assign(url)
+  window.location.assign(pathOrUrl)
 }
 
 export async function startOAuthFlow(
@@ -93,7 +76,7 @@ export async function startOAuthFlow(
 
   const query = new URLSearchParams({
     client_nonce: nonce,
-    flow: Capacitor.isNativePlatform() ? 'app' : 'web'
+    flow: 'web'
   })
   const safeReturnTo = sanitizeReturnTo(returnTo)
   if (safeReturnTo) query.set('return_to', safeReturnTo)
@@ -114,51 +97,8 @@ export async function startOAuthBindingFlow(
 
   const query = new URLSearchParams({
     client_nonce: nonce,
-    flow: Capacitor.isNativePlatform() ? 'app' : 'web',
+    flow: 'web',
     target: authorizeUrl
   })
   await openOAuthUrl(`/auth/oauth/${provider}/bind/start?${query}`)
-}
-
-export async function onOAuthBrowserFinished(callback: () => void) {
-  if (!import.meta.client || !Capacitor.isNativePlatform()) {
-    return () => undefined
-  }
-
-  const { Browser } = await import('@capacitor/browser')
-  const listener = await Browser.addListener('browserFinished', callback)
-  return () => {
-    void listener.remove()
-  }
-}
-
-export async function closeOAuthBrowser() {
-  if (!import.meta.client || !Capacitor.isNativePlatform()) return
-  const { Browser } = await import('@capacitor/browser')
-  await Browser.close().catch(() => undefined)
-}
-
-export function oauthAppLinkRoute(url: string) {
-  let target: URL
-  let site: URL
-  try {
-    target = new URL(url)
-    site = new URL(String(useRuntimeConfig().public.siteUrl || ''))
-  } catch {
-    return null
-  }
-
-  if (target.protocol === 'nanniang:' && target.hostname === 'auth') {
-    if (target.pathname !== '/callback') return null
-    const binding = target.searchParams.has('binding')
-      || target.searchParams.has('binding_error')
-    const path = binding ? '/settings/account' : '/Taffy'
-    return `${path}${target.search}${target.hash}`
-  }
-
-  if (target.protocol !== 'https:' || target.hostname !== site.hostname) return null
-  const path = target.pathname.toLowerCase() === '/taffy'
-    ? '/Taffy'
-    : target.pathname
-  return `${path}${target.search}${target.hash}`
 }

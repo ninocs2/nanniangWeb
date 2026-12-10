@@ -30,31 +30,11 @@ async function fetchOnlineWebSocketConfig(
   request: typeof $fetch,
   accessToken: string
 ): Promise<OnlineWebSocketConfig> {
-  const runtimeConfig = useRuntimeConfig()
-  if (runtimeConfig.public.capacitor !== true) {
-    return request<OnlineWebSocketConfig>(CONFIG_PATH, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-      timeout: 5000,
-      retry: 0
-    })
-  }
-
-  const response = await request<{
-    data?: { ticket?: unknown }
-  }>('/api/system/online-websocket/ticket', {
+  return request<OnlineWebSocketConfig>(CONFIG_PATH, {
     headers: { Authorization: `Bearer ${accessToken}` },
     timeout: 5000,
     retry: 0
   })
-  const ticket = typeof response.data?.ticket === 'string' ? response.data.ticket : ''
-  if (!ticket) throw new Error('在线连接票据签发失败')
-
-  const base = String(runtimeConfig.public.apiBase || '').trim().replace(/\/+$/, '')
-  const backend = new URL(base)
-  backend.protocol = backend.protocol === 'https:' ? 'wss:' : 'ws:'
-  backend.pathname = `${backend.pathname.replace(/\/+$/, '')}/ws/online`
-  backend.searchParams.set('ticket', ticket)
-  return { url: backend.toString() }
 }
 
 export function useOnlinePresenceState() {

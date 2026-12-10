@@ -58,13 +58,14 @@ useSeoMeta({
   <UApp>
     <div
       class="app-content"
-      :class="{ 'app-content--fill': route.path.startsWith('/map') }"
+      :class="{ 'app-content--fill': route.path.startsWith('/map') || route.path.startsWith('/dma') }"
     >
       <HeaderAnnouncement />
       <UMain>
         <NuxtPage :page-key="pageKey" />
       </UMain>
-      <SiteFooter v-if="!route.path.startsWith('/notifications/chat') && !route.path.startsWith('/map') && !route.path.startsWith('/circles') && route.path !== '/challenge'" />
+      <!-- 首页自带品牌页脚，避免重复渲染全站页脚 -->
+      <SiteFooter v-if="route.path !== '/' && !route.path.startsWith('/notifications/chat') && !route.path.startsWith('/map') && !route.path.startsWith('/dma') && !route.path.startsWith('/circles') && route.path !== '/challenge'" />
     </div>
   </UApp>
 

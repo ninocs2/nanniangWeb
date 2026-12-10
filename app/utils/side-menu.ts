@@ -29,7 +29,7 @@ export const sideMenuItems: SideMenuItem[] = [
     to: '/discover'
   },
   {
-    label: '兴趣圈',
+    label: '同好',
     icon: 'i-lucide-users-round',
     to: '/circles'
   },

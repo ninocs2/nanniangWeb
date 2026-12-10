@@ -27,12 +27,6 @@ import ChatMessageSkeleton from '@/components/notifications/ChatMessageSkeleton.
 import { normalizePublicAccount, publicProfilePath } from '@/api/users'
 import { useNotificationUnread } from '@/composables/realtime/useNotificationUnread'
 import { useSystemConfig } from '@/api/system'
-import {
-  isNativeCapacitor,
-  nativeMediaErrorMessage,
-  pickNativeImages,
-  pickNativeVideos
-} from '@/utils/native-media'
 
 definePageMeta({
   title: '私聊'
@@ -90,6 +84,7 @@ const optimisticFor = (message: PrivateChatMessage) => (
 )
 const peer = computed(() => conversation.value?.peer ?? null)
 const uploadingMedia = computed(() => pendingMedia.value?.status === 'UPLOADING')
+const mediaUploadEnabled = computed(() => systemConfig.value.mediaUploadEnabled === true)
 const canSend = computed(() => (
   !sending.value
   && !optimisticMessage.value
@@ -343,36 +338,12 @@ const selectVideoFile = (file: File | undefined) => {
   selectMedia(file, 'VIDEO')
 }
 
-const chooseImage = async () => {
-  if (!isNativeCapacitor()) {
-    imageInput.value?.click()
-    return
-  }
-  try {
-    const [file] = await pickNativeImages(1, 10 * 1024 * 1024)
-    selectImageFile(file)
-  } catch (error) {
-    errorMessage.value = nativeMediaErrorMessage(
-      error,
-      '无法打开图片选择器，请稍后重试'
-    )
-  }
+const chooseImage = () => {
+  imageInput.value?.click()
 }
 
-const chooseVideo = async () => {
-  if (!isNativeCapacitor()) {
-    videoInput.value?.click()
-    return
-  }
-  try {
-    const [file] = await pickNativeVideos(1, 200 * 1024 * 1024)
-    selectVideoFile(file)
-  } catch (error) {
-    errorMessage.value = nativeMediaErrorMessage(
-      error,
-      '无法打开视频选择器，请稍后重试'
-    )
-  }
+const chooseVideo = () => {
+  videoInput.value?.click()
 }
 
 const openLocationDialog = () => {
@@ -746,6 +717,7 @@ watch(isLoggedIn, (loggedIn) => {
               class="chat-upload-progress"
             >上传中 {{ pendingMedia.progress }}%</span>
             <button
+              v-if="mediaUploadEnabled"
               type="button"
               aria-label="移除待发送媒体"
               :disabled="pendingMedia.status === 'UPLOADING'"
@@ -762,6 +734,7 @@ watch(isLoggedIn, (loggedIn) => {
             <MapPin :size="16" />
             <span>{{ location.address || `${location.province}${location.city}${location.district}` }}</span>
             <button
+              v-if="mediaUploadEnabled"
               type="button"
               aria-label="移除待发送位置"
               @click="location = null"

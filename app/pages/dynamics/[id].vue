@@ -2,20 +2,12 @@
 <script setup lang="ts">
 import {
   ArrowLeft,
+  ArrowUp,
+  ArrowUpRight,
   Bookmark,
   MapPin,
-  Maximize2,
-  MessageCircle,
-  MoreHorizontal,
-  Pin,
-  PinOff,
   Repeat2,
-  Send,
-  ThumbsUp,
-  Trash2,
-  UserCheck,
-  UserPlus,
-  X
+  ThumbsUp
 } from 'lucide-vue-next'
 import {
   createDynamicComment,
@@ -35,11 +27,14 @@ import {
   type DynamicInteractionState,
   type DynamicItem
 } from '@/api/dynamics'
-import { useMobileAutoGrowTextarea } from '@/composables/ui/useMobileAutoGrowTextarea'
 import { useSystemConfig } from '@/api/system'
 import { publicProfilePath } from '@/api/users'
-import { alertService } from '@/utils/alertService'
 import ConfirmDialog from '@/components/window/ConfirmDialog.vue'
+import DynamicCommentSection from '@/components/dynamics/detail/DynamicCommentSection.vue'
+import DynamicDetailHeader from '@/components/dynamics/detail/DynamicDetailHeader.vue'
+import DynamicMediaGallery from '@/components/dynamics/detail/DynamicMediaGallery.vue'
+import DynamicRepostDialog from '@/components/dynamics/detail/DynamicRepostDialog.vue'
+import { alertService } from '@/utils/alertService'
 
 const route = useRoute()
 const { $api } = useNuxtApp()
@@ -116,13 +111,10 @@ const interactionState = ref<DynamicInteractionState>(
 )
 const interactionBusy = ref<DynamicInteractionAction | null>(null)
 const unfollowDialogOpen = ref(false)
-const moreMenuOpen = ref(false)
 const pinning = ref(false)
-const moreMenuWrap = ref<HTMLElement | null>(null)
 const repostDialogOpen = ref(false)
 const repostDraft = ref('')
 const repostSubmitting = ref(false)
-const repostTextarea = ref<HTMLTextAreaElement | null>(null)
 const comments = computed<DynamicComment[]>(() => (
   Array.isArray(commentsData.value?.data) ? commentsData.value.data : []
 ))
@@ -133,7 +125,7 @@ const commentsPending = computed(() => (
 const commentDraft = ref('')
 const replyTarget = ref<DynamicComment | null>(null)
 const submittingComment = ref(false)
-const commentTextarea = ref<HTMLTextAreaElement | null>(null)
+const commentSection = ref<InstanceType<typeof DynamicCommentSection> | null>(null)
 const mediaViewerOpen = ref(false)
 const mediaViewer = ref<{ src: string, mediaType: 'IMAGE' | 'VIDEO', alt: string } | null>(null)
 const deleteDialogOpen = ref(false)
@@ -143,8 +135,31 @@ interface PendingDelete {
   comment?: DynamicComment
 }
 const pendingDelete = ref<PendingDelete | null>(null)
-const resizeRepostTextarea = useMobileAutoGrowTextarea(repostTextarea, () => repostDraft.value)
-useMobileAutoGrowTextarea(commentTextarea, () => commentDraft.value)
+
+/* 返回顶部：只在滚动一定距离后出现，避免占用首屏。 */
+const showToTop = ref(false)
+const prefersReducedMotion = () => (
+  import.meta.client && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+)
+const handleScroll = () => {
+  showToTop.value = window.scrollY > 520
+}
+const scrollToTop = () => {
+  window.scrollTo({
+    top: 0,
+    behavior: prefersReducedMotion() ? 'auto' : 'smooth'
+  })
+}
+
+onMounted(() => {
+  handleScroll()
+  window.addEventListener('scroll', handleScroll, { passive: true })
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', handleScroll)
+})
+
 const openMediaViewer = (media: DynamicMedia) => {
   mediaViewer.value = {
     src: media.url,
@@ -153,6 +168,7 @@ const openMediaViewer = (media: DynamicMedia) => {
   }
   mediaViewerOpen.value = true
 }
+
 const commentCount = computed(() => {
   const count = (list: DynamicComment[]): number => list.reduce(
     (total, comment) => total + 1 + count(comment.replies ?? []),
@@ -181,18 +197,39 @@ const formatInteractionCount = (value: number) => (
       }).format(value)
     : new Intl.NumberFormat('zh-CN').format(value)
 )
+
+/* ---------------- 地理位置 ---------------- */
+
 const locationText = computed(() => (
   dynamic.value.address
   || [dynamic.value.province, dynamic.value.city, dynamic.value.district]
     .filter(Boolean)
     .join(' ')
 ))
-const hasCoordinates = computed(() => (
-  dynamic.value.latitude !== null && dynamic.value.longitude !== null
-))
+
+/**
+ * 只有真实的数字坐标才生成地图链接：
+ * null / undefined / NaN / 超出经纬度范围 / 默认的 0,0 都视为没有坐标。
+ */
+const coordinates = computed<{ latitude: number, longitude: number } | null>(() => {
+  const rawLatitude = dynamic.value.latitude
+  const rawLongitude = dynamic.value.longitude
+  if (rawLatitude === null || rawLatitude === undefined) return null
+  if (rawLongitude === null || rawLongitude === undefined) return null
+
+  const latitude = Number(rawLatitude)
+  const longitude = Number(rawLongitude)
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null
+  if (latitude < -90 || latitude > 90) return null
+  if (longitude < -180 || longitude > 180) return null
+  if (latitude === 0 && longitude === 0) return null
+
+  return { latitude, longitude }
+})
 const amapUrl = computed(() => {
-  if (!hasCoordinates.value) return ''
-  return `https://uri.amap.com/marker?position=${dynamic.value.longitude},${dynamic.value.latitude}`
+  const point = coordinates.value
+  if (!point) return ''
+  return `https://uri.amap.com/marker?position=${point.longitude},${point.latitude}`
     + `&name=${encodeURIComponent(locationText.value || '动态位置')}`
     + '&src=nanniang&coordinate=gaode&callnative=1'
 })
@@ -223,8 +260,7 @@ const startReply = async (comment: DynamicComment) => {
   }
   replyTarget.value = comment
   await nextTick()
-  commentTextarea.value?.focus()
-  commentTextarea.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  commentSection.value?.focusComposer()
 }
 
 const cancelReply = () => {
@@ -265,14 +301,12 @@ const submitComment = async () => {
 
 const requestDeleteDynamic = () => {
   if (!isOwnDynamic.value) return
-  moreMenuOpen.value = false
   pendingDelete.value = { kind: 'dynamic' }
   deleteDialogOpen.value = true
 }
 
 const togglePinned = async () => {
   if (!isOwnDynamic.value || !accessToken.value || pinning.value) return
-  moreMenuOpen.value = false
   pinning.value = true
   try {
     const response = await setDynamicPinned(
@@ -297,20 +331,6 @@ const togglePinned = async () => {
     pinning.value = false
   }
 }
-
-const handleDocumentPointerDown = (event: PointerEvent) => {
-  if (!moreMenuWrap.value?.contains(event.target as Node)) {
-    moreMenuOpen.value = false
-  }
-}
-
-onMounted(() => {
-  document.addEventListener('pointerdown', handleDocumentPointerDown)
-})
-
-onBeforeUnmount(() => {
-  document.removeEventListener('pointerdown', handleDocumentPointerDown)
-})
 
 const requestDeleteComment = async (comment: DynamicComment) => {
   if (!isLoggedIn.value || !accessToken.value) {
@@ -400,14 +420,22 @@ const openRepostDialog = async () => {
   }
   repostDraft.value = interactionState.value.repostComment ?? ''
   repostDialogOpen.value = true
-  await nextTick()
-  resizeRepostTextarea()
-  repostTextarea.value?.focus()
 }
 
 const closeRepostDialog = () => {
   if (repostSubmitting.value) return
   repostDialogOpen.value = false
+}
+
+const interactionLabel = (active: boolean, activeLabel: string, idleLabel: string) => (
+  active ? activeLabel : idleLabel
+)
+
+/* 点击后把焦点留在按钮上，弹窗关闭时才能正确把焦点还给触发按钮。 */
+const handleRepost = (event: MouseEvent) => {
+  const target = event.currentTarget
+  if (target instanceof HTMLElement) target.focus({ preventScroll: true })
+  void openRepostDialog()
 }
 
 const submitRepost = async () => {
@@ -453,6 +481,8 @@ const removeRepost = async () => {
     repostSubmitting.value = false
   }
 }
+
+/* ---------------- SEO ---------------- */
 
 const SITE_NAME = '男娘❀femboy'
 const authorName = computed(() => (
@@ -563,12 +593,12 @@ const structuredData = computed(() => {
     data.locationCreated = {
       '@type': 'Place',
       'name': locationText.value,
-      ...(hasCoordinates.value
+      ...(coordinates.value
         ? {
             geo: {
               '@type': 'GeoCoordinates',
-              'latitude': dynamic.value.latitude,
-              'longitude': dynamic.value.longitude
+              'latitude': coordinates.value.latitude,
+              'longitude': coordinates.value.longitude
             }
           }
         : {})
@@ -633,170 +663,101 @@ useHead(() => ({
         {{ seoHeading }}
       </h1>
 
-      <nav class="detail-nav">
+      <div class="detail-topbar">
         <NuxtLink
           to="/dynamics"
           class="detail-back"
         >
-          <ArrowLeft :size="17" />
+          <ArrowLeft
+            :size="16"
+            aria-hidden="true"
+          />
           返回动态
         </NuxtLink>
-      </nav>
 
-      <header class="detail-author">
-        <NuxtLink
-          :to="publicProfilePath(dynamic.userAccount)"
-          class="detail-author-link"
-        >
-          <img
-            class="nn-ring"
-            :src="dynamic.userAvatarUrl || defaultAvatar"
-            :alt="`${dynamic.userName || dynamic.userAccount}的头像`"
-          >
-          <span>
-            <strong>{{ dynamic.userName || dynamic.userAccount }}</strong>
-            <em
-              v-if="dynamic.pinned"
-              class="pin-mark"
-            >
-              <Pin :size="11" />
-              置顶
-            </em>
-            <small>@{{ dynamic.userAccount }}</small>
-            <time :datetime="dynamic.createdAt">{{ formatTime }}</time>
-          </span>
-        </NuxtLink>
-        <div class="detail-author-actions">
-          <div
-            v-if="isOwnDynamic"
-            ref="moreMenuWrap"
-            class="detail-more-wrap"
-          >
-            <button
-              type="button"
-              class="detail-more-trigger"
-              :class="{ active: moreMenuOpen }"
-              aria-label="动态更多操作"
-              :aria-expanded="moreMenuOpen"
-              @click.stop="moreMenuOpen = !moreMenuOpen"
-            >
-              <MoreHorizontal :size="19" />
-            </button>
-            <div
-              v-if="moreMenuOpen"
-              class="detail-more-menu"
-            >
-              <button
-                type="button"
-                :disabled="pinning"
-                @click="togglePinned"
-              >
-                <PinOff
-                  v-if="dynamic.pinned"
-                  :size="15"
-                />
-                <Pin
-                  v-else
-                  :size="15"
-                />
-                {{ pinning ? '处理中…' : (dynamic.pinned ? '取消置顶' : '置顶') }}
-              </button>
-              <button
-                type="button"
-                class="danger"
-                :disabled="deleting"
-                @click="requestDeleteDynamic"
-              >
-                <Trash2 :size="15" />
-                删除动态
-              </button>
-            </div>
-          </div>
+        <Transition name="to-top">
           <button
-            v-if="!isOwnDynamic"
+            v-if="showToTop"
             type="button"
-            class="detail-follow"
-            :class="{ active: interactionState.followingAuthor }"
-            :disabled="interactionBusy === 'follow'"
-            :aria-pressed="interactionState.followingAuthor"
-            @click="handleFollowClick"
+            class="detail-to-top"
+            aria-label="返回顶部"
+            title="返回顶部"
+            @click="scrollToTop"
           >
-            <UserCheck
-              v-if="interactionState.followingAuthor"
-              :size="15"
+            <ArrowUp
+              :size="18"
+              aria-hidden="true"
             />
-            <UserPlus
-              v-else
-              :size="15"
-            />
-            {{ interactionState.followingAuthor ? '已关注' : '关注' }}
-            <span>{{ formatInteractionCount(interactionState.followerCount) }}</span>
           </button>
-        </div>
-      </header>
-
-      <div class="detail-content">
-        {{ dynamic.content }}
+        </Transition>
       </div>
+
+      <DynamicDetailHeader
+        :dynamic="dynamic"
+        :default-avatar="defaultAvatar"
+        :time-label="formatTime"
+        :is-own-dynamic="isOwnDynamic"
+        :following="interactionState.followingAuthor"
+        :follower-count="interactionState.followerCount"
+        :follow-busy="interactionBusy === 'follow'"
+        :pinning="pinning"
+        :deleting="deleting"
+        @follow="handleFollowClick"
+        @toggle-pin="togglePinned"
+        @delete="requestDeleteDynamic"
+      />
 
       <div
-        v-if="dynamic.media?.length"
-        class="detail-media"
-        :class="{
-          single: dynamic.media.length === 1,
-          pair: dynamic.media.length === 2
-        }"
+        v-if="dynamic.content?.trim()"
+        class="detail-content"
       >
-        <template
-          v-for="(media, mediaIndex) in dynamic.media"
-          :key="media.id || media.url"
-        >
-          <button
-            type="button"
-            class="detail-media-trigger"
-            :aria-label="media.mediaType === 'VIDEO' ? '放大播放动态视频' : '放大查看动态图片'"
-            @click="openMediaViewer(media)"
-          >
-            <video
-              v-if="media.mediaType === 'VIDEO'"
-              :src="media.url"
-              muted
-              playsinline
-              preload="metadata"
-            />
-            <img
-              v-else
-              :src="media.url"
-              :alt="`${authorName}发布的动态图片 ${mediaIndex + 1}`"
-              loading="lazy"
-            >
-            <span class="media-open-hint">
-              <Maximize2 :size="16" />
-              {{ media.mediaType === 'VIDEO' ? '播放' : '放大' }}
-            </span>
-          </button>
-        </template>
+        <p class="detail-content-text">
+          {{ dynamic.content }}
+        </p>
       </div>
 
+      <DynamicMediaGallery
+        :media="dynamic.media"
+        :author-name="authorName"
+        @open="openMediaViewer"
+      />
+
       <a
-        v-if="locationText && hasCoordinates"
+        v-if="locationText && amapUrl"
         :href="amapUrl"
         target="_blank"
         rel="noopener noreferrer"
-        class="detail-location"
+        class="detail-location detail-location--link"
+        :aria-label="`在地图中查看动态位置：${locationText}`"
       >
-        <MapPin :size="17" />
-        <span>
+        <span class="location-icon">
+          <MapPin
+            :size="17"
+            aria-hidden="true"
+          />
+        </span>
+        <span class="location-copy">
           <small>动态位置</small>
           <strong>{{ locationText }}</strong>
         </span>
+        <ArrowUpRight
+          :size="15"
+          class="location-open"
+          aria-hidden="true"
+        />
       </a>
+
       <div
         v-else-if="locationText"
         class="detail-location detail-location--static"
       >
-        <MapPin :size="17" />
-        <span>
+        <span class="location-icon">
+          <MapPin
+            :size="17"
+            aria-hidden="true"
+          />
+        </span>
+        <span class="location-copy">
           <small>动态位置</small>
           <strong>{{ locationText }}</strong>
         </span>
@@ -809,233 +770,95 @@ useHead(() => ({
       >
         <button
           type="button"
-          class="tone-like"
-          :class="{ active: interactionState.liked }"
+          class="interaction tone-like"
+          :class="{ 'is-active': interactionState.liked }"
           :disabled="interactionBusy === 'like'"
           :aria-pressed="interactionState.liked"
+          :aria-label="interactionState.liked
+            ? `取消点赞，当前 ${interactionState.likeCount} 个赞`
+            : `点赞，当前 ${interactionState.likeCount} 个赞`"
           @click="toggleInteraction('like')"
         >
-          <ThumbsUp :size="17" />
-          <span>点赞</span>
-          <strong>{{ formatInteractionCount(interactionState.likeCount) }}</strong>
+          <ThumbsUp
+            :size="18"
+            aria-hidden="true"
+          />
+          <span class="interaction-label">{{ interactionLabel(interactionState.liked, '已点赞', '点赞') }}</span>
+          <strong class="interaction-count">{{ formatInteractionCount(interactionState.likeCount) }}</strong>
         </button>
+
         <button
           type="button"
-          class="tone-save"
-          :class="{ active: interactionState.favorited }"
+          class="interaction tone-save"
+          :class="{ 'is-active': interactionState.favorited }"
           :disabled="interactionBusy === 'favorite'"
           :aria-pressed="interactionState.favorited"
+          :aria-label="interactionState.favorited
+            ? `取消收藏，当前 ${interactionState.favoriteCount} 个收藏`
+            : `收藏，当前 ${interactionState.favoriteCount} 个收藏`"
           @click="toggleInteraction('favorite')"
         >
-          <Bookmark :size="17" />
-          <span>{{ interactionState.favorited ? '已收藏' : '收藏' }}</span>
-          <strong>{{ formatInteractionCount(interactionState.favoriteCount) }}</strong>
+          <Bookmark
+            :size="18"
+            aria-hidden="true"
+          />
+          <span class="interaction-label">{{ interactionLabel(interactionState.favorited, '已收藏', '收藏') }}</span>
+          <strong class="interaction-count">{{ formatInteractionCount(interactionState.favoriteCount) }}</strong>
         </button>
+
         <button
           type="button"
-          class="tone-share"
-          :class="{ active: interactionState.reposted }"
+          class="interaction tone-share"
+          :class="{ 'is-active': interactionState.reposted }"
           :disabled="repostSubmitting"
           :aria-pressed="interactionState.reposted"
-          @click="openRepostDialog"
+          :aria-label="interactionState.reposted
+            ? `转发，已转发，当前 ${interactionState.repostCount} 次转发`
+            : `转发，当前 ${interactionState.repostCount} 次转发`"
+          @click="handleRepost"
         >
-          <Repeat2 :size="18" />
-          <span>{{ interactionState.reposted ? '已转发' : '转发' }}</span>
-          <strong>{{ formatInteractionCount(interactionState.repostCount) }}</strong>
+          <Repeat2
+            :size="19"
+            aria-hidden="true"
+          />
+          <span class="interaction-label">{{ interactionLabel(interactionState.reposted, '已转发', '转发') }}</span>
+          <strong class="interaction-count">{{ formatInteractionCount(interactionState.repostCount) }}</strong>
         </button>
       </div>
 
-      <section
-        class="comments-section"
-        aria-labelledby="dynamic-comments-title"
-      >
-        <header class="comments-header">
-          <h2 id="dynamic-comments-title">
-            <MessageCircle :size="18" />
-            评论
-            <span>{{ commentCount }}</span>
-          </h2>
-        </header>
-
-        <form
-          v-if="isLoggedIn"
-          class="comment-composer"
-          @submit.prevent="submitComment"
-        >
-          <div
-            v-if="replyTarget"
-            class="reply-target"
-          >
-            <span>
-              回复 @{{ replyTarget.userName || replyTarget.userAccount }}
-            </span>
-            <button
-              type="button"
-              aria-label="取消回复"
-              @click="cancelReply"
-            >
-              <X :size="14" />
-            </button>
-          </div>
-          <textarea
-            ref="commentTextarea"
-            v-model="commentDraft"
-            rows="3"
-            maxlength="1000"
-            :placeholder="replyTarget ? '写下你的回复…' : '写下评论…'"
-            aria-label="评论内容"
-            :disabled="submittingComment"
-          />
-          <div class="comment-composer-actions">
-            <span>{{ commentDraft.length }}/1000</span>
-            <button
-              type="submit"
-              :disabled="submittingComment || !commentDraft.trim()"
-            >
-              <Send :size="14" />
-              {{ submittingComment ? '发送中…' : (replyTarget ? '回复' : '评论') }}
-            </button>
-          </div>
-        </form>
-        <p
-          v-else
-          class="comment-login-tip"
-        >
-          <NuxtLink :to="loginRoute">登录</NuxtLink>
-          后参与评论和回复
-        </p>
-
-        <DynamicCommentSkeleton
-          v-if="commentsPending"
-          class="comment-skeleton"
-        />
-
-        <div
-          v-else-if="commentsError"
-          class="comments-error"
-          role="alert"
-        >
-          <span>评论加载失败</span>
-          <button
-            type="button"
-            @click="refreshComments()"
-          >
-            重试
-          </button>
-        </div>
-
-        <div
-          v-else-if="comments.length"
-          class="comment-list"
-        >
-          <DynamicCommentThread
-            v-for="comment in comments"
-            :key="comment.id"
-            :comment="comment"
-            :default-avatar-url="defaultAvatar"
-            :current-user-account="session?.user.account || ''"
-            :can-manage-dynamic="isOwnDynamic"
-            @reply="startReply"
-            @delete="requestDeleteComment"
-          />
-        </div>
-        <p
-          v-else
-          class="comments-empty"
-        >
-          还没有评论，来发表第一条吧。
-        </p>
-      </section>
+      <DynamicCommentSection
+        ref="commentSection"
+        v-model:draft="commentDraft"
+        :comments="comments"
+        :comment-count="commentCount"
+        :pending="commentsPending"
+        :error="Boolean(commentsError)"
+        :default-avatar="defaultAvatar"
+        :current-user-account="session?.user.account || ''"
+        :can-manage-dynamic="isOwnDynamic"
+        :logged-in="isLoggedIn"
+        :login-to="loginRoute"
+        :reply-target="replyTarget"
+        :submitting="submittingComment"
+        @submit="submitComment"
+        @cancel-reply="cancelReply"
+        @retry="refreshComments()"
+        @reply="startReply"
+        @delete="requestDeleteComment"
+      />
     </article>
 
-    <Teleport to="body">
-      <Transition name="repost-dialog">
-        <div
-          v-if="repostDialogOpen"
-          class="repost-dialog-overlay"
-          @click.self="closeRepostDialog"
-        >
-          <section
-            class="repost-dialog-panel"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="repost-dialog-title"
-          >
-            <header class="repost-dialog-header">
-              <div>
-                <h2 id="repost-dialog-title">
-                  转发动态
-                </h2>
-                <p>可以添加自己的想法，转发后会显示在你的用户空间。</p>
-              </div>
-              <button
-                type="button"
-                aria-label="关闭转发窗口"
-                :disabled="repostSubmitting"
-                @click="closeRepostDialog"
-              >
-                <X :size="18" />
-              </button>
-            </header>
-
-            <div class="repost-quote-preview">
-              <img
-                :src="dynamic.userAvatarUrl || defaultAvatar"
-                :alt="`${dynamic.userName || dynamic.userAccount}的头像`"
-              >
-              <div>
-                <span>
-                  <strong>{{ dynamic.userName || dynamic.userAccount }}</strong>
-                  <small>@{{ dynamic.userAccount }}</small>
-                </span>
-                <p>{{ dynamic.content }}</p>
-              </div>
-            </div>
-
-            <textarea
-              ref="repostTextarea"
-              v-model="repostDraft"
-              rows="5"
-              maxlength="1000"
-              placeholder="说说你的想法…"
-              aria-label="转发想法"
-              :disabled="repostSubmitting"
-            />
-
-            <footer class="repost-dialog-footer">
-              <button
-                v-if="interactionState.reposted"
-                type="button"
-                class="repost-remove"
-                :disabled="repostSubmitting"
-                @click="removeRepost"
-              >
-                撤销转发
-              </button>
-              <span>{{ repostDraft.length }}/1000</span>
-              <button
-                type="button"
-                :disabled="repostSubmitting"
-                @click="closeRepostDialog"
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                class="repost-submit"
-                :disabled="repostSubmitting"
-                @click="submitRepost"
-              >
-                <Repeat2 :size="15" />
-                {{ repostSubmitting
-                  ? '处理中…'
-                  : interactionState.reposted ? '更新转发' : '转发' }}
-              </button>
-            </footer>
-          </section>
-        </div>
-      </Transition>
-    </Teleport>
+    <DynamicRepostDialog
+      v-model:draft="repostDraft"
+      :open="repostDialogOpen"
+      :submitting="repostSubmitting"
+      :reposted="interactionState.reposted"
+      :dynamic="dynamic"
+      :default-avatar="defaultAvatar"
+      @close="closeRepostDialog"
+      @submit="submitRepost"
+      @remove="removeRepost"
+    />
 
     <ConfirmDialog
       v-model:show="deleteDialogOpen"
@@ -1071,13 +894,13 @@ useHead(() => ({
 .dynamic-detail-page {
   min-height: 100vh;
   min-height: 100dvh;
-  touch-action: pan-y pinch-zoom;
-  padding: 1.5rem 1.25rem 2.5rem;
+  padding: 1.5rem 1.25rem calc(3.75rem + env(safe-area-inset-bottom));
   color: var(--nn-text-soft);
+  touch-action: pan-y pinch-zoom;
 }
 
 .dynamic-detail {
-  width: min(100%, 800px);
+  width: min(100%, 880px);
   margin: 0 auto;
 }
 
@@ -1093,799 +916,408 @@ useHead(() => ({
   clip-path: inset(50%);
 }
 
-.pin-mark {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.15rem;
-  padding: 0.05rem 0.4rem;
-  color: var(--nn-sky);
-  font-size: 0.75rem;
-  font-style: normal;
-  font-weight: 650;
-  line-height: 1.4;
-  background: rgb(91 206 250 / 12%);
-  border-radius: 999px;
+@media (max-width: 900px) {
+  .dynamic-detail-page {
+    padding: 1.2rem 1rem calc(3.25rem + env(safe-area-inset-bottom));
+  }
 }
 
-.detail-nav {
-  margin-bottom: 1rem;
+@media (max-width: 560px) {
+  .dynamic-detail-page {
+    padding: 1rem 0.875rem calc(2.75rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* 返回入口与返回顶部 */
+.detail-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.85rem;
 }
 
 .detail-back {
   display: inline-flex;
   min-height: 38px;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0 0.7rem;
+  gap: 0.38rem;
+  padding: 0 0.7rem 0 0.6rem;
   color: var(--nn-text-muted);
   font-size: 0.8rem;
+  font-weight: 600;
   text-decoration: none;
   background: var(--nn-fill);
   border: 1px solid var(--nn-line);
   border-radius: 10px;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.16s ease;
 }
 
-.detail-back:hover {
-  color: var(--nn-text);
-  background: rgb(91 206 250 / 12%);
+.detail-back:active {
+  transform: scale(0.98);
 }
 
-.detail-author {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1rem;
-  padding: 0.35rem 0 1rem;
-  border-bottom: 1px solid var(--nn-line);
-}
-
-.detail-author-link {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 0.7rem;
-  color: inherit;
-  text-decoration: none;
-}
-
-.detail-author-link img {
-  width: 48px;
-  height: 48px;
-  flex: 0 0 auto;
-  object-fit: cover;
-  border-radius: 50%;
-}
-
-.detail-author-link span {
-  display: flex;
-  min-width: 0;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.15rem 0.45rem;
-}
-
-.detail-author-link strong {
-  color: var(--nn-text);
-  font-size: 1.05rem;
-  font-weight: 650;
-}
-
-.detail-author-link small,
-.detail-author-link time {
-  color: var(--nn-text-muted);
-  font-size: 0.8rem;
-}
-
-.detail-author-link:hover strong {
-  color: var(--nn-sky);
-}
-
-.detail-author-actions {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  margin-left: auto;
-  gap: 0.65rem;
-}
-
-.detail-more-wrap {
-  position: relative;
-}
-
-.detail-more-trigger {
+.detail-to-top {
   display: inline-flex;
-  width: 36px;
-  height: 36px;
+  position: fixed;
+  right: 1rem;
+  bottom: 1.5rem;
+  z-index: 900;
+  width: 42px;
+  height: 42px;
   align-items: center;
   justify-content: center;
   padding: 0;
-  color: var(--nn-text-muted);
+  color: var(--nn-text-soft);
   cursor: pointer;
-  background: var(--nn-fill);
-  border: 1px solid var(--nn-line);
-  border-radius: 50%;
-}
-
-.detail-more-trigger:hover,
-.detail-more-trigger.active {
-  color: var(--nn-text);
-  background: var(--nn-fill-hover);
-  border-color: var(--nn-line-sky);
-}
-
-.detail-more-menu {
-  display: grid;
-  position: absolute;
-  top: calc(100% + 0.45rem);
-  right: 0;
-  z-index: 20;
-  width: 150px;
-  gap: 0.2rem;
-  padding: 0.35rem;
   background: var(--nn-surface);
   border: 1px solid var(--nn-line);
-  border-radius: 12px;
-  box-shadow: var(--nn-shadow);
+  border-radius: 50%;
+  box-shadow: 0 10px 24px rgb(2 6 18 / 28%);
 }
 
-.detail-more-menu button {
-  display: inline-flex;
-  min-height: 38px;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0 0.7rem;
-  color: var(--nn-text-soft);
-  font: inherit;
-  font-size: 0.8rem;
-  text-align: left;
-  cursor: pointer;
-  background: transparent;
-  border: 0;
-  border-radius: 8px;
+@media (hover: hover) and (pointer: fine) {
+  .detail-back:hover {
+    color: var(--nn-text);
+    background: var(--nn-fill-hover);
+    border-color: var(--nn-line-sky);
+  }
+
+  .detail-to-top:hover {
+    color: var(--nn-text);
+    border-color: var(--nn-line-sky);
+  }
 }
 
-.detail-more-menu button:hover {
-  color: var(--nn-text);
-  background: var(--nn-fill);
-}
-
-.detail-more-menu button.danger {
-  color: #fca5a5;
-}
-
-.detail-more-menu button.danger:hover {
-  color: #fecaca;
-  background: rgb(239 68 68 / 10%);
-}
-
-.detail-more-menu button:disabled {
-  cursor: wait;
-  opacity: 0.55;
-}
-
-.detail-follow {
-  display: inline-flex;
-  min-height: 36px;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0 0.8rem;
-  color: var(--nn-sky);
-  font: inherit;
-  font-size: 0.8rem;
-  font-weight: 650;
-  cursor: pointer;
-  background: transparent;
-  border: 1px solid var(--nn-line-sky);
-  border-radius: 999px;
-}
-
-.detail-follow:hover {
-  background: rgb(91 206 250 / 12%);
-}
-
-.detail-follow span {
-  color: var(--nn-text-muted);
-  font-size: 0.75rem;
-  font-weight: 550;
-}
-
-.detail-follow.active {
-  color: var(--nn-text-soft);
-  background: var(--nn-fill);
-  border-color: var(--nn-line);
-}
-
-.detail-follow:disabled,
-.detail-interactions button:disabled {
-  cursor: wait;
-  opacity: 0.58;
-}
-
-.detail-content {
-  padding: 1.15rem 0 0.35rem;
-  color: var(--nn-text-soft);
-  font-size: 0.98rem;
-  line-height: 1.7;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.detail-media {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.4rem;
-  margin-top: 1rem;
-}
-
-.detail-media.single {
-  grid-template-columns: 1fr;
-}
-
-.detail-media.pair {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.detail-media-trigger {
-  display: block;
-  position: relative;
-  width: 100%;
-  min-width: 0;
-  padding: 0;
-  overflow: hidden;
-  cursor: zoom-in;
-  background: var(--nn-well);
-  border: 0;
-  border-radius: 12px;
-}
-
-.detail-media.single .detail-media-trigger {
-  border-radius: 16px;
-}
-
-.detail-media-trigger:focus-visible {
+.detail-back:focus-visible,
+.detail-to-top:focus-visible {
   outline: 2px solid var(--nn-sky);
   outline-offset: 2px;
 }
 
-.media-open-hint {
-  display: inline-flex;
-  position: absolute;
-  right: 0.55rem;
-  bottom: 0.55rem;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.35rem 0.55rem;
-  color: var(--nn-on-media);
-  font-size: 0.75rem;
-  font-weight: 650;
-  background: var(--nn-media);
-  border-radius: 999px;
-  pointer-events: none;
+.to-top-enter-active,
+.to-top-leave-active {
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
 }
 
-.detail-media img,
-.detail-media video {
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-  background: var(--nn-well);
-  border-radius: 12px;
+.to-top-enter-from,
+.to-top-leave-to {
+  opacity: 0;
+  transform: translateY(8px);
 }
 
-.detail-media.single img,
-.detail-media.single video {
-  max-height: min(72vh, 680px);
-  aspect-ratio: auto;
-  object-fit: contain;
-  border-radius: 16px;
+@media (max-width: 900px) {
+  .detail-to-top {
+    right: 0.9rem;
+    bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  }
 }
 
+@media (max-width: 560px) {
+  .detail-back {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detail-back,
+  .detail-to-top,
+  .to-top-enter-active,
+  .to-top-leave-active {
+    transition: none;
+  }
+}
+
+/* 正文 */
+.detail-content {
+  margin-top: 1.15rem;
+  animation: content-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: 60ms;
+}
+
+.detail-content-text {
+  margin: 0;
+  color: var(--nn-text-soft);
+  font-size: 1.02rem;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+@keyframes content-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .detail-content {
+    margin-top: 1rem;
+  }
+
+  .detail-content-text {
+    font-size: 0.98rem;
+    line-height: 1.78;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detail-content {
+    animation: none;
+  }
+}
+
+/* 地理位置 */
 .detail-location {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 0.55rem;
   margin-top: 1rem;
-  padding: 0.85rem 1rem;
-  color: var(--nn-sky);
+  padding: 0.65rem 0.8rem;
+  color: var(--nn-text-soft);
   text-decoration: none;
-  background: rgb(91 206 250 / 10%);
-  border: 1px solid var(--nn-line-sky);
+  background: var(--nn-fill);
+  border: 1px solid transparent;
   border-radius: 12px;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
 }
 
-.detail-location:hover {
-  background: rgb(91 206 250 / 16%);
-}
-
-.detail-location span {
+.location-icon {
   display: grid;
-  gap: 0.15rem;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  color: var(--nn-sky);
+  background: rgb(91 206 250 / 10%);
+  border-radius: 8px;
+  place-items: center;
 }
 
-.detail-location small {
+.location-copy {
+  display: grid;
+  min-width: 0;
+  gap: 0.1rem;
+}
+
+.location-copy small {
   color: var(--nn-text-muted);
   font-size: 0.68rem;
+  line-height: 1.4;
 }
 
-.detail-location strong {
-  color: var(--nn-sky);
-  font-size: 0.875rem;
+.location-copy strong {
+  color: var(--nn-text-soft);
+  font-size: 0.85rem;
   font-weight: 550;
-  line-height: 1.55;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
-.detail-location--static {
+.detail-location--link .location-copy strong {
+  color: var(--nn-text);
+}
+
+.location-open {
+  flex: 0 0 auto;
+  margin-left: auto;
   color: var(--nn-text-muted);
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .detail-location--link:hover {
+    background: rgb(91 206 250 / 10%);
+    border-color: var(--nn-line-sky);
+  }
+
+  .detail-location--link:hover .location-open {
+    color: var(--nn-sky);
+  }
+}
+
+.detail-location--link:focus-visible {
+  outline: 2px solid var(--nn-sky);
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .detail-location {
+    align-items: flex-start;
+    margin-top: 0.9rem;
+    padding: 0.7rem 0.75rem;
+  }
+
+  .location-icon {
+    width: 26px;
+    height: 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detail-location {
+    transition: none;
+  }
+}
+
+/* 互动工具栏 */
 .detail-interactions {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.35rem;
-  padding: 0.35rem;
-  margin-top: 1rem;
+  gap: 0.3rem;
+  padding: 0.3rem;
+  margin-top: 1.25rem;
   background: var(--nn-fill);
   border: 1px solid var(--nn-line);
-  border-radius: 12px;
+  border-radius: 14px;
+  animation: interactions-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: 120ms;
 }
 
-.detail-interactions button {
+.interaction {
   display: inline-flex;
-  min-height: 40px;
+  min-width: 0;
+  min-height: 48px;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
-  padding: 0 0.55rem;
+  gap: 0.3rem;
+  padding: 0 0.4rem;
   color: var(--nn-text-muted);
   font: inherit;
   font-size: 0.8rem;
   cursor: pointer;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: 10px;
   transition:
-    color 0.16s ease,
-    background-color 0.16s ease,
-    border-color 0.16s ease;
+    color 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.16s ease;
 }
 
-.detail-interactions button:hover {
-  color: var(--nn-text-soft);
-  background: var(--nn-fill-hover);
+.interaction:active {
+  transform: scale(0.985);
 }
 
-.detail-interactions button.tone-like.active,
-.detail-interactions button.tone-save.active {
+.interaction:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.interaction-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.interaction-count {
+  flex: 0 0 auto;
+  color: var(--nn-text-muted);
+  font-size: 0.72rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.interaction.tone-like.is-active,
+.interaction.tone-save.is-active {
   color: var(--nn-pink);
   background: rgb(245 169 184 / 14%);
   border-color: var(--nn-line-pink);
 }
 
-.detail-interactions button.tone-share.active {
+.interaction.tone-share.is-active {
   color: var(--nn-sky);
   background: rgb(91 206 250 / 12%);
   border-color: var(--nn-line-sky);
 }
 
-.detail-interactions strong {
-  color: var(--nn-text-soft);
-  font-size: 0.7rem;
-  font-weight: 650;
+.interaction.is-active .interaction-count {
+  color: currentColor;
+  opacity: 0.85;
 }
 
-.repost-dialog-overlay {
-  display: grid;
-  position: fixed;
-  inset: 0;
-  z-index: 2100;
-  padding: 1rem;
-  overflow-y: auto;
-  touch-action: pan-y pinch-zoom;
-  background: var(--nn-overlay);
-  backdrop-filter: blur(6px);
-  place-items: center;
-}
-
-.repost-dialog-panel {
-  width: min(100%, 600px);
-  padding: 1rem;
-  background: var(--nn-surface);
-  border: 1px solid var(--nn-line);
-  border-radius: 18px;
-  box-shadow: var(--nn-shadow);
-}
-
-.repost-dialog-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  padding-bottom: 0.8rem;
-  border-bottom: 1px solid var(--nn-line);
-}
-
-.repost-dialog-header h2 {
-  margin: 0;
-  color: var(--nn-text);
-  font-size: 1.05rem;
-}
-
-.repost-dialog-header p {
-  margin: 0.3rem 0 0;
-  color: var(--nn-text-muted);
-  font-size: 0.76rem;
-}
-
-.repost-dialog-header > button {
-  display: inline-flex;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  color: var(--nn-text-muted);
-  cursor: pointer;
-  background: var(--nn-fill);
-  border: 0;
-  border-radius: 8px;
-}
-
-.repost-quote-preview {
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr);
-  gap: 0.65rem;
-  padding: 0.8rem;
-  margin-top: 0.8rem;
-  background: var(--nn-field);
-  border: 1px solid var(--nn-line);
-  border-radius: 12px;
-}
-
-.repost-quote-preview img {
-  width: 36px;
-  height: 36px;
-  object-fit: cover;
-  border-radius: 50%;
-}
-
-.repost-quote-preview > div {
-  min-width: 0;
-}
-
-.repost-quote-preview span {
-  display: flex;
-  align-items: baseline;
-  gap: 0.35rem;
-}
-
-.repost-quote-preview strong {
-  color: var(--nn-text);
-  font-size: 0.82rem;
-}
-
-.repost-quote-preview small {
-  color: var(--nn-text-muted);
-  font-size: 0.7rem;
-}
-
-.repost-quote-preview p {
-  display: -webkit-box;
-  margin: 0.35rem 0 0;
-  overflow: hidden;
-  color: var(--nn-text-muted);
-  font-size: 0.8rem;
-  line-height: 1.55;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-}
-
-.repost-dialog-panel textarea {
-  width: 100%;
-  min-height: 120px;
-  padding: 0.8rem;
-  margin-top: 0.8rem;
-  color: var(--nn-text);
-  font: inherit;
-  font-size: 0.9rem;
-  line-height: 1.65;
-  resize: vertical;
-  background: var(--nn-field);
-  border: 1px solid var(--nn-line);
-  border-radius: 10px;
-  outline: none;
-}
-
-.repost-dialog-panel textarea:focus {
-  border-color: var(--nn-sky);
-  box-shadow: 0 0 0 3px rgb(91 206 250 / 24%);
-}
-
-.repost-dialog-footer {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  margin-top: 0.75rem;
-}
-
-.repost-dialog-footer > span {
-  flex: 1 1 auto;
-  color: var(--nn-text-muted);
-  font-size: 0.7rem;
-  text-align: right;
-}
-
-.repost-dialog-footer button {
-  display: inline-flex;
-  min-height: 36px;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  padding: 0 0.8rem;
-  color: var(--nn-text-soft);
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 600;
-  cursor: pointer;
-  background: var(--nn-fill);
-  border: 0;
-  border-radius: 9px;
-}
-
-.repost-dialog-footer .repost-remove {
-  color: #fca5a5;
-  background: rgb(239 68 68 / 10%);
-}
-
-.repost-dialog-footer .repost-submit {
-  color: var(--nn-ink);
-  background: var(--nn-brand);
-}
-
-.repost-dialog-footer button:disabled,
-.repost-dialog-header > button:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-
-.repost-dialog-enter-active,
-.repost-dialog-leave-active {
-  transition: opacity 0.18s ease;
-}
-
-.repost-dialog-enter-active .repost-dialog-panel,
-.repost-dialog-leave-active .repost-dialog-panel {
-  transition: transform 0.18s ease;
-}
-
-.repost-dialog-enter-from,
-.repost-dialog-leave-to {
-  opacity: 0;
-}
-
-.repost-dialog-enter-from .repost-dialog-panel,
-.repost-dialog-leave-to .repost-dialog-panel {
-  transform: translateY(8px) scale(0.98);
-}
-
-.comments-section {
-  margin-top: 1.75rem;
-  padding-top: 1.15rem;
-  border-top: 1px solid var(--nn-line);
-}
-
-.comments-header h2 {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin: 0;
-  color: var(--nn-text);
-  font-size: 1rem;
-}
-
-.comments-header h2 span {
-  color: var(--nn-text-muted);
-  font-size: 0.74rem;
-}
-
-.comment-composer {
-  margin-top: 0.9rem;
-  padding: 0.75rem;
-  background: var(--nn-panel);
-  border: 1px solid var(--nn-line);
-  border-radius: 16px;
-}
-
-.reply-target {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.2rem 0.25rem 0.5rem;
-  color: var(--nn-sky);
-  font-size: 0.72rem;
-}
-
-.reply-target button {
-  display: inline-flex;
-  width: 24px;
-  height: 24px;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  color: var(--nn-text-muted);
-  cursor: pointer;
-  background: transparent;
-  border: 0;
-  border-radius: 6px;
-}
-
-.comment-composer textarea {
-  width: 100%;
-  min-height: 78px;
-  padding: 0.65rem 0.75rem;
-  color: var(--nn-text);
-  font: inherit;
-  font-size: 0.84rem;
-  line-height: 1.6;
-  resize: vertical;
-  background: var(--nn-field);
-  border: 1px solid var(--nn-line);
-  border-radius: 10px;
-  outline: none;
-}
-
-.comment-composer textarea:focus {
-  border-color: var(--nn-sky);
-  box-shadow: 0 0 0 3px rgb(91 206 250 / 24%);
-}
-
-.comment-composer-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.7rem;
-  margin-top: 0.55rem;
-  color: var(--nn-text-muted);
-  font-size: 0.68rem;
-}
-
-.comment-composer-actions button {
-  display: inline-flex;
-  min-height: 32px;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0 0.7rem;
-  color: var(--nn-ink);
-  font: inherit;
-  font-size: 0.74rem;
-  font-weight: 650;
-  cursor: pointer;
-  background: var(--nn-brand);
-  border: 0;
-  border-radius: 8px;
-}
-
-.comment-composer-actions button:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-
-.comment-login-tip {
-  margin: 0.9rem 0 0;
-  padding: 0.75rem;
-  color: var(--nn-text-muted);
-  font-size: 0.78rem;
-  background: var(--nn-panel);
-  border-radius: 10px;
-}
-
-.comment-login-tip a {
-  color: var(--nn-sky);
-  text-decoration: none;
-}
-
-.comment-list {
-  margin-top: 0.7rem;
-}
-
-.comment-skeleton {
-  margin-top: 0.7rem;
-}
-
-.comments-empty {
-  margin: 0.9rem 0 0;
-  padding: 1.15rem 1rem;
-  color: var(--nn-text-muted);
-  font-size: 0.8rem;
-  text-align: center;
-  background: var(--nn-fill);
-  border: 1px dashed var(--nn-line);
-  border-radius: 12px;
-}
-
-.comments-error {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.8rem;
-  padding: 0.65rem 0.8rem;
-  margin-top: 0.75rem;
-  color: #fca5a5;
-  font-size: 0.76rem;
-  background: rgb(127 29 29 / 14%);
-  border-radius: 9px;
-}
-
-.comments-error button {
-  color: #fecaca;
-  font: inherit;
-  font-size: 0.72rem;
-  cursor: pointer;
-  background: transparent;
-  border: 0;
-}
-
-.detail-footer a:hover {
-  color: var(--nn-text);
-}
-
-@media (max-width: 720px) {
-  .dynamic-detail-page {
-    padding: 1rem 1rem 1.5rem;
+@keyframes interactions-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
   }
 
-  .detail-author {
-    align-items: flex-start;
-    gap: 0.75rem;
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .interaction:hover {
+    color: var(--nn-text);
+    background: var(--nn-fill-hover);
   }
 
-  .detail-author-actions {
-    flex: 0 0 auto;
+  .interaction.tone-like.is-active:hover,
+  .interaction.tone-save.is-active:hover {
+    color: var(--nn-pink);
+    background: rgb(245 169 184 / 18%);
   }
 
-  .detail-content {
-    padding: 1rem 0 0.2rem;
-    font-size: 0.94rem;
+  .interaction.tone-share.is-active:hover {
+    color: var(--nn-sky);
+    background: rgb(91 206 250 / 16%);
+  }
+}
+
+.interaction:focus-visible {
+  outline: 2px solid var(--nn-sky);
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .detail-interactions {
+    margin-top: 1rem;
   }
 
-  .detail-media {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .interaction {
+    font-size: 0.76rem;
+    gap: 0.22rem;
+    padding: 0 0.2rem;
   }
 
-  .detail-media.single {
-    grid-template-columns: 1fr;
+  .interaction-count {
+    font-size: 0.68rem;
+  }
+}
+
+@media (max-width: 340px) {
+  .interaction-label {
+    font-size: 0.72rem;
   }
 
-  .detail-media.pair {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .interaction-count {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detail-interactions {
+    animation: none;
   }
 
-  .repost-dialog-panel textarea,
-  .comment-composer textarea {
-    overflow: hidden;
-    resize: none;
-  }
-
-  .repost-dialog-footer {
-    align-items: stretch;
-    flex-wrap: wrap;
-  }
-
-  .repost-dialog-footer > span {
-    width: 100%;
-    text-align: left;
-  }
-
-  .repost-dialog-footer button {
-    flex: 1 1 auto;
-  }
-
-  .detail-footer {
-    align-items: flex-start;
-    flex-direction: column;
+  .interaction {
+    transition: none;
   }
 }
 </style>

@@ -1,12 +1,14 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
 import {
+  ArrowUpRight,
   CalendarDays,
   MapPin,
   UsersRound
 } from 'lucide-vue-next'
 import type { InterestCirclePost } from '@/api/interestCircles'
 import {
+  circleRecruitStatusLabel,
   formatCircleTime,
   safeCircleAccent
 } from '@/utils/interestCircleUi'
@@ -16,6 +18,12 @@ const props = defineProps<{
   accentColor: string
 }>()
 
+const emit = defineEmits<{
+  openPost: [post: InterestCirclePost]
+  signup: [post: InterestCirclePost]
+  cancelSignup: [post: InterestCirclePost]
+}>()
+
 const accent = computed(() => safeCircleAccent(props.accentColor))
 
 const meetupTitle = (post: InterestCirclePost) => {
@@ -23,6 +31,13 @@ const meetupTitle = (post: InterestCirclePost) => {
   const content = post.content.trim()
   return content.length > 30 ? `${content.slice(0, 30)}…` : content
 }
+
+const isFull = (post: InterestCirclePost) => (
+  String(post.recruitStatus || '').toUpperCase() === 'FULL'
+)
+const isEnded = (post: InterestCirclePost) => (
+  String(post.recruitStatus || '').toUpperCase() === 'ENDED'
+)
 </script>
 
 <template>
@@ -52,7 +67,7 @@ const meetupTitle = (post: InterestCirclePost) => {
       >
         <div class="meetup-top">
           <span class="meetup-status">
-            {{ meetup.recruitStatus || '报名信息待接入' }}
+            {{ circleRecruitStatusLabel(meetup.recruitStatus) }}
           </span>
           <time :datetime="meetup.createdAt">{{ formatCircleTime(meetup.createdAt) }}</time>
         </div>
@@ -79,7 +94,31 @@ const meetupTitle = (post: InterestCirclePost) => {
           <NuxtLink :to="`/@${meetup.userAccount}`">
             {{ meetup.userName }} 发起
           </NuxtLink>
-          <span>详情接口待接入</span>
+          <div>
+            <button
+              type="button"
+              @click="emit('openPost', meetup)"
+            >
+              详情
+              <ArrowUpRight :size="12" />
+            </button>
+            <button
+              v-if="meetup.joinedByViewer"
+              type="button"
+              @click="emit('cancelSignup', meetup)"
+            >
+              取消报名
+            </button>
+            <button
+              v-else
+              type="button"
+              class="primary"
+              :disabled="isFull(meetup) || isEnded(meetup)"
+              @click="emit('signup', meetup)"
+            >
+              {{ isFull(meetup) ? '已满' : isEnded(meetup) ? '已结束' : '报名' }}
+            </button>
+          </div>
         </div>
       </article>
     </div>
@@ -89,7 +128,7 @@ const meetupTitle = (post: InterestCirclePost) => {
       class="meetup-empty"
     >
       <p>还没有人发起约玩。</p>
-      <span>活动时间、地点和报名功能需要后续接口支持。</span>
+      <span>你可以从上方“约玩”入口发起第一场活动。</span>
     </div>
   </section>
 </template>
@@ -156,8 +195,7 @@ const meetupTitle = (post: InterestCirclePost) => {
   gap: 0.5rem;
 }
 
-.meetup-top time,
-.meetup-footer span {
+.meetup-top time {
   color: var(--nn-room-text-dim);
   font-size: 0.62rem;
 }
@@ -217,6 +255,37 @@ const meetupTitle = (post: InterestCirclePost) => {
   padding-top: 0.65rem;
   margin-top: 0.7rem;
   border-top: 1px solid var(--nn-room-line);
+}
+
+.meetup-footer > div {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.meetup-footer button {
+  display: inline-flex;
+  min-height: 27px;
+  align-items: center;
+  gap: 0.18rem;
+  padding: 0 0.55rem;
+  color: var(--nn-room-text-dim);
+  font: inherit;
+  font-size: 0.62rem;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--nn-room-line);
+  border-radius: 999px;
+}
+
+.meetup-footer button.primary {
+  color: var(--nn-room-active-text);
+  background: var(--nn-room-active);
+  border-color: transparent;
+}
+
+.meetup-footer button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
 }
 
 .meetup-footer a {

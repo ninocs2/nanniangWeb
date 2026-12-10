@@ -21,7 +21,6 @@ const emit = defineEmits<{
   delete: [comment: DynamicComment]
 }>()
 
-const displayDepth = computed(() => Math.min(props.depth, 3))
 const canDelete = computed(() => (
   props.canManageDynamic
   || (Boolean(props.currentUserAccount)
@@ -45,7 +44,7 @@ const formatTime = (value: string) => {
 <template>
   <article
     class="comment-thread"
-    :style="{ '--comment-depth': displayDepth }"
+    :class="{ 'is-root': depth === 0, 'is-deep': depth >= 3 }"
   >
     <div class="comment-main">
       <NuxtLink
@@ -56,35 +55,55 @@ const formatTime = (value: string) => {
         <img
           :src="comment.avatarUrl || defaultAvatarUrl"
           :alt="`${comment.userName || comment.userAccount}的头像`"
+          width="36"
+          height="36"
+          loading="lazy"
+          decoding="async"
         >
       </NuxtLink>
+
       <div class="comment-body">
-        <header>
-          <NuxtLink :to="publicProfilePath(comment.userAccount)">
+        <header class="comment-head">
+          <NuxtLink
+            :to="publicProfilePath(comment.userAccount)"
+            class="comment-author"
+          >
             <strong>{{ comment.userName || comment.userAccount }}</strong>
             <span>@{{ comment.userAccount }}</span>
           </NuxtLink>
           <time :datetime="comment.createdAt">{{ formatTime(comment.createdAt) }}</time>
         </header>
-        <p>
-          <span v-if="comment.replyToUserName">回复 @{{ comment.replyToUserName }}：</span>
+
+        <p class="comment-text">
+          <span
+            v-if="comment.replyToUserName"
+            class="comment-reply-to"
+          >回复 @{{ comment.replyToUserName }}：</span>
           {{ comment.content }}
         </p>
+
         <div class="comment-actions">
           <button
             type="button"
+            class="comment-action"
             @click="emit('reply', comment)"
           >
-            <Reply :size="13" />
+            <Reply
+              :size="13"
+              aria-hidden="true"
+            />
             回复
           </button>
           <button
             v-if="canDelete"
             type="button"
-            class="comment-delete"
+            class="comment-action comment-delete"
             @click="emit('delete', comment)"
           >
-            <Trash2 :size="13" />
+            <Trash2
+              :size="13"
+              aria-hidden="true"
+            />
             删除
           </button>
         </div>
@@ -112,21 +131,31 @@ const formatTime = (value: string) => {
 
 <style scoped>
 .comment-thread {
-  margin-left: calc(var(--comment-depth, 0) * 0.85rem);
+  min-width: 0;
+}
+
+.comment-thread + .comment-thread {
+  margin-top: 0.15rem;
 }
 
 .comment-main {
   display: flex;
   align-items: flex-start;
-  gap: 0.65rem;
-  padding: 0.8rem 0;
+  gap: 0.7rem;
+  padding: 0.7rem 0.55rem;
+  border-radius: 10px;
+  transition: background-color 0.2s ease;
+}
+
+.comment-thread.is-root > .comment-main {
   border-bottom: 1px solid var(--nn-line);
+  border-radius: 10px 10px 0 0;
 }
 
 .comment-avatar {
   display: block;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   flex: 0 0 auto;
 }
 
@@ -134,6 +163,7 @@ const formatTime = (value: string) => {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  background: var(--nn-well);
   border-radius: 50%;
 }
 
@@ -142,14 +172,15 @@ const formatTime = (value: string) => {
   flex: 1 1 auto;
 }
 
-.comment-body header {
+.comment-head {
   display: flex;
-  align-items: flex-start;
+  min-width: 0;
+  align-items: baseline;
   justify-content: space-between;
   gap: 0.8rem;
 }
 
-.comment-body header a {
+.comment-author {
   display: inline-flex;
   min-width: 0;
   align-items: baseline;
@@ -158,90 +189,147 @@ const formatTime = (value: string) => {
   text-decoration: none;
 }
 
-.comment-body header strong {
+.comment-author strong {
+  overflow: hidden;
   color: var(--nn-text);
-  font-size: 0.82rem;
+  font-size: 0.84rem;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.comment-body header a span {
+.comment-author span {
+  overflow: hidden;
   color: var(--nn-text-muted);
-  font-size: 0.68rem;
+  font-size: 0.69rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.comment-body header a:hover strong {
-  color: var(--nn-sky);
-}
-
-.comment-body header time {
+.comment-head time {
   flex: 0 0 auto;
   color: var(--nn-text-muted);
-  font-size: 0.65rem;
+  font-size: 0.67rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.comment-body p {
-  margin: 0.45rem 0 0;
+.comment-text {
+  margin: 0.4rem 0 0;
   color: var(--nn-text-soft);
-  font-size: 0.84rem;
-  line-height: 1.65;
-  white-space: pre-wrap;
+  font-size: 0.86rem;
+  line-height: 1.7;
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
-.comment-body p span {
+.comment-reply-to {
   color: var(--nn-sky);
 }
 
 .comment-actions {
   display: flex;
   align-items: center;
-  gap: 0.2rem;
-  margin-top: 0.3rem;
+  gap: 0.15rem;
+  margin-top: 0.25rem;
+  margin-left: -0.35rem;
 }
 
-.comment-body button {
+.comment-action {
   display: inline-flex;
-  min-height: 26px;
+  min-height: 30px;
   align-items: center;
   gap: 0.25rem;
   padding: 0 0.4rem;
   color: var(--nn-text-muted);
   font: inherit;
-  font-size: 0.68rem;
+  font-size: 0.69rem;
   cursor: pointer;
   background: transparent;
   border: 0;
-  border-radius: 6px;
+  border-radius: 7px;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease;
 }
 
-.comment-body button:hover {
-  color: var(--nn-sky);
-  background: rgb(91 206 250 / 10%);
+.comment-action:focus-visible {
+  outline: 2px solid var(--nn-sky);
+  outline-offset: 1px;
 }
 
-.comment-body .comment-delete:hover {
-  color: #fca5a5;
-  background: rgb(239 68 68 / 10%);
+.comment-delete {
+  color: var(--nn-text-muted);
 }
 
 .comment-replies {
-  margin-left: 1rem;
-  padding-left: 0.5rem;
-  border-left: 1px solid rgb(91 206 250 / 12%);
+  margin-left: 1.1rem;
+  padding-left: 0.6rem;
+  border-left: 1px solid rgb(91 206 250 / 14%);
+}
+
+/* 超过三层后不再继续缩进，避免深层回复在手机上被挤成细条。 */
+.comment-thread.is-deep > .comment-replies {
+  margin-left: 0;
+  padding-left: 0;
+  border-left: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .comment-main:hover {
+    background: var(--nn-fill);
+  }
+
+  .comment-author:hover strong {
+    color: var(--nn-sky);
+  }
+
+  .comment-action:hover {
+    color: var(--nn-sky);
+    background: rgb(91 206 250 / 10%);
+  }
+
+  .comment-delete:hover {
+    color: #fca5a5;
+    background: rgb(239 68 68 / 10%);
+  }
 }
 
 @media (max-width: 620px) {
-  .comment-thread {
-    margin-left: calc(var(--comment-depth, 0) * 0.45rem);
+  .comment-main {
+    gap: 0.55rem;
+    padding: 0.65rem 0.35rem;
+  }
+
+  .comment-avatar {
+    width: 32px;
+    height: 32px;
+  }
+
+  .comment-head {
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+
+  .comment-text {
+    font-size: 0.85rem;
+    line-height: 1.68;
+  }
+
+  .comment-action {
+    min-height: 40px;
+    font-size: 0.72rem;
   }
 
   .comment-replies {
-    margin-left: 0.35rem;
-    padding-left: 0.35rem;
+    margin-left: 0.55rem;
+    padding-left: 0.4rem;
   }
+}
 
-  .comment-body header {
-    flex-direction: column;
-    gap: 0.2rem;
+@media (prefers-reduced-motion: reduce) {
+  .comment-main,
+  .comment-action {
+    transition: none;
   }
 }
 </style>

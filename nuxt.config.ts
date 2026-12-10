@@ -1,6 +1,4 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
-const isCapacitorBuild = process.env.CAPACITOR === 'true'
-const productionApiBase = 'https://api.ninocs.com:26485'
 const productionSiteUrl = 'https://xn--lzsz44d.com'
 
 export default defineNuxtConfig({
@@ -10,7 +8,7 @@ export default defineNuxtConfig({
     '@nuxtjs/turnstile'
   ],
 
-  ssr: !isCapacitorBuild,
+  ssr: true,
 
   imports: {
     dirs: ['composables/**']
@@ -21,7 +19,6 @@ export default defineNuxtConfig({
   },
 
   app: {
-    // Android WebView 会忽略以下划线开头的目录。
     buildAssetsDir: '/nuxt/'
   },
 
@@ -39,11 +36,8 @@ export default defineNuxtConfig({
   runtimeConfig: {
     apiBase: '',
     public: {
-      apiBase: isCapacitorBuild
-        ? (process.env.NUXT_PUBLIC_API_BASE || productionApiBase)
-        : (process.env.NUXT_PUBLIC_API_BASE || ''),
+      apiBase: process.env.NUXT_PUBLIC_API_BASE || '',
       siteUrl: process.env.NUXT_PUBLIC_SITE_URL || productionSiteUrl,
-      capacitor: isCapacitorBuild,
       geetestCaptchaId: ''
     }
   },
@@ -56,13 +50,14 @@ export default defineNuxtConfig({
   },
 
   devServer: {
+    host: '0.0.0.0',
     port: 8964
   },
   compatibilityDate: '2026-06-30',
 
   // 地图区县数据体积较大，构建时预压缩公共资源并优先返回 gzip/brotli。
   nitro: {
-    compressPublicAssets: !isCapacitorBuild
+    compressPublicAssets: true
   },
 
   eslint: {

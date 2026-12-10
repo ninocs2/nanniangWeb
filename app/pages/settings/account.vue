@@ -26,7 +26,6 @@ import SettingsNav from '@/components/settings/SettingsNav.vue'
 import TotpAuthenticator from '@/components/settings/TotpAuthenticator.vue'
 import {
   consumeOAuthNonce,
-  onOAuthBrowserFinished,
   resolveOAuthTargetUrl,
   startOAuthBindingFlow
 } from '@/utils/oauth'
@@ -71,7 +70,12 @@ const deletionCountdown = ref(0)
 const deletionAcknowledged = ref(false)
 let emailTimer: number | undefined
 let deletionTimer: number | undefined
-let removeOAuthBrowserListener: (() => void) | null = null
+
+const resetBindingLoading = () => {
+  for (const provider of Object.keys(bindingLoading)) {
+    bindingLoading[provider] = false
+  }
+}
 
 const emailForm = reactive({
   email: '',
@@ -457,20 +461,14 @@ onMounted(() => {
   }
   handleBindingResult()
   void loadBindings()
-  void onOAuthBrowserFinished(() => {
-    for (const provider of Object.keys(bindingLoading)) {
-      bindingLoading[provider] = false
-    }
-  }).then((remove) => {
-    removeOAuthBrowserListener = remove
-  })
+  /* 从第三方授权页返回（含 bfcache 恢复）时清除绑定按钮 loading。 */
+  window.addEventListener('pageshow', resetBindingLoading)
 })
 
 onUnmounted(() => {
   if (emailTimer !== undefined) window.clearInterval(emailTimer)
   if (deletionTimer !== undefined) window.clearInterval(deletionTimer)
-  removeOAuthBrowserListener?.()
-  removeOAuthBrowserListener = null
+  window.removeEventListener('pageshow', resetBindingLoading)
 })
 
 watch(isLoggedIn, (loggedIn) => {

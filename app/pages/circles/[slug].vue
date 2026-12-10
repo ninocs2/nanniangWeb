@@ -6,16 +6,27 @@ import {
   RefreshCw
 } from 'lucide-vue-next'
 import {
+  cancelInterestCircleMeetupSignup,
   createInterestCircleTalk,
+  fetchInterestCircleMembers,
+  fetchInterestCirclePosts,
   fetchInterestCircleRoom,
   joinInterestCircle,
   leaveInterestCircle,
+  signupInterestCircleMeetup,
+  type InterestCircleContentType,
+  type InterestCircleMember,
+  type InterestCirclePost,
   type InterestCircleRoom
 } from '@/api/interestCircles'
+import CircleContentComposer from '@/components/circles/CircleContentComposer.vue'
 import CircleContentFeed from '@/components/circles/CircleContentFeed.vue'
 import CircleFeaturedSection from '@/components/circles/CircleFeaturedSection.vue'
+import CircleMembersPanel from '@/components/circles/CircleMembersPanel.vue'
 import CircleMeetupPanel from '@/components/circles/CircleMeetupPanel.vue'
+import CirclePostDetailDialog from '@/components/circles/CirclePostDetailDialog.vue'
 import CirclePublishDock from '@/components/circles/CirclePublishDock.vue'
+import ConfirmDialog from '@/components/window/ConfirmDialog.vue'
 import { alertService } from '@/utils/alertService'
 
 const route = useRoute()
@@ -36,6 +47,63 @@ const {
   ),
   { default: () => null as InterestCircleRoom | null }
 )
+
+const {
+  data: initialFeed,
+  error: feedError
+} = await useAsyncData(
+  () => `interest-circle-feed-${slug.value}-${isLoggedIn.value ? 'member' : 'guest'}`,
+  () => fetchInterestCirclePosts($api, slug.value, {
+    limit: 30,
+    accessToken: accessToken.value || undefined
+  }),
+  { default: () => null }
+)
+
+const {
+  data: initialMembers,
+  status: memberStatus
+} = await useAsyncData(
+  () => `interest-circle-members-${slug.value}`,
+  () => fetchInterestCircleMembers($api, slug.value, null, 20),
+  { default: () => null }
+)
+
+const feedItems = ref<InterestCirclePost[]>([])
+const feedCursor = ref<string | null>(null)
+const feedHasMore = ref(false)
+const feedFilter = ref<'ALL' | InterestCircleContentType>('ALL')
+const feedLoadingMore = ref(false)
+const members = ref<InterestCircleMember[]>([])
+const memberCursor = ref<string | null>(null)
+const memberHasMore = ref(false)
+const memberLoadingMore = ref(false)
+const composerOpen = ref(false)
+const composerType = ref<InterestCircleContentType>('TALK')
+const detailPostId = ref<number | null>(null)
+const signupPostId = ref<number | null>(null)
+const showLeaveConfirm = ref(false)
+const feedFailed = ref(Boolean(feedError.value))
+let feedRequestSequence = 0
+
+watch(initialFeed, (page) => {
+  if (!page) return
+  feedFailed.value = false
+  if (feedFilter.value !== 'ALL') {
+    void reloadFeed(true)
+    return
+  }
+  feedItems.value = page.items
+  feedCursor.value = page.nextCursor
+  feedHasMore.value = page.hasMore
+}, { immediate: true })
+
+watch(initialMembers, (page) => {
+  if (!page) return
+  members.value = page.items
+  memberCursor.value = page.nextCursor
+  memberHasMore.value = page.hasMore
+}, { immediate: true })
 
 const talkInput = ref('')
 const composerInput = ref<HTMLInputElement | null>(null)
@@ -71,6 +139,11 @@ const presence = computed(() => {
   if (room.value.memberCount === 0) return '还没人说话，你先来'
   return `${room.value.memberCount} 个人在屋里`
 })
+const memberLoading = computed(() => (
+  (memberStatus.value === 'idle' || memberStatus.value === 'pending')
+  && !members.value.length
+))
+const feedUnavailable = computed(() => feedFailed.value && !feedItems.value.length)
 
 watch(accessToken, () => {
   if (import.meta.client) void refresh()
@@ -219,24 +292,7 @@ const applyMembership = (joined: boolean, memberCount: number) => {
 }
 
 const joinRoom = async () => {
-  if (!isLoggedIn.value || !accessToken.value) {
-    await goToLogin()
-    return
-  }
-  if (!room.value || joining.value) return
-  joining.value = true
-  try {
-    const membership = await joinInterestCircle(
-      $api,
-      slug.value,
-      accessToken.value
-    )
-    applyMembership(membership.joined, membership.memberCount)
-  } catch {
-    // 全局请求层负责显示服务端错误。
-  } finally {
-    joining.value = false
-  }
+  await ensureMembership()
 }
 
 const leaveRoom = async () => {
@@ -249,6 +305,10 @@ const leaveRoom = async () => {
       accessToken.value
     )
     applyMembership(membership.joined, membership.memberCount)
+    await Promise.all([
+      reloadFeed(true),
+      reloadMembers(true)
+    ])
   } catch {
     // 全局请求层负责显示服务端错误。
   } finally {
@@ -285,7 +345,11 @@ const submitTalk = async () => {
       content
     )
     talkInput.value = ''
-    await refresh()
+    feedFilter.value = 'TALK'
+    await Promise.all([
+      refresh(),
+      reloadFeed(true)
+    ])
   } catch {
     // 全局请求层负责显示服务端错误。
   } finally {
@@ -293,15 +357,164 @@ const submitTalk = async () => {
   }
 }
 
-const focusComposer = async () => {
-  await nextTick()
-  const reduceMotion = import.meta.client
-    && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  composerInput.value?.scrollIntoView({
-    behavior: reduceMotion ? 'auto' : 'smooth',
-    block: 'center'
-  })
-  composerInput.value?.focus({ preventScroll: true })
+const reloadFeed = async (reset = false) => {
+  if (!reset && feedLoadingMore.value) return
+  const requestId = ++feedRequestSequence
+  if (!reset) feedLoadingMore.value = true
+  try {
+    const page = await fetchInterestCirclePosts($api, slug.value, {
+      type: feedFilter.value === 'ALL' ? null : feedFilter.value,
+      cursor: reset ? null : feedCursor.value,
+      limit: 30,
+      accessToken: accessToken.value || undefined
+    })
+    if (requestId !== feedRequestSequence) return
+    feedItems.value = reset
+      ? page.items
+      : [...feedItems.value, ...page.items]
+    feedCursor.value = page.nextCursor
+    feedHasMore.value = page.hasMore
+    feedFailed.value = false
+  } catch {
+    feedFailed.value = true
+    // 全局请求层负责显示服务端错误。
+  } finally {
+    if (requestId === feedRequestSequence) feedLoadingMore.value = false
+  }
+}
+
+const changeFeedFilter = async (value: 'ALL' | InterestCircleContentType) => {
+  if (feedFilter.value === value) return
+  feedFilter.value = value
+  await reloadFeed(true)
+}
+
+const reloadMembers = async (reset = false) => {
+  if (!reset && memberLoadingMore.value) return
+  if (!reset) memberLoadingMore.value = true
+  try {
+    const page = await fetchInterestCircleMembers(
+      $api,
+      slug.value,
+      reset ? null : memberCursor.value,
+      20
+    )
+    members.value = reset ? page.items : [...members.value, ...page.items]
+    memberCursor.value = page.nextCursor
+    memberHasMore.value = page.hasMore
+  } catch {
+    // 全局请求层负责显示服务端错误。
+  } finally {
+    memberLoadingMore.value = false
+  }
+}
+
+const ensureMembership = async () => {
+  if (!isLoggedIn.value || !accessToken.value) {
+    await goToLogin()
+    return false
+  }
+  if (room.value?.joined) return true
+  if (!room.value || joining.value) return false
+  joining.value = true
+  try {
+    const membership = await joinInterestCircle(
+      $api,
+      slug.value,
+      accessToken.value
+    )
+    applyMembership(membership.joined, membership.memberCount)
+    await Promise.all([
+      reloadFeed(true),
+      reloadMembers(true)
+    ])
+    return membership.joined
+  } catch {
+    return false
+  } finally {
+    joining.value = false
+  }
+}
+
+const openComposer = async (type: InterestCircleContentType) => {
+  if (!(await ensureMembership())) return
+  composerType.value = type
+  composerOpen.value = true
+}
+
+const handleComposerSubmitted = async (post: InterestCirclePost) => {
+  composerOpen.value = false
+  feedFilter.value = post.contentType === 'MEETUP'
+    ? 'MEETUP'
+    : post.contentType === 'DISCOVERY'
+      ? 'DISCOVERY'
+      : post.contentType === 'RECOMMENDATION'
+        ? 'RECOMMENDATION'
+        : 'TALK'
+  await Promise.all([
+    reloadFeed(true),
+    refresh()
+  ])
+}
+
+const applyPostUpdate = (updated: InterestCirclePost) => {
+  feedItems.value = feedItems.value.map(post => (
+    post.id === updated.id ? { ...post, ...updated } : post
+  ))
+  if (!room.value) return
+  room.value = {
+    ...room.value,
+    talks: room.value.talks.map(post => (
+      post.id === updated.id ? { ...post, ...updated } : post
+    )),
+    meetups: room.value.meetups.map(post => (
+      post.id === updated.id ? { ...post, ...updated } : post
+    ))
+  }
+}
+
+const toggleSignup = async (post: InterestCirclePost) => {
+  if (signupPostId.value !== null) return
+  if (!accessToken.value) {
+    await goToLogin()
+    return
+  }
+  if (!post.joinedByViewer && !(await ensureMembership())) return
+  signupPostId.value = post.id
+  try {
+    const result = post.joinedByViewer
+      ? await cancelInterestCircleMeetupSignup(
+          $api,
+          slug.value,
+          post.id,
+          accessToken.value
+        )
+      : await signupInterestCircleMeetup(
+          $api,
+          slug.value,
+          post.id,
+          accessToken.value
+        )
+    applyPostUpdate({
+      ...post,
+      participantCount: result.participantCount,
+      capacity: result.capacity,
+      joinedByViewer: result.joined,
+      recruitStatus: result.recruitStatus
+    })
+  } catch {
+    // 全局请求层负责显示服务端错误。
+  } finally {
+    signupPostId.value = null
+  }
+}
+
+const reloadPage = async () => {
+  await Promise.all([
+    refresh(),
+    reloadFeed(true),
+    reloadMembers(true)
+  ])
 }
 </script>
 
@@ -330,7 +543,7 @@ const focusComposer = async () => {
         </NuxtLink>
         <button
           type="button"
-          @click="refresh()"
+          @click="reloadPage()"
         >
           再看一眼
         </button>
@@ -348,7 +561,10 @@ const focusComposer = async () => {
           class="hero-media"
           aria-hidden="true"
         >
-          <Transition name="hero-image" mode="out-in">
+          <Transition
+            name="hero-image"
+            mode="out-in"
+          >
             <img
               v-if="currentHeroImage"
               :key="currentHeroImage"
@@ -403,7 +619,7 @@ const focusComposer = async () => {
               type="button"
               class="room-leave"
               :disabled="joining"
-              @click="leaveRoom"
+              @click="showLeaveConfirm = true"
             >
               已经在屋里 · 离开
             </button>
@@ -414,21 +630,42 @@ const focusComposer = async () => {
       <main class="room-body">
         <CirclePublishDock
           :style="{ '--circle-accent': accent }"
-          @share="focusComposer"
+          @select="openComposer"
         />
+
+        <div
+          v-if="feedUnavailable"
+          class="feed-warning"
+          role="alert"
+        >
+          圈内内容暂时没有加载成功。
+          <button
+            type="button"
+            @click="reloadFeed(true)"
+          >
+            重新加载内容
+          </button>
+        </div>
 
         <div class="room-layout">
           <div class="room-main">
             <CircleFeaturedSection
-              :posts="room.talks"
+              :posts="feedItems.slice(0, 3)"
               :accent-color="room.accentColor"
-              @compose="focusComposer"
+              @compose="openComposer('TALK')"
             />
 
             <CircleContentFeed
-              :talks="room.talks"
-              :meetups="room.meetups"
+              :posts="feedItems"
               :accent-color="room.accentColor"
+              :filter="feedFilter"
+              :has-more="feedHasMore"
+              :loading-more="feedLoadingMore"
+              @filter-change="changeFeedFilter"
+              @load-more="reloadFeed()"
+              @open-post="post => detailPostId = post.id"
+              @signup="toggleSignup"
+              @cancel-signup="toggleSignup"
             />
           </div>
 
@@ -439,21 +676,18 @@ const focusComposer = async () => {
             <CircleMeetupPanel
               :meetups="room.meetups"
               :accent-color="room.accentColor"
+              @open-post="post => detailPostId = post.id"
+              @signup="toggleSignup"
+              @cancel-signup="toggleSignup"
             />
 
-            <section
-              class="member-summary"
-              aria-labelledby="member-summary-title"
-            >
-              <p>圈内成员</p>
-              <h2 id="member-summary-title">
-                {{ room.memberCount > 0 ? `${room.memberCount} 位成员` : '从你先开始' }}
-              </h2>
-              <span>
-                {{ room.joined ? '你已经在这间屋里。' : '加入后可以一起分享和约玩。' }}
-              </span>
-              <small>成员列表接口待接入</small>
-            </section>
+            <CircleMembersPanel
+              :members="members"
+              :total-count="room.memberCount"
+              :has-more="memberHasMore"
+              :loading="memberLoading || memberLoadingMore"
+              @load-more="reloadMembers()"
+            />
           </aside>
         </div>
       </main>
@@ -479,6 +713,36 @@ const focusComposer = async () => {
           <ArrowUp :size="19" />
         </button>
       </form>
+
+      <CircleContentComposer
+        :show="composerOpen"
+        :slug="slug"
+        :type="composerType"
+        :accent-color="accent"
+        @close="composerOpen = false"
+        @submitted="handleComposerSubmitted"
+      />
+
+      <CirclePostDetailDialog
+        :show="detailPostId !== null"
+        :slug="slug"
+        :post-id="detailPostId"
+        :accent-color="accent"
+        :joined="room.joined"
+        @close="detailPostId = null"
+        @updated="applyPostUpdate"
+        @join-required="ensureMembership"
+      />
+
+      <ConfirmDialog
+        v-model:show="showLeaveConfirm"
+        title="离开这个圈子？"
+        message="离开后仍可重新加入，但在圈内的成员身份会立即失效。"
+        confirm-text="离开圈子"
+        cancel-text="继续留下"
+        danger
+        @confirm="leaveRoom"
+      />
     </template>
   </div>
 </template>
@@ -729,6 +993,31 @@ const focusComposer = async () => {
   gap: 0.9rem;
   margin: -1rem auto 0;
   padding: 0 1.1rem 1.6rem;
+}
+
+.feed-warning {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem 0.9rem;
+  color: var(--nn-room-text-soft);
+  font-size: 0.72rem;
+  background: color-mix(in srgb, #c9788a 9%, var(--nn-room-panel));
+  border: 1px solid color-mix(in srgb, #c9788a 24%, var(--nn-room-line));
+  border-radius: 12px;
+}
+
+.feed-warning button {
+  flex: 0 0 auto;
+  padding: 0.25rem 0.6rem;
+  color: var(--nn-room-text-soft);
+  font: inherit;
+  font-size: 0.66rem;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--nn-room-line);
+  border-radius: 999px;
 }
 
 .room-layout {

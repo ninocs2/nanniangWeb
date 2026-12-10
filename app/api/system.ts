@@ -10,6 +10,7 @@ export interface SystemConfig {
   amapSecurityCode: string
   defaultAvatarUrl: string
   registrationEnabled: boolean
+  mediaUploadEnabled: boolean
 }
 
 const emptyConfig = (): SystemConfig => ({
@@ -21,7 +22,8 @@ const emptyConfig = (): SystemConfig => ({
   amapKey: '',
   amapSecurityCode: '',
   defaultAvatarUrl: '',
-  registrationEnabled: true
+  registrationEnabled: true,
+  mediaUploadEnabled: false
 })
 
 export function useSystemConfig() {
@@ -55,6 +57,7 @@ export function useSystemConfig() {
         ? response.data.defaultAvatarUrl.trim()
         : '',
       registrationEnabled: response.data.registrationEnabled !== false,
+      mediaUploadEnabled: response.data.mediaUploadEnabled === true,
       errorImages: { ...fallback.errorImages, ...response.data.errorImages }
     }
   }, {

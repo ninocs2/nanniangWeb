@@ -37,18 +37,10 @@
     "lint": "eslint .",
     "typecheck": "nuxt typecheck",
     "test": "vitest run",
-    "apk:generate": "cross-env CAPACITOR=true nuxt generate && cap sync android",
-    "apk:open": "cap open android",
     "pm2:start": "pm2 start ecosystem.config.cjs --env production",
     "pm2:reload": "pm2 reload ecosystem.config.cjs --env production --update-env"
   },
   "dependencies": {
-    "@capacitor/android": "9.1.1",
-    "@capacitor/app": "9.0.2",
-    "@capacitor/browser": "9.0.2",
-    "@capacitor/camera": "9.0.0",
-    "@capacitor/core": "9.1.1",
-    "@capawesome/capacitor-file-picker": "8.1.1",
     "@iconify-json/lucide": "^1.2.142",
     "@iconify-json/simple-icons": "^1.2.99",
     "@nuxt/ui": "^4.11.3",
@@ -63,10 +55,8 @@
     "vue-advanced-cropper": "^2.8.9"
   },
   "devDependencies": {
-    "@capacitor/cli": "9.1.1",
     "@nuxt/eslint": "^1.17.0",
     "@types/qrcode": "^1.5.6",
-    "cross-env": "^10.1.0",
     "eslint": "^10.12.0",
     "eslint-plugin-better-tailwindcss": "^4.9.0",
     "typescript": "^6.0.3",

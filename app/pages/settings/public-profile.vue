@@ -16,12 +16,6 @@ import { useMobileAutoGrowTextarea } from '@/composables/ui/useMobileAutoGrowTex
 import AvatarCropDialog from '@/components/settings/AvatarCropDialog.vue'
 import SettingsNav from '@/components/settings/SettingsNav.vue'
 import { settingsProfilePreviewKey } from '@/components/settings/profile-preview'
-import {
-  isNativeCapacitor,
-  nativeMediaErrorMessage,
-  pickNativeImages,
-  takeNativePhoto
-} from '@/utils/native-media'
 
 definePageMeta({
   title: '账户-公开资料'
@@ -40,7 +34,6 @@ const bannerInput = ref<HTMLInputElement | null>(null)
 const cropSrc = ref('')
 const bioTextarea = ref<HTMLTextAreaElement | null>(null)
 const imageBusy = computed(() => avatarUploading.value || bannerUploading.value)
-const nativeApp = isNativeCapacitor()
 let preserveFormOnNextUserSync = false
 
 const form = reactive<Omit<UpdateProfileRequest, 'avatarAssetId' | 'bannerAssetId'>>({
@@ -225,39 +218,12 @@ const handleBannerFile = async (event: Event) => {
   await uploadBannerFile(file)
 }
 
-const chooseAvatar = async () => {
-  if (!nativeApp) {
-    avatarInput.value?.click()
-    return
-  }
-  try {
-    const [file] = await pickNativeImages(1, 20 * 1024 * 1024)
-    selectAvatarFile(file)
-  } catch (error) {
-    alertService.error(nativeMediaErrorMessage(error, '无法打开图片选择器，请稍后重试'))
-  }
+const chooseAvatar = () => {
+  avatarInput.value?.click()
 }
 
-const captureAvatar = async () => {
-  try {
-    const file = await takeNativePhoto(20 * 1024 * 1024)
-    selectAvatarFile(file ?? undefined)
-  } catch (error) {
-    alertService.error(nativeMediaErrorMessage(error, '无法打开相机，请稍后重试'))
-  }
-}
-
-const chooseBanner = async () => {
-  if (!nativeApp) {
-    bannerInput.value?.click()
-    return
-  }
-  try {
-    const [file] = await pickNativeImages(1, 20 * 1024 * 1024)
-    await uploadBannerFile(file)
-  } catch (error) {
-    alertService.error(nativeMediaErrorMessage(error, '无法打开图片选择器，请稍后重试'))
-  }
+const chooseBanner = () => {
+  bannerInput.value?.click()
 }
 
 if (import.meta.client) {
@@ -363,15 +329,6 @@ const handleSubmit = async () => {
                     @click="chooseAvatar"
                   >
                     {{ avatarUploading ? '保存中…' : '更换头像' }}
-                  </button>
-                  <button
-                    v-if="nativeApp"
-                    type="button"
-                    class="profile-upload-btn"
-                    :disabled="imageBusy || saving"
-                    @click="captureAvatar"
-                  >
-                    拍照
                   </button>
                 </div>
                 <div class="media-setting-row banner-heading">

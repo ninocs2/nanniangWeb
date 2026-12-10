@@ -11,7 +11,7 @@ definePageMeta({
   title: '兴趣圈'
 })
 
-const FILTERS = ['全部', '变娃', '夜聊', '出片', '开黑', '听歌'] as const
+const PREFERRED_FILTERS = ['变娃', '夜聊', '出片', '开黑', '听歌']
 const FILTER_BY_SLUG: Record<string, string> = {
   kigurumi: '变娃',
   makeup: '变娃',
@@ -43,21 +43,36 @@ const {
   { default: () => [] as InterestCircle[] }
 )
 
-const activeFilter = ref<(typeof FILTERS)[number]>('全部')
+const categoryOf = (circle: InterestCircle) => (
+  circle.category?.trim() || FILTER_BY_SLUG[circle.slug] || '其他'
+)
+const filters = computed(() => {
+  const categories = new Set(circles.value.map(categoryOf))
+  return [
+    '全部',
+    ...PREFERRED_FILTERS.filter(category => categories.has(category)),
+    ...Array.from(categories).filter(category => (
+      !PREFERRED_FILTERS.includes(category)
+    )).sort((left, right) => left.localeCompare(right, 'zh-CN'))
+  ]
+})
+const activeFilter = ref('全部')
 const loading = computed(() => (
   (status.value === 'idle' || status.value === 'pending') && !circles.value.length
 ))
 const visibleCircles = computed(() => (
   activeFilter.value === '全部'
     ? circles.value
-    : circles.value.filter(circle => (
-        FILTER_BY_SLUG[circle.slug] === activeFilter.value
-      ))
+    : circles.value.filter(circle => categoryOf(circle) === activeFilter.value)
 ))
 
 const roomClass = (circle: InterestCircle) => (
   ROOM_CLASS_BY_SLUG[circle.slug] || 'room-card--half'
 )
+
+watch(filters, (options) => {
+  if (!options.includes(activeFilter.value)) activeFilter.value = '全部'
+})
 
 useSeoMeta({
   title: '兴趣圈',
@@ -73,9 +88,12 @@ useSeoMeta({
         <h1>先挑一个圈子</h1>
       </header>
 
-      <nav class="room-filters" aria-label="筛选兴趣圈">
+      <nav
+        class="room-filters"
+        aria-label="筛选兴趣圈"
+      >
         <button
-          v-for="filter in FILTERS"
+          v-for="filter in filters"
           :key="filter"
           type="button"
           class="room-filter"
@@ -87,7 +105,11 @@ useSeoMeta({
         </button>
       </nav>
 
-      <div v-if="loading" class="room-grid" aria-label="正在进入">
+      <div
+        v-if="loading"
+        class="room-grid"
+        aria-label="正在进入"
+      >
         <div class="room-skeleton-card room-skeleton-card--feature">
           <span class="nn-skeleton room-skeleton-title" />
           <span class="nn-skeleton room-skeleton-line" />
@@ -103,16 +125,26 @@ useSeoMeta({
         </div>
       </div>
 
-      <div v-else-if="error" class="room-state" role="alert">
+      <div
+        v-else-if="error"
+        class="room-state"
+        role="alert"
+      >
         <RefreshCw :size="24" />
         <strong>今晚的门还没打开</strong>
         <p>稍等一下，再试一次。</p>
-        <button type="button" @click="refresh()">
+        <button
+          type="button"
+          @click="refresh()"
+        >
           再敲一次门
         </button>
       </div>
 
-      <div v-else-if="!visibleCircles.length" class="room-state">
+      <div
+        v-else-if="!visibleCircles.length"
+        class="room-state"
+      >
         <strong>这间屋子还没亮灯</strong>
         <p>换一个去处看看。</p>
       </div>

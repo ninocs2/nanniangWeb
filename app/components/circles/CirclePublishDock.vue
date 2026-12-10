@@ -6,39 +6,44 @@ import {
   ImagePlus,
   ShoppingBag
 } from 'lucide-vue-next'
+import type { InterestCircleContentType } from '@/api/interestCircles'
 
 const emit = defineEmits<{
-  share: []
+  select: [type: InterestCircleContentType]
 }>()
 
 const entries = [
   {
     key: 'share',
+    type: 'TALK',
     label: '分享',
     description: '作品、日常和兴趣经历',
     icon: ImagePlus,
-    available: true
+    action: '说说'
   },
   {
     key: 'discovery',
+    type: 'DISCOVERY',
     label: '发现',
     description: '攻略、技巧和新玩法',
     icon: Compass,
-    available: false
+    action: '写攻略'
   },
   {
     key: 'recommendation',
+    type: 'RECOMMENDATION',
     label: '种草',
     description: '装备、商品和好去处',
     icon: ShoppingBag,
-    available: false
+    action: '来推荐'
   },
   {
     key: 'meetup',
+    type: 'MEETUP',
     label: '约玩',
     description: '活动、搭子和线下聚会',
     icon: CalendarHeart,
-    available: false
+    action: '发起'
   }
 ] as const
 </script>
@@ -62,11 +67,9 @@ const entries = [
         v-for="entry in entries"
         :key="entry.key"
         type="button"
-        class="publish-entry"
-        :class="{ 'is-available': entry.available }"
-        :disabled="!entry.available"
-        :aria-label="entry.available ? entry.label : `${entry.label}，接口待接入`"
-        @click="entry.key === 'share' && emit('share')"
+        class="publish-entry is-available"
+        :aria-label="entry.label"
+        @click="emit('select', entry.type)"
       >
         <span
           class="publish-icon"
@@ -81,14 +84,7 @@ const entries = [
           <strong>{{ entry.label }}</strong>
           <small>{{ entry.description }}</small>
         </span>
-        <span
-          v-if="!entry.available"
-          class="publish-pending"
-        >待接入</span>
-        <span
-          v-else
-          class="publish-action"
-        >开始</span>
+        <span class="publish-action">{{ entry.action }}</span>
       </button>
     </div>
   </section>
@@ -151,11 +147,6 @@ const entries = [
   cursor: pointer;
 }
 
-.publish-entry:disabled {
-  cursor: not-allowed;
-  opacity: 0.58;
-}
-
 @media (hover: hover) and (pointer: fine) {
   .publish-entry.is-available:hover {
     background: color-mix(in srgb, var(--nn-room-card) 88%, var(--circle-accent));
@@ -205,8 +196,7 @@ const entries = [
   line-height: 1.45;
 }
 
-.publish-action,
-.publish-pending {
+.publish-action {
   grid-column: 1 / -1;
   justify-self: start;
   padding: 0.18rem 0.45rem;
@@ -217,9 +207,6 @@ const entries = [
   transition:
     color 0.2s ease,
     background-color 0.2s ease;
-}
-
-.publish-action {
   color: var(--nn-room-text-soft);
 }
 
