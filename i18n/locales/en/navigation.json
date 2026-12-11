@@ -53,7 +53,7 @@
     "avatarAlt": "{name}'s avatar",
     "defaultAvatar": "Default avatar",
     "clickToLogin": "Tap to log in",
-    "accountTip": "{name} (@{account})"
+    "accountTip": "{name} ({account})"
   },
   "colorMode": {
     "light": "Light mode",

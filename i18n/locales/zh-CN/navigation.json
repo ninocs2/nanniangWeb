@@ -53,7 +53,7 @@
     "avatarAlt": "{name}的头像",
     "defaultAvatar": "默认头像",
     "clickToLogin": "点击登录账户",
-    "accountTip": "{name} (@{account})"
+    "accountTip": "{name} ({account})"
   },
   "colorMode": {
     "light": "浅色模式",

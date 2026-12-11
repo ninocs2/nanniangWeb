@@ -90,6 +90,8 @@ const userDisplayName = computed(() => (
     : t('navigation.guest')
 ))
 const userAccount = computed(() => userInfo.value?.account ?? '')
+/** 展示用的账号句柄：@ 放在参数里，避免 i18n 把 @ 当成 linked message 语法。 */
+const accountHandle = computed(() => (userAccount.value ? `@${userAccount.value}` : ''))
 const defaultAvatarUrl = computed(() => systemConfig.value?.defaultAvatarUrl || '/yuban.png')
 const userAvatar = computed(() => userInfo.value?.avatarUrl || defaultAvatarUrl.value)
 const menuItems = computed<SideMenuItem[]>(() => sideMenuItems.map((item) => {
@@ -337,7 +339,7 @@ if (import.meta.client) {
 
       <div
         class="side-menu-user"
-        :title="isLoggedIn ? t('navigation.user.accountTip', { name: userDisplayName, account: userAccount }) : t('navigation.user.loginTip')"
+        :title="isLoggedIn ? t('navigation.user.accountTip', { name: userDisplayName, account: accountHandle }) : t('navigation.user.loginTip')"
         :aria-label="t('navigation.user.current')"
       >
         <NuxtLink
@@ -384,7 +386,10 @@ if (import.meta.client) {
                 role="menu"
                 :aria-label="t('navigation.accountMenu')"
               >
-                <div class="mobile-more-actions" role="group">
+                <div
+                  class="mobile-more-actions"
+                  role="group"
+                >
                   <button
                     type="button"
                     class="mobile-more-action"
@@ -489,7 +494,7 @@ if (import.meta.client) {
       <NuxtLink
         :to="profileLinkTarget"
         class="mobile-user-profile"
-        :aria-label="isLoggedIn ? t('navigation.user.accountTip', { name: userDisplayName, account: userAccount }) : t('navigation.user.loginAccount')"
+        :aria-label="isLoggedIn ? t('navigation.user.accountTip', { name: userDisplayName, account: accountHandle }) : t('navigation.user.loginAccount')"
       >
         <img
           :src="userAvatar"
@@ -579,7 +584,10 @@ if (import.meta.client) {
               role="menu"
               :aria-label="t('navigation.accountMenu')"
             >
-              <div class="mobile-more-actions" role="group">
+              <div
+                class="mobile-more-actions"
+                role="group"
+              >
                 <button
                   type="button"
                   class="mobile-more-action"

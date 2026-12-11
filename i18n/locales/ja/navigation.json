@@ -53,7 +53,7 @@
     "avatarAlt": "{name}のアイコン",
     "defaultAvatar": "既定のアイコン",
     "clickToLogin": "クリックしてログイン",
-    "accountTip": "{name} (@{account})"
+    "accountTip": "{name} ({account})"
   },
   "colorMode": {
     "light": "ライトモード",

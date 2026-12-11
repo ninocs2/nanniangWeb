@@ -53,7 +53,7 @@
     "avatarAlt": "{name}的大頭貼",
     "defaultAvatar": "預設大頭貼",
     "clickToLogin": "點擊登入帳號",
-    "accountTip": "{name} (@{account})"
+    "accountTip": "{name} ({account})"
   },
   "colorMode": {
     "light": "淺色模式",
