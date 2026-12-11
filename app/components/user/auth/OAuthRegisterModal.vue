@@ -13,12 +13,9 @@ import { useRegistrationLocation } from '@/composables/auth/useRegistrationLocat
 import { useRegistrationIpLocation } from '@/composables/auth/useRegistrationIpLocation'
 import { useRegistrationAccountAvailability } from '@/composables/auth/useRegistrationAccountAvailability'
 
-const props = withDefaults(defineProps<{
+const props = defineProps<{
   challenge: OAuthRegistrationChallenge
-  amapWebServiceKey?: string
-}>(), {
-  amapWebServiceKey: ''
-})
+}>()
 
 const emit = defineEmits<{
   success: [result: LoginResult]
@@ -174,7 +171,7 @@ const submit = async () => {
     }
     const [coordinates, ipLocation] = await Promise.all([
       requestLocation(),
-      requestIpLocation(props.amapWebServiceKey)
+      requestIpLocation()
     ])
     const response = await completeOAuthRegistration(
       $api,

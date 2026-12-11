@@ -1,5 +1,7 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
+import MediaLightbox from '@/components/media/MediaLightbox.vue'
+
 /**
  * 人物志统一封面。
  *
@@ -14,25 +16,37 @@ const props = withDefaults(defineProps<{
   variant?: 'hero' | 'card'
   accent?: string
   eager?: boolean
+  scrim?: boolean
+  preview?: boolean
 }>(), {
   src: '',
   initial: '',
   variant: 'card',
   accent: '',
-  eager: false
+  eager: false,
+  scrim: true,
+  preview: true
 })
 
 const failed = ref(false)
+const previewOpen = ref(false)
 
 watch(() => props.src, () => {
   failed.value = false
 })
 
 const showImage = computed(() => Boolean(props.src?.trim()) && !failed.value)
+const previewSrc = computed(() => props.src?.trim() || '')
 const glyph = computed(() => props.initial?.trim().slice(0, 1) || '档')
 const accentStyle = computed(() => (
   props.accent?.trim() ? { '--cover-accent': props.accent.trim() } : undefined
 ))
+const openPreview = (event: MouseEvent) => {
+  if (!props.preview) return
+  event.preventDefault()
+  event.stopPropagation()
+  previewOpen.value = true
+}
 /** 给 img 提供宽高比提示，避免图片加载前后发生布局偏移。 */
 const intrinsicSize = computed(() => (
   props.variant === 'hero'
@@ -45,7 +59,7 @@ const intrinsicSize = computed(() => (
 <template>
   <div
     class="people-cover"
-    :class="`is-${variant}`"
+    :class="[`is-${variant}`, { 'is-previewable': preview }]"
     :style="accentStyle"
   >
     <img
@@ -58,6 +72,7 @@ const intrinsicSize = computed(() => (
       :fetchpriority="eager ? 'high' : 'auto'"
       decoding="async"
       class="people-cover-image"
+      @click="openPreview"
       @error="failed = true"
     >
     <span
@@ -73,12 +88,21 @@ const intrinsicSize = computed(() => (
     </span>
 
     <span
+      v-if="scrim"
       class="people-cover-scrim"
       aria-hidden="true"
     />
 
     <slot />
   </div>
+
+  <MediaLightbox
+    v-if="preview"
+    v-model:show="previewOpen"
+    :src="previewSrc"
+    media-type="IMAGE"
+    :alt="alt"
+  />
 </template>
 
 <style scoped>
@@ -111,6 +135,10 @@ const intrinsicSize = computed(() => (
   height: 100%;
   object-fit: cover;
   object-position: center;
+}
+
+.people-cover.is-previewable .people-cover-image {
+  cursor: zoom-in;
 }
 
 /* 横幅通常是人像/场景，焦点略偏上更耐看；卡片封面保持居中 */

@@ -38,6 +38,7 @@ export interface PeoplePersonCard {
   name: string
   aliasName: string
   avatarUrl: string
+  coverImageUrl: string
   headline: string
   summary: string
   occupation: string
@@ -72,6 +73,7 @@ export interface PeopleEvent {
   title: string
   summary: string
   content: string
+  images: string[]
   occurredOn: string | null
   occurredLabel: string
   verificationStatus: PeopleVerificationStatus
@@ -106,6 +108,13 @@ export interface PeopleRelatedPerson {
   note: string
 }
 
+export interface PeopleSocialLink {
+  type: string
+  label: string
+  value: string
+  url: string
+}
+
 export interface PeopleProfileDetail {
   id: number
   slug: string
@@ -121,6 +130,7 @@ export interface PeopleProfileDetail {
   originPlace: string
   occupation: string
   activePeriod: string
+  socialLinks: PeopleSocialLink[]
   publishedAt: string | null
   featured: boolean
   categorySlug: string

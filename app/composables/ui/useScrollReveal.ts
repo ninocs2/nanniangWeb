@@ -43,6 +43,11 @@ export function useScrollReveal(root: Ref<HTMLElement | null>) {
     if (!node) return
     for (const element of node.querySelectorAll<HTMLElement>(SELECTOR)) {
       if (element.classList.contains(REVEALED_CLASS) || observedElements.has(element)) continue
+      // 已经在视口上方的块（锚点跳转、前进后退）直接显示，避免停留在隐藏状态。
+      if (element.getBoundingClientRect().bottom <= 0) {
+        element.classList.add(REVEALED_CLASS)
+        continue
+      }
       observedElements.add(element)
       tracked.push(element)
       getSharedObserver().observe(element)

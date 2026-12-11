@@ -3,6 +3,7 @@
 import {
   Home,
   LogOut,
+  CloudSun,
   Moon,
   MoreHorizontal,
   Search,
@@ -30,6 +31,15 @@ const { session, isLoggedIn, accessToken } = useAuthSession()
 const { data: systemConfig } = useSystemConfig()
 const { unread, refresh: refreshNotificationUnread } = useNotificationUnread()
 const { onlineCount, connected: onlinePresenceConnected } = useOnlinePresence()
+const {
+  status: weatherStatus,
+  summary: weatherSummary,
+  load: loadWeather,
+  reset: resetWeather
+} = useSideMenuWeather(() => ({
+  latitude: userInfo.value?.latitude ?? null,
+  longitude: userInfo.value?.longitude ?? null
+}))
 const route = useRoute()
 const router = useRouter()
 const colorMode = useColorMode()
@@ -77,6 +87,28 @@ const mobileOnlinePresenceLabel = computed(() => {
 const mobileProfilePath = computed(() => (
   isLoggedIn.value && userAccount.value ? `/@${userAccount.value}` : '/taffy'
 ))
+const greeting = ref('你好')
+const updateGreeting = () => {
+  const hour = new Date().getHours()
+  if (hour < 5) greeting.value = '夜深了'
+  else if (hour < 9) greeting.value = '早上好'
+  else if (hour < 11) greeting.value = '上午好'
+  else if (hour < 13) greeting.value = '中午好'
+  else if (hour < 18) greeting.value = '下午好'
+  else if (hour < 23) greeting.value = '晚上好'
+  else greeting.value = '夜深了'
+}
+const greetingText = computed(() => (
+  `${isLoggedIn.value ? userDisplayName.value : '访客'} ${greeting.value}`
+))
+const weatherText = computed(() => {
+  if (!isLoggedIn.value) return '登录后查看天气'
+  if (weatherStatus.value === 'loading') return '正在获取天气…'
+  if (weatherStatus.value === 'ready' && weatherSummary.value) {
+    return weatherSummary.value
+  }
+  return '天气暂不可用'
+})
 const mobileNavItems = computed<SideMenuItem[]>(() => {
   const hiddenMobilePaths = new Set(['/', '/activities/new', '/discover'])
   const items = menuItems.value.filter(item => (
@@ -139,15 +171,24 @@ watch(() => route.fullPath, () => {
 
 if (import.meta.client) {
   let notificationTimer: ReturnType<typeof setInterval> | undefined
+  let greetingTimer: ReturnType<typeof setInterval> | undefined
+  const desktopWeatherMedia = window.matchMedia('(min-width: 901px)')
+  const syncWeatherForViewport = () => {
+    if (desktopWeatherMedia.matches && isLoggedIn.value) void loadWeather()
+  }
   const refreshWhenVisible = () => {
     if (document.visibilityState === 'visible') void refreshNotificationUnread()
   }
 
   onMounted(() => {
+    updateGreeting()
+    if (isLoggedIn.value) void loadWeather()
     void refreshNotificationUnread()
     notificationTimer = setInterval(refreshWhenVisible, 60_000)
+    greetingTimer = setInterval(updateGreeting, 60_000)
     document.addEventListener('visibilitychange', refreshWhenVisible)
     window.addEventListener('focus', refreshWhenVisible)
+    desktopWeatherMedia.addEventListener('change', syncWeatherForViewport)
     document.addEventListener('pointerdown', handleMobileMoreOutside)
     window.addEventListener('keydown', handleMobileMoreKeydown)
   })
@@ -155,10 +196,18 @@ if (import.meta.client) {
     if (notificationTimer) clearInterval(notificationTimer)
     document.removeEventListener('visibilitychange', refreshWhenVisible)
     window.removeEventListener('focus', refreshWhenVisible)
+    desktopWeatherMedia.removeEventListener('change', syncWeatherForViewport)
     document.removeEventListener('pointerdown', handleMobileMoreOutside)
     window.removeEventListener('keydown', handleMobileMoreKeydown)
+    clearInterval(greetingTimer)
   })
   watch([isLoggedIn, accessToken], () => {
+    if (isLoggedIn.value) {
+      updateGreeting()
+      void loadWeather()
+    } else {
+      resetWeather()
+    }
     void refreshNotificationUnread()
   })
 }
@@ -182,6 +231,27 @@ if (import.meta.client) {
           src="/emoji_u1f365.svg"
           alt="男娘网"
         >
+        <span class="side-menu-brand-copy">
+          <ClientOnly>
+            <template #fallback>
+              <span class="side-menu-greeting">
+                {{ isLoggedIn ? `${userDisplayName} 你好` : '你好，访客' }}
+              </span>
+              <span class="side-menu-weather">天气加载中…</span>
+            </template>
+            <span class="side-menu-greeting">{{ greetingText }}</span>
+            <span
+              class="side-menu-weather"
+              :class="{
+                loading: weatherStatus === 'loading',
+                unavailable: weatherStatus === 'unavailable'
+              }"
+            >
+              <CloudSun :size="13" />
+              <span>{{ weatherText }}</span>
+            </span>
+          </ClientOnly>
+        </span>
       </NuxtLink>
 
       <nav class="side-menu-content">
@@ -543,6 +613,7 @@ if (import.meta.client) {
   flex: 0 0 auto;
   align-items: center;
   padding: 0 1.25rem 12px;
+  gap: 0.65rem;
 }
 
 .side-menu-brand::after {
@@ -560,6 +631,43 @@ if (import.meta.client) {
   width: auto;
   height: 44px;
   transition: transform 0.3s ease;
+}
+
+.side-menu-brand-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.side-menu-greeting,
+.side-menu-weather {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.side-menu-greeting {
+  color: var(--nn-text);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.side-menu-weather {
+  display: flex;
+  align-items: center;
+  gap: 0.28rem;
+  color: var(--nn-text-muted);
+  font-size: 0.68rem;
+}
+
+.side-menu-weather svg {
+  flex: 0 0 auto;
+  color: var(--nn-sky);
+}
+
+.side-menu-weather.unavailable {
+  color: var(--nn-text-muted);
+  opacity: 0.78;
 }
 
 .side-menu-brand:hover img {

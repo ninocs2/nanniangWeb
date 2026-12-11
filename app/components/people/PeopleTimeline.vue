@@ -3,10 +3,12 @@
 import {
   CircleCheck,
   MessageSquareQuote,
+  Play,
   Quote,
   TriangleAlert
 } from 'lucide-vue-next'
 import type { PeopleEvent } from '@/api/people'
+import MediaLightbox from '@/components/media/MediaLightbox.vue'
 
 /**
  * 人物事件展示：经历 / 重要事件用时间线，公开言论 / 作品 / 争议用卡片。
@@ -39,6 +41,37 @@ const TYPE_ICONS: Record<string, unknown> = {
   WORK: Quote
 }
 
+const VIDEO_EXTENSIONS = new Set([
+  'mp4', 'webm', 'mov', 'm4v', 'ogv', 'ogg', 'avi', 'mkv'
+])
+
+const mediaTypeOf = (url: string): 'IMAGE' | 'VIDEO' => {
+  const path = url.trim().split(/[?#]/, 1)[0]?.replace(/\/+$/, '') || ''
+  const fileName = path.split('/').pop() || ''
+  const extension = fileName.includes('.')
+    ? fileName.slice(fileName.lastIndexOf('.') + 1).toLowerCase()
+    : ''
+  return VIDEO_EXTENSIONS.has(extension) ? 'VIDEO' : 'IMAGE'
+}
+
+interface ActiveMedia {
+  src: string
+  mediaType: 'IMAGE' | 'VIDEO'
+  alt: string
+}
+
+const mediaLightboxOpen = ref(false)
+const activeMedia = ref<ActiveMedia | null>(null)
+
+const openMedia = (src: string, alt: string) => {
+  activeMedia.value = {
+    src,
+    mediaType: mediaTypeOf(src),
+    alt
+  }
+  mediaLightboxOpen.value = true
+}
+
 function formatDate(entry: PeopleEvent) {
   if (entry.occurredOn) {
     const date = new Date(`${entry.occurredOn}T00:00:00+08:00`)
@@ -56,6 +89,11 @@ function formatDate(entry: PeopleEvent) {
 
 const items = computed(() => props.entries.map(entry => ({
   ...entry,
+  media: (entry.images ?? []).map((src, index) => ({
+    src,
+    mediaType: mediaTypeOf(src),
+    alt: `${entry.title} 媒体 ${index + 1}`
+  })),
   dateLabel: formatDate(entry),
   tone: TONES[entry.verificationStatus] ?? 'unverified',
   typeIcon: TYPE_ICONS[entry.eventType] ?? null
@@ -121,6 +159,49 @@ const items = computed(() => props.entries.map(entry => ({
           {{ entry.content }}
         </p>
 
+        <div
+          v-if="entry.media.length"
+          class="people-event-gallery"
+          :class="`count-${Math.min(entry.media.length, 3)}`"
+        >
+          <button
+            v-for="(media, index) in entry.media"
+            :key="`${media.src}-${index}`"
+            type="button"
+            class="people-event-figure"
+            :aria-label="`${entry.title} ${media.mediaType === 'VIDEO' ? '视频' : '配图'} ${index + 1}，打开媒体预览`"
+            @click="openMedia(media.src, media.alt)"
+          >
+            <img
+              v-if="media.mediaType === 'IMAGE'"
+              :src="media.src"
+              :alt="media.alt"
+              width="800"
+              height="450"
+              loading="lazy"
+              decoding="async"
+            >
+            <video
+              v-else
+              :src="media.src"
+              muted
+              playsinline
+              preload="metadata"
+              aria-hidden="true"
+            />
+            <span
+              v-if="media.mediaType === 'VIDEO'"
+              class="people-event-play"
+              aria-hidden="true"
+            >
+              <Play
+                :size="18"
+                fill="currentColor"
+              />
+            </span>
+          </button>
+        </div>
+
         <p
           v-if="showVerification"
           class="people-event-verification"
@@ -166,6 +247,13 @@ const items = computed(() => props.entries.map(entry => ({
   >
     {{ emptyText }}
   </p>
+
+  <MediaLightbox
+    v-model:show="mediaLightboxOpen"
+    :src="activeMedia?.src"
+    :media-type="activeMedia?.mediaType"
+    :alt="activeMedia?.alt"
+  />
 </template>
 
 <style scoped>
@@ -311,6 +399,73 @@ const items = computed(() => props.entries.map(entry => ({
   line-height: 1.8;
   overflow-wrap: anywhere;
   white-space: pre-line;
+}
+
+/* ---------- 事件配图 ---------- */
+
+.people-event-gallery {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.4rem;
+  margin-top: 0.55rem;
+}
+
+.people-event-gallery.count-2,
+.people-event-gallery.count-3 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.people-event-gallery.count-3 .people-event-figure:first-child {
+  grid-column: span 2;
+}
+
+.people-event-figure {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  color: #fff;
+  cursor: zoom-in;
+  background: var(--people-tag-bg);
+  border: 1px solid var(--people-line);
+  border-radius: var(--people-r-sm);
+  transition: border-color 0.16s ease;
+}
+
+.people-event-figure:hover {
+  border-color: var(--people-line-2);
+}
+
+.people-event-figure img,
+.people-event-figure video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.people-event-play {
+  display: grid;
+  position: absolute;
+  inset: 0;
+  width: 42px;
+  height: 42px;
+  padding-left: 2px;
+  margin: auto;
+  background: rgb(3 7 18 / 72%);
+  border: 1px solid rgb(255 255 255 / 28%);
+  border-radius: 50%;
+  place-items: center;
+  pointer-events: none;
+  backdrop-filter: blur(6px);
+}
+
+@media (max-width: 640px) {
+  .people-event-gallery.count-3 .people-event-figure:first-child {
+    grid-column: auto;
+  }
 }
 
 .people-event-verification {

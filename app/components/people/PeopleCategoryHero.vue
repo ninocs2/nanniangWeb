@@ -41,6 +41,7 @@ function formatCount(value: number) {
       :alt="`${category.name}分类封面`"
       :initial="initial"
       :accent="accent"
+      :preview="false"
       eager
     />
 
@@ -51,6 +52,7 @@ function formatCount(value: number) {
         :icon="emblem"
         :name="category.name"
         size="lg"
+        :preview="false"
         eager
       />
 

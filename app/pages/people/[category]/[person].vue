@@ -133,13 +133,17 @@ usePeopleSeo(() => personSeo.value)
       class="people-detail"
       :style="accentStyle"
     >
-      <PeopleProfileHero :profile="profile" />
+      <PeopleProfileHero
+        :profile="profile"
+        data-reveal
+      />
 
       <div class="people-detail-body">
         <main class="people-detail-main">
           <section
             id="introduction"
             class="people-section people-detail-section"
+            data-reveal
           >
             <div class="people-section-head">
               <h2>人物简介</h2>
@@ -167,6 +171,7 @@ usePeopleSeo(() => personSeo.value)
             v-if="profile.experiences.length"
             id="experience"
             class="people-section people-detail-section"
+            data-reveal
           >
             <div class="people-section-head">
               <h2>人物经历</h2>
@@ -182,6 +187,7 @@ usePeopleSeo(() => personSeo.value)
             v-if="profile.milestones.length"
             id="milestones"
             class="people-section people-detail-section"
+            data-reveal
           >
             <div class="people-section-head">
               <h2>重要事件</h2>
@@ -197,6 +203,7 @@ usePeopleSeo(() => personSeo.value)
             v-if="profile.statements.length"
             id="statements"
             class="people-section people-detail-section"
+            data-reveal
           >
             <div class="people-section-head">
               <h2>公开言论</h2>
@@ -216,6 +223,7 @@ usePeopleSeo(() => personSeo.value)
             v-if="profile.works.length"
             id="works"
             class="people-section people-detail-section"
+            data-reveal
           >
             <div class="people-section-head">
               <h2>作品</h2>
@@ -231,6 +239,7 @@ usePeopleSeo(() => personSeo.value)
             v-if="profile.controversies.length"
             id="controversy"
             class="people-section people-detail-section"
+            data-reveal
           >
             <div class="people-section-head">
               <h2>
@@ -259,6 +268,7 @@ usePeopleSeo(() => personSeo.value)
             v-if="profile.references.length"
             id="references"
             class="people-section people-detail-section"
+            data-reveal
           >
             <div class="people-section-head">
               <h2>参考资料</h2>

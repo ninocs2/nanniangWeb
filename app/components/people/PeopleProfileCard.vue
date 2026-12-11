@@ -5,7 +5,7 @@ import type { PeoplePersonCard } from '@/api/people'
 /**
  * 分类页人物卡片。
  *
- * 结构固定为「16:9 封面 + 压在下沿的头像 + 名称 / 简介 / 标签 / 收录时间」，
+ * 结构固定为「16:9 封面 + 独立陈列的头像 + 名称 / 简介 / 标签 / 收录时间」，
  * 所有卡片高度一致，长文本按行数截断，不会撑破网格。
  */
 const props = withDefaults(defineProps<{
@@ -44,10 +44,11 @@ const publishedLabel = computed(() => {
   >
     <PeopleCover
       variant="card"
-      :src="''"
+      :src="person.coverImageUrl"
       :alt="`${person.name}的档案封面`"
       :initial="initial"
       :accent="accent"
+      :scrim="false"
     >
       <span
         v-if="person.featured"
@@ -161,14 +162,13 @@ const publishedLabel = computed(() => {
   flex: 1;
   flex-direction: column;
   gap: var(--people-space-2);
-  padding: 0 var(--people-space-4) var(--people-space-3);
+  padding: var(--people-space-3) var(--people-space-4);
 }
 
 .people-card-head {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: var(--people-space-3);
-  margin-top: calc(var(--people-avatar-sm) / -2);
 }
 
 .people-card-names {

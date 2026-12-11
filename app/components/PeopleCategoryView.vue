@@ -207,9 +207,15 @@ watch(activePage, () => {
     class="people-category-view"
     :style="accentStyle"
   >
-    <PeopleCategoryHero :category="category" />
+    <PeopleCategoryHero
+      :category="category"
+      data-reveal
+    />
 
-    <div class="people-category-tools">
+    <div
+      class="people-category-tools"
+      data-reveal
+    >
       <div class="people-category-tools-row">
         <PeopleSearch
           v-model="keywordText"
@@ -341,6 +347,8 @@ watch(activePage, () => {
           :key="person.id"
           :person="person"
           :priority="index < 3"
+          data-reveal
+          :style="{ '--reveal-delay': `${Math.min(index, 8) * 55}ms` }"
         />
       </div>
 

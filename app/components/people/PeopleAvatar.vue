@@ -1,6 +1,7 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
 import type { Component } from 'vue'
+import MediaLightbox from '@/components/media/MediaLightbox.vue'
 
 /**
  * 人物志统一头像。
@@ -16,32 +17,42 @@ const props = withDefaults(defineProps<{
   ring?: boolean
   eager?: boolean
   icon?: Component | null
+  preview?: boolean
 }>(), {
   src: '',
   size: 'md',
   ring: true,
   eager: false,
-  icon: null
+  icon: null,
+  preview: true
 })
 
 const failed = ref(false)
+const previewOpen = ref(false)
 
 watch(() => props.src, () => {
   failed.value = false
 })
 
 const showImage = computed(() => Boolean(props.src?.trim()) && !failed.value)
+const previewSrc = computed(() => props.src?.trim() || '')
 const initial = computed(() => props.name?.trim().slice(0, 1) || '人')
 const iconSize = computed(() => (props.size === 'lg' ? 34 : props.size === 'md' ? 24 : 20))
 /** 1:1 头像的宽高提示，配合容器固定尺寸避免布局偏移。 */
 const pixelSize = computed(() => (props.size === 'lg' ? 110 : props.size === 'md' ? 72 : 64))
+const openPreview = (event: MouseEvent) => {
+  if (!props.preview) return
+  event.preventDefault()
+  event.stopPropagation()
+  previewOpen.value = true
+}
 </script>
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes, better-tailwindcss/no-concatenated-classes -->
 <template>
   <span
     class="people-avatar"
-    :class="[`is-${size}`, { 'has-ring': ring }]"
+    :class="[`is-${size}`, { 'has-ring': ring, 'is-previewable': preview }]"
   >
     <img
       v-if="showImage"
@@ -51,6 +62,7 @@ const pixelSize = computed(() => (props.size === 'lg' ? 110 : props.size === 'md
       :height="pixelSize"
       :loading="eager ? 'eager' : 'lazy'"
       decoding="async"
+      @click="openPreview"
       @error="failed = true"
     >
     <component
@@ -66,6 +78,14 @@ const pixelSize = computed(() => (props.size === 'lg' ? 110 : props.size === 'md
       aria-hidden="true"
     >{{ initial }}</span>
   </span>
+
+  <MediaLightbox
+    v-if="preview"
+    v-model:show="previewOpen"
+    :src="previewSrc"
+    media-type="IMAGE"
+    :alt="`${name}的头像`"
+  />
 </template>
 
 <style scoped>
@@ -106,6 +126,10 @@ const pixelSize = computed(() => (props.size === 'lg' ? 110 : props.size === 'md
   height: 100%;
   object-fit: cover;
   object-position: center;
+}
+
+.people-avatar.is-previewable img {
+  cursor: zoom-in;
 }
 
 .people-avatar-initial {

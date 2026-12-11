@@ -36,8 +36,7 @@ export default defineNuxtConfig({
     apiBase: '',
     public: {
       siteUrl: process.env.NUXT_PUBLIC_SITE_URL || productionSiteUrl,
-      geetestCaptchaId: '',
-      amapWebServiceKey: process.env.NUXT_PUBLIC_AMAP_WEB_SERVICE_KEY || ''
+      geetestCaptchaId: ''
     }
   },
 

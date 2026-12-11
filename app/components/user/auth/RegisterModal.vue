@@ -281,12 +281,6 @@ import {
 import { useRegistrationIpLocation } from '@/composables/auth/useRegistrationIpLocation'
 import { useRegistrationAccountAvailability } from '@/composables/auth/useRegistrationAccountAvailability'
 
-const props = withDefaults(defineProps<{
-  amapWebServiceKey?: string
-}>(), {
-  amapWebServiceKey: ''
-})
-
 const emit = defineEmits<{
   close: []
   login: []
@@ -416,7 +410,7 @@ const handleRegisterSubmit = async () => {
     return
   }
   registrationLocationRequest = requestLocation()
-  registrationIpLocationRequest = requestIpLocation(props.amapWebServiceKey)
+  registrationIpLocationRequest = requestIpLocation()
   void openCaptcha(normalized)
 }
 
@@ -480,7 +474,7 @@ const handleCaptchaVerify = async (
   try {
     const [coordinates, ipLocation] = await Promise.all([
       registrationLocationRequest ?? requestLocation(),
-      registrationIpLocationRequest ?? requestIpLocation(props.amapWebServiceKey)
+      registrationIpLocationRequest ?? requestIpLocation()
     ])
     registrationLocationRequest = null
     registrationIpLocationRequest = null

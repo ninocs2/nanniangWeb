@@ -1,12 +1,22 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
-import { CalendarDays, ChevronLeft, Link2, MapPin, Users } from 'lucide-vue-next'
+import {
+  CalendarDays,
+  ChevronLeft,
+  Github,
+  Link2,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Send,
+  Users
+} from 'lucide-vue-next'
 import type { PeopleProfileDetail } from '@/api/people'
 
 /**
- * 人物详情页顶部：横幅封面 + 压在下沿的圆形头像 + 名称 / 别名 / 简介 / 档案要素 / 标签。
+ * 人物详情页顶部：横幅封面 + 独立陈列的圆形头像 + 名称 / 别名 / 简介 / 档案要素 / 标签。
  *
- * 名称与头像底部对齐，简介独占一行，移动端自动改为纵向排布。
+ * 人物信息全部位于封面下方，不覆盖封面图片；移动端自动改为纵向排布。
  */
 const props = defineProps<{
   profile: PeopleProfileDetail
@@ -22,6 +32,36 @@ const facts = computed(() => [
   { key: 'origin', icon: MapPin, label: '地区', value: props.profile.originPlace },
   { key: 'active', icon: CalendarDays, label: '活跃', value: props.profile.activePeriod }
 ].filter(item => Boolean(item.value?.trim())))
+
+/** 社交链接：X 用品牌图形，其他平台沿用 lucide 图标。 */
+const SOCIAL_FALLBACK_ICONS: Record<string, unknown> = {
+  QQ: MessageCircle,
+  TELEGRAM: Send,
+  GITHUB: Github,
+  EMAIL: Mail
+}
+
+const socialLinks = computed(() => (props.profile.socialLinks ?? [])
+  .filter(link => link?.value?.trim())
+  .map(link => ({
+    ...link,
+    fallbackIcon: SOCIAL_FALLBACK_ICONS[link.type] ?? Link2,
+    labelText: link.label?.trim() || link.type
+  })))
+
+const copiedValue = ref('')
+
+const copyValue = async (value: string) => {
+  try {
+    await navigator.clipboard.writeText(value)
+    copiedValue.value = value
+    setTimeout(() => {
+      if (copiedValue.value === value) copiedValue.value = ''
+    }, 1800)
+  } catch {
+    copiedValue.value = ''
+  }
+}
 </script>
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes, better-tailwindcss/no-concatenated-classes -->
@@ -36,6 +76,7 @@ const facts = computed(() => [
       :alt="`${profile.name}的横幅封面`"
       :initial="initial"
       :accent="accent"
+      :scrim="false"
       eager
     />
 
@@ -122,6 +163,73 @@ const facts = computed(() => [
         />
       </li>
     </ul>
+
+    <ul
+      v-if="socialLinks.length"
+      class="people-profile-hero-social"
+      aria-label="社交账号"
+    >
+      <li
+        v-for="link in socialLinks"
+        :key="`${link.type}-${link.value}`"
+      >
+        <a
+          v-if="link.url"
+          class="people-social-chip"
+          :href="link.url"
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+          :title="`${link.labelText}：${link.value}`"
+          :aria-label="`${link.labelText}：${link.value}`"
+        >
+          <svg
+            v-if="link.type === 'X'"
+            class="people-social-chip-icon"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+          </svg>
+          <component
+            :is="link.fallbackIcon"
+            v-else
+            :size="13"
+            aria-hidden="true"
+          />
+          <span class="people-social-chip-value">{{ link.value }}</span>
+        </a>
+        <button
+          v-else
+          type="button"
+          class="people-social-chip"
+          :title="`点击复制 ${link.labelText}：${link.value}`"
+          :aria-label="`复制 ${link.labelText}：${link.value}`"
+          @click="copyValue(link.value)"
+        >
+          <svg
+            v-if="link.type === 'X'"
+            class="people-social-chip-icon"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+          </svg>
+          <component
+            :is="link.fallbackIcon"
+            v-else
+            :size="13"
+            aria-hidden="true"
+          />
+          <span class="people-social-chip-value">{{ link.value }}</span>
+          <span
+            v-if="copiedValue === link.value"
+            class="people-social-chip-hint"
+          >已复制</span>
+        </button>
+      </li>
+    </ul>
   </header>
 </template>
 
@@ -138,10 +246,6 @@ const facts = computed(() => [
   display: flex;
   align-items: flex-start;
   gap: var(--people-space-4);
-}
-
-.people-profile-hero-avatar {
-  margin-top: calc(var(--people-avatar-lg) / -2);
 }
 
 .people-profile-hero-copy {
@@ -269,6 +373,61 @@ const facts = computed(() => [
 
 .people-profile-hero-tags li {
   min-width: 0;
+}
+
+/* ---------- 社交账号 ---------- */
+
+.people-profile-hero-social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.people-social-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.28rem 0.6rem;
+  color: var(--people-text-2);
+  font: inherit;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  text-decoration: none;
+  cursor: pointer;
+  background: var(--people-tag-bg);
+  border: 1px solid var(--people-line);
+  border-radius: var(--people-r-pill);
+  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+
+.people-social-chip:hover {
+  color: var(--people-text);
+  background: var(--people-accent-soft);
+  border-color: var(--people-accent-line);
+}
+
+.people-social-chip-value {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.people-social-chip-icon {
+  flex: none;
+  width: 0.85rem;
+  height: 0.85rem;
+  color: var(--people-text-3);
+}
+
+.people-social-chip:hover .people-social-chip-icon {
+  color: var(--people-accent);
+}
+
+.people-social-chip-hint {
+  color: var(--people-ok);
+  font-size: 0.68rem;
 }
 
 @media (max-width: 900px) {

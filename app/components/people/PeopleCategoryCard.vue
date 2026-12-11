@@ -38,6 +38,7 @@ function formatCount(value: number) {
       :alt="`${category.name}分类封面`"
       :initial="initial"
       :accent="accent"
+      :preview="false"
     >
       <span class="people-cat-count">
         <strong>{{ formatCount(category.personCount) }}</strong>

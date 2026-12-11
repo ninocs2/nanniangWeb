@@ -233,7 +233,6 @@
         class="auth-modal-layer"
       >
         <RegisterModal
-          :amap-web-service-key="amapWebServiceKey"
           @close="handleCloseAuth"
           @login="handleOpenLogin"
           @registered="handleRegisterSuccess"
@@ -249,7 +248,6 @@
     <OAuthRegisterModal
       v-if="oauthRegistrationChallenge"
       :challenge="oauthRegistrationChallenge"
-      :amap-web-service-key="amapWebServiceKey"
       @success="handleOAuthRegistrationSuccess"
       @cancel="cancelOAuthRegistration"
     />
@@ -325,10 +323,6 @@ const router = useRouter()
 const { $api } = useNuxtApp()
 const { isLoggedIn, setSession } = useAuthSession()
 const { data: systemConfig } = useSystemConfig()
-const runtimeConfig = useRuntimeConfig()
-const amapWebServiceKey = computed(() => (
-  String(runtimeConfig.public.amapWebServiceKey || '').trim()
-))
 const registrationEnabled = computed(() => systemConfig.value?.registrationEnabled !== false)
 const authReturnTo = () => safeReturnTo(route.query.return_to)
 

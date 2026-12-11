@@ -84,7 +84,10 @@ usePeopleSeo(() => homeSeo.value)
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
   <PeopleShell>
-    <header class="people-home-head">
+    <header
+      class="people-home-head"
+      data-reveal
+    >
       <p class="people-kicker">
         PEOPLE ARCHIVE
       </p>
@@ -112,7 +115,10 @@ usePeopleSeo(() => homeSeo.value)
     </header>
 
     <section class="people-section">
-      <div class="people-section-head">
+      <div
+        class="people-section-head"
+        data-reveal
+      >
         <h2>分类索引</h2>
         <span class="people-section-aside">
           <template v-if="loading">正在读取分类…</template>
@@ -158,14 +164,19 @@ usePeopleSeo(() => homeSeo.value)
         class="people-home-grid"
       >
         <PeopleCategoryCard
-          v-for="category in categories"
+          v-for="(category, index) in categories"
           :key="category.id"
           :category="category"
+          data-reveal
+          :style="{ '--reveal-delay': `${Math.min(index, 8) * 60}ms` }"
         />
       </div>
     </section>
 
-    <footer class="people-home-foot">
+    <footer
+      class="people-home-foot"
+      data-reveal
+    >
       <p class="people-note">
         档案中的争议内容按三级标注可信度：<strong>已证实事实</strong>需有可核查来源，
         <strong>公开评论</strong>只代表公开发表的说法，<strong>未经证实</strong>的信息仅作待查线索保留，不作为事实呈现。

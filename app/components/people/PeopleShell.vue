@@ -5,12 +5,21 @@
  *
  * 设计令牌只挂在 `.people-shell` 下，所有共享原子类都以 `.people-shell` 前缀限定，
  * 因此不会影响站点其他页面；三个页面（首页 / 分类页 / 详情页）共用同一套变量。
+ *
+ * 外壳同时是滚动进入动画的根节点：页面里带 `data-reveal` 的块进入视口时淡入上移，
+ * 与首页共用同一套实现（共享 IntersectionObserver，尊重 prefers-reduced-motion）。
  */
+const shell = ref<HTMLElement | null>(null)
+
+useScrollReveal(shell)
 </script>
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes, better-tailwindcss/no-concatenated-classes -->
 <template>
-  <div class="people-shell">
+  <div
+    ref="shell"
+    class="people-shell"
+  >
     <div class="people-shell-inner">
       <slot />
     </div>
