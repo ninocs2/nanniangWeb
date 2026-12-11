@@ -20,8 +20,11 @@ const ALLOWED_REGISTRATION_EMAIL_DOMAINS = new Set([
   'mac.com'
 ])
 
-export const registrationEmailHint
-  = '仅支持 QQ、Gmail、163/126、Outlook/Hotmail、iCloud 等常见邮箱'
+/**
+ * 注册邮箱限制说明的 i18n 键，文案在各语言 `auth.json` 的 `register.emailHint` 里。
+ * 调用方用 `t(registrationEmailHintKey)` 渲染，语言切换时文案随之更新。
+ */
+export const registrationEmailHintKey = 'auth.register.emailHint'
 
 export function isAllowedRegistrationEmail(email: string) {
   const normalized = email.trim().toLowerCase()

@@ -7,8 +7,10 @@ import {
 } from '@/api/notifications'
 import ChatConversationSkeleton from '@/components/notifications/ChatConversationSkeleton.vue'
 import { useNotificationUnread } from '@/composables/realtime/useNotificationUnread'
-import { formatDateTimeShort } from '@/utils/api-time'
+import { parseApiDate } from '@/utils/api-time'
 
+const { t } = useI18n()
+const { formatDateTime, formatNumber } = useLocaleIntl()
 const route = useRoute()
 const router = useRouter()
 const { $api } = useNuxtApp()
@@ -23,7 +25,17 @@ const loginRoute = computed(() => ({
   query: { login: '1', return_to: route.fullPath }
 }))
 
-const formatTime = formatDateTimeShort
+/** 后端时间不带时区，展示时沿用原来的 Asia/Shanghai 时区与字段顺序，月份文字交给 Intl。 */
+const TIME_DISPLAY_OPTIONS: Intl.DateTimeFormatOptions = {
+  month: 'numeric',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Asia/Shanghai'
+}
+const formatTime = (value: string) => (
+  formatDateTime(parseApiDate(value), TIME_DISPLAY_OPTIONS) || t('notifications.timeUnknown')
+)
 
 const loadConversations = async () => {
   if (!isLoggedIn.value || !accessToken.value) return
@@ -33,12 +45,12 @@ const loadConversations = async () => {
     const response = await fetchPrivateConversationList($api, accessToken.value)
     if (!['0', '200'].includes(String(response.code))
       || !Array.isArray(response.data)) {
-      throw new Error(response.message || response.msg || '私聊列表加载失败')
+      throw new Error(response.message || response.msg || t('notifications.chat.errors.conversationList'))
     }
     conversations.value = response.data
     await refreshUnread()
   } catch {
-    loadError.value = '私聊列表加载失败，请稍后重试'
+    loadError.value = t('notifications.chat.errors.conversationList')
   } finally {
     loading.value = false
   }
@@ -79,13 +91,13 @@ watch(isLoggedIn, (loggedIn) => {
           </span>
           <div>
             <p>PRIVATE MESSAGES</p>
-            <h1>私聊</h1>
+            <h1>{{ t('notifications.chat.title') }}</h1>
           </div>
           <strong
             v-if="unread.privateMessage"
             class="chat-sidebar-unread"
           >
-            {{ unread.privateMessage > 99 ? '99+' : unread.privateMessage }}
+            {{ unread.privateMessage > 99 ? '99+' : formatNumber(unread.privateMessage) }}
           </strong>
         </header>
 
@@ -99,7 +111,7 @@ watch(isLoggedIn, (loggedIn) => {
             type="button"
             @click="loadConversations"
           >
-            重试
+            {{ t('common.retry') }}
           </button>
         </div>
 
@@ -129,7 +141,7 @@ watch(isLoggedIn, (loggedIn) => {
               <img
                 class="nn-ring"
                 :src="conversation.avatarUrl || '/yuban.png'"
-                :alt="`${conversation.userName || conversation.account}的头像`"
+                :alt="t('notifications.chat.avatarAlt', { name: conversation.userName || conversation.account })"
               >
               <span class="chat-conversation-copy">
                 <span>
@@ -143,7 +155,7 @@ watch(isLoggedIn, (loggedIn) => {
                   {{ formatTime(conversation.occurredAt) }}
                 </time>
                 <strong v-if="conversation.unreadCount">
-                  {{ conversation.unreadCount > 99 ? '99+' : conversation.unreadCount }}
+                  {{ conversation.unreadCount > 99 ? '99+' : formatNumber(conversation.unreadCount) }}
                 </strong>
               </span>
             </button>
@@ -155,7 +167,7 @@ watch(isLoggedIn, (loggedIn) => {
           class="chat-sidebar-empty"
         >
           <MessageCircle :size="25" />
-          <strong>还没有私聊会话</strong>
+          <strong>{{ t('notifications.chat.conversationsEmpty') }}</strong>
         </div>
       </aside>
 

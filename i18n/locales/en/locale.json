@@ -1,0 +1,13 @@
+{
+  "label": "Language",
+  "switch": "Change language",
+  "choose": "Choose interface language",
+  "names": {
+    "zh-CN": "简体中文",
+    "zh-TW": "繁體中文",
+    "ja": "日本語",
+    "en": "English"
+  },
+  "switchTo": "Switch to {language}",
+  "current": "Current language: {language}"
+}

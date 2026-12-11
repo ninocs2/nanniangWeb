@@ -5,8 +5,15 @@ import {
 
 export type RegistrationAccountStatus = 'idle' | 'checking' | 'available' | 'taken' | 'error'
 
+/**
+ * 注册时的登录账户可用性检查。
+ *
+ * 状态提示文案走 i18n（`auth.validation.*`），因此本组合式函数必须在
+ * 组件 setup 上下文中调用（与 Nuxt 其它组合式函数一致）。
+ */
 export function useRegistrationAccountAvailability() {
   const { $api } = useNuxtApp()
+  const { t } = useI18n()
   const status = ref<RegistrationAccountStatus>('idle')
   const checkedAccount = ref('')
   let requestVersion = 0
@@ -17,9 +24,9 @@ export function useRegistrationAccountAvailability() {
   } | null = null
 
   const statusMessage = computed(() => {
-    if (status.value === 'taken') return '该账户已被占用，请更换一个'
+    if (status.value === 'taken') return t('auth.validation.accountTaken')
     if (status.value === 'error') {
-      return '暂时无法检查账户，提交注册时仍会再次验证'
+      return t('auth.validation.accountCheckFailed')
     }
     return ''
   })

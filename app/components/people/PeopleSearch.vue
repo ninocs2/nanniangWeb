@@ -14,15 +14,21 @@ const props = withDefaults(defineProps<{
   loading?: boolean
   label?: string
 }>(), {
-  placeholder: '搜索人物名称、别名或简介',
+  placeholder: '',
   loading: false,
-  label: '搜索人物'
+  label: ''
 })
 
 const emit = defineEmits<{
   'update:modelValue': [value: string]
   'commit': [value: string]
 }>()
+
+const { t } = useI18n()
+
+/** 调用方没传 placeholder / label 时回退到人物志模块的默认文案。 */
+const placeholderText = computed(() => props.placeholder || t('category.search.placeholder'))
+const labelText = computed(() => props.label || t('category.search.label'))
 
 const text = ref(props.modelValue)
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -69,8 +75,8 @@ onUnmounted(() => {
       type="search"
       inputmode="search"
       autocomplete="off"
-      :placeholder="placeholder"
-      :aria-label="label"
+      :placeholder="placeholderText"
+      :aria-label="labelText"
       class="people-search-input"
       @input="onInput"
       @keyup.enter="flush"
@@ -85,7 +91,7 @@ onUnmounted(() => {
       v-else-if="text"
       type="button"
       class="people-search-clear"
-      aria-label="清除搜索关键字"
+      :aria-label="t('category.search.clear')"
       @click="onClear"
     >
       <X :size="14" />

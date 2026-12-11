@@ -16,10 +16,10 @@ import {
 } from '@/api/interestCircles'
 import {
   circleContentKind,
-  circleKindLabels,
+  circleKindLabelKeys,
   circlePostImages,
-  circleRecruitStatusLabel,
-  formatCircleTime,
+  circleRecruitStatusLabelKey,
+  circleTimeFormat,
   safeCircleAccent
 } from '@/utils/interestCircleUi'
 
@@ -39,6 +39,8 @@ const emit = defineEmits<{
 
 const { $api } = useNuxtApp()
 const { accessToken } = useAuthSession()
+const { t } = useI18n()
+const { formatDateTime, formatNumber } = useLocaleIntl()
 const route = useRoute()
 const post = ref<InterestCirclePost | null>(null)
 const participants = ref<InterestCircleMember[]>([])
@@ -59,6 +61,9 @@ const isFull = computed(() => (
 const isEnded = computed(() => (
   String(post.value?.recruitStatus || '').toUpperCase() === 'ENDED'
 ))
+
+const circleTime = (value: string | null | undefined) => formatDateTime(value, circleTimeFormat)
+const statusLabel = (value: string | null | undefined) => t(circleRecruitStatusLabelKey(value))
 
 const close = () => {
   if (acting.value) return
@@ -197,7 +202,7 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="detail-close"
-            aria-label="关闭"
+            :aria-label="t('circles.detail.close')"
             @click="close"
           >
             <X :size="18" />
@@ -220,18 +225,21 @@ onBeforeUnmount(() => {
               <NuxtLink :to="`/@${post.userAccount}`">
                 <img
                   :src="post.avatarUrl || '/yuban.png'"
-                  :alt="`${post.userName}的头像`"
+                  :alt="t('circles.feed.avatarAlt', { name: post.userName })"
                 >
                 <span>
                   <strong>{{ post.userName }}</strong>
-                  <small>{{ formatCircleTime(post.createdAt) }}</small>
+                  <small>{{ circleTime(post.createdAt) }}</small>
                 </span>
               </NuxtLink>
-              <span class="detail-kind">{{ circleKindLabels[kind] }}</span>
+              <span class="detail-kind">{{ t(circleKindLabelKeys[kind]) }}</span>
             </header>
 
             <h2 id="circle-post-detail-title">
-              {{ post.title || `${circleKindLabels[kind]}内容` }}
+              {{
+                post.title
+                  || t('circles.detail.untitled', { kind: t(circleKindLabelKeys[kind]) })
+              }}
             </h2>
 
             <div
@@ -240,17 +248,22 @@ onBeforeUnmount(() => {
             >
               <span>
                 <CalendarDays :size="15" />
-                {{ post.meetupAt ? formatCircleTime(post.meetupAt) : '时间待补充' }}
+                {{ post.meetupAt ? circleTime(post.meetupAt) : t('circles.detail.timeTbd') }}
               </span>
               <span>
                 <MapPin :size="15" />
-                {{ post.location || '地点待补充' }}
+                {{ post.location || t('circles.detail.locationTbd') }}
               </span>
               <span>
                 <UsersRound :size="15" />
-                {{ post.participantCount || 0 }} / {{ post.capacity || 0 }}
+                {{
+                  t('circles.detail.participantRatio', {
+                    count: formatNumber(post.participantCount || 0),
+                    capacity: formatNumber(post.capacity || 0)
+                  })
+                }}
               </span>
-              <strong>{{ circleRecruitStatusLabel(post.recruitStatus) }}</strong>
+              <strong>{{ statusLabel(post.recruitStatus) }}</strong>
             </div>
 
             <p class="detail-content">
@@ -280,16 +293,16 @@ onBeforeUnmount(() => {
             >
               {{
                 acting
-                  ? '处理中'
+                  ? t('circles.detail.acting')
                   : post.joinedByViewer
-                    ? '取消报名'
+                    ? t('circles.detail.cancelSignup')
                     : isFull
-                      ? '名额已满'
+                      ? t('circles.detail.full')
                       : isEnded
-                        ? '活动已结束'
+                        ? t('circles.detail.ended')
                         : !joined
-                          ? '先加入圈子'
-                          : '报名约玩'
+                          ? t('circles.detail.joinFirst')
+                          : t('circles.detail.signup')
               }}
             </button>
 
@@ -298,8 +311,12 @@ onBeforeUnmount(() => {
               class="participant-section"
             >
               <header>
-                <h3>参与者</h3>
-                <span>{{ post.participantCount || 0 }} 人</span>
+                <h3>{{ t('circles.detail.participantsTitle') }}</h3>
+                <span>{{
+                  t('circles.detail.participantCount', {
+                    count: formatNumber(post.participantCount || 0)
+                  })
+                }}</span>
               </header>
               <div
                 v-if="participants.length"
@@ -312,14 +329,14 @@ onBeforeUnmount(() => {
                 >
                   <img
                     :src="member.avatarUrl || '/yuban.png'"
-                    :alt="`${member.userName}的头像`"
+                    :alt="t('circles.members.avatarAlt', { name: member.userName })"
                     loading="lazy"
                   >
                   <span>{{ member.userName }}</span>
                 </NuxtLink>
               </div>
               <p v-else>
-                还没有人报名。
+                {{ t('circles.detail.noParticipants') }}
               </p>
               <button
                 v-if="participantsHasMore"
@@ -328,7 +345,11 @@ onBeforeUnmount(() => {
                 :disabled="loadingParticipants"
                 @click="loadParticipants()"
               >
-                {{ loadingParticipants ? '加载中' : '更多参与者' }}
+                {{
+                  loadingParticipants
+                    ? t('circles.detail.loadingMore')
+                    : t('circles.detail.loadMore')
+                }}
               </button>
             </section>
           </article>

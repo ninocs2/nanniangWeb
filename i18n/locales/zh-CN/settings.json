@@ -1,0 +1,411 @@
+{
+  "pageTitle": "账户-设置",
+  "title": "设置",
+  "lead": "管理你的公开资料、登录账户和安全设置",
+  "entries": {
+    "publicProfile": "修改头像、昵称、简介和其他公开资料。",
+    "account": "管理第三方绑定、邮箱和登录密码。",
+    "privacy": "控制关系列表、公开内容以及地图位置的可见性。",
+    "verification": "提交社区参与证明，解锁私聊与更精确的属地展示。"
+  },
+  "nav": {
+    "ariaLabel": "设置导航",
+    "publicProfile": "公开资料",
+    "account": "账户",
+    "privacy": "隐私设置",
+    "verification": "同好认证"
+  },
+  "preview": {
+    "ariaLabel": "个人资料预览",
+    "bannerAlt": "用户横幅",
+    "bannerEmpty": "默认横幅未配置",
+    "avatarAlt": "用户头像",
+    "nameEmpty": "未设置昵称",
+    "bioEmpty": "还没有填写个人简介",
+    "email": "绑定邮箱",
+    "birthday": "生日",
+    "orientation": "性取向",
+    "notSet": "未设置"
+  },
+  "profile": {
+    "pageTitle": "账户-公开资料",
+    "title": "公开资料",
+    "lead": "编辑你在网站上公开展示的个人资料",
+    "formTitle": "编辑资料",
+    "formLead": "头像和横幅上传后自动保存，其他文字资料点击保存后更新",
+    "avatarTitle": "头像",
+    "avatarLead": "拖动或缩放图片，确认裁剪后立即保存。导出为 1:1，不超过 2MB。",
+    "avatarChange": "更换头像",
+    "bannerTitle": "横幅",
+    "bannerLead": "选择图片后自动上传并保存。",
+    "bannerChange": "更换横幅",
+    "nickname": "昵称",
+    "birthday": "生日",
+    "orientation": "性取向",
+    "orientationPlaceholder": "请输入",
+    "bio": "个人简介",
+    "bioPlaceholder": "介绍一下自己吧",
+    "bioCounter": "{count}/500",
+    "accountLocked": "账户不支持修改",
+    "submit": "保存资料",
+    "errors": {
+      "sessionExpired": "登录状态已失效",
+      "imageSave": "图片保存失败",
+      "imageUpload": "图片上传失败",
+      "profileSave": "账户资料保存失败"
+    },
+    "toast": {
+      "imageType": "仅支持 PNG、JPEG、WebP、GIF 图片",
+      "imageSize": "图片不能超过 20MB",
+      "avatarSaved": "头像已保存",
+      "bannerSaved": "横幅已保存",
+      "imageFailed": "图片上传或保存失败，请稍后重试",
+      "nicknameRequired": "昵称不能为空",
+      "nicknameTooLong": "昵称不能超过 64 个字符",
+      "bioTooLong": "个人简介不能超过 500 个字符",
+      "saved": "账户资料已保存"
+    }
+  },
+  "account": {
+    "pageTitle": "账户-账户信息",
+    "title": "账户",
+    "lead": "管理登录账户、第三方绑定和安全设置",
+    "info": {
+      "title": "账户信息",
+      "lead": "以下信息用于登录和账户识别",
+      "account": "登录账户",
+      "email": "绑定邮箱",
+      "status": "账户状态",
+      "createdAt": "注册时间"
+    },
+    "status": {
+      "active": "正常",
+      "inactive": "未激活",
+      "coolingDown": "注销冷静期",
+      "deleted": "已注销",
+      "disabled": "已停用"
+    },
+    "binding": {
+      "title": "第三方账号",
+      "lead": "绑定后可使用对应平台登录当前账户",
+      "loading": "正在读取绑定状态…",
+      "loadFailed": "绑定状态读取失败",
+      "reading": "读取中…",
+      "unbound": "未绑定",
+      "bound": "已绑定",
+      "boundWith": "已绑定 {provider}",
+      "unbind": "解除绑定",
+      "bindNow": "立即绑定",
+      "confirmTitle": "解除第三方绑定",
+      "confirmMessage": "确定解除 {provider} 绑定吗？",
+      "errorLoad": "绑定状态加载失败",
+      "errorStart": "无法发起绑定",
+      "errorInvalidUrl": "第三方绑定地址无效",
+      "toastStartFailed": "无法发起第三方账号绑定，请稍后重试",
+      "toastInvalid": "第三方账号绑定请求已失效，请重新发起绑定",
+      "toastInvalidResponse": "第三方账号绑定响应无效，请重新发起绑定",
+      "toastBound": "{provider} 绑定成功",
+      "toastUnbound": "{provider} 已解除绑定",
+      "toastUnbindFailed": "解除绑定失败"
+    },
+    "email": {
+      "title": "更换邮箱",
+      "lead": "新邮箱需要验证码确认，修改时需要输入当前密码",
+      "action": "更换邮箱",
+      "field": "新邮箱",
+      "password": "当前密码",
+      "code": "邮箱验证码",
+      "send": "发送验证码",
+      "sending": "发送中…",
+      "submit": "确认更换",
+      "errorCode": "验证码发送失败",
+      "errorChange": "邮箱更换失败",
+      "toastInvalid": "请输入正确的新邮箱",
+      "toastPasswordRequired": "请输入当前密码",
+      "toastCodeInvalid": "请输入 6 位数字验证码",
+      "toastCodeSent": "验证码已发送到新邮箱",
+      "toastChanged": "邮箱已更换"
+    },
+    "password": {
+      "title": "修改密码",
+      "lead": "密码至少 8 位，仅限字母和数字，且两者均需出现",
+      "action": "修改密码",
+      "current": "当前密码",
+      "new": "新密码",
+      "confirm": "确认新密码",
+      "submit": "修改密码",
+      "errorChange": "密码修改失败",
+      "toastPasswordRequired": "请输入当前密码",
+      "toastWeak": "新密码至少 8 位，只能包含字母和数字，且两者均需出现",
+      "toastMismatch": "两次输入的新密码不一致",
+      "toastChanged": "密码已修改"
+    },
+    "deletion": {
+      "title": "注销账户",
+      "lead": "验证当前密码和绑定邮箱后，账户将进入 7 天注销冷静期",
+      "action": "申请注销",
+      "warningTitle": "提交后账户将无法正常使用",
+      "warningLine1": "7 天内使用正确密码、邮箱验证码或已绑定的第三方账号成功登录，会立即撤销注销申请并恢复账户。错误密码或无效验证码不会撤销申请。",
+      "warningLine2": "7 天后账户将自动注销：登录信息、邮箱、昵称、头像和个人资料会被清除，已发布内容将以“已注销用户”保留，避免破坏其他用户的关联记录。",
+      "target": "验证码将发送至",
+      "password": "当前密码",
+      "code": "邮箱验证码",
+      "send": "发送验证码",
+      "sending": "发送中…",
+      "acknowledge": "我已了解注销冷静期规则，并确认需要注销当前账户",
+      "submit": "确认提交注销申请",
+      "submitting": "提交中…",
+      "errorCode": "验证码发送失败",
+      "errorSubmit": "注销申请提交失败",
+      "toastPasswordRequired": "请输入当前密码",
+      "toastCodeInvalid": "请输入 6 位数字验证码",
+      "toastAcknowledge": "请确认已了解注销冷静期规则",
+      "toastCodeSent": "验证码已发送至 {email}",
+      "toastCodeSentFallback": "验证码已发送至当前绑定邮箱",
+      "toastSubmitted": "注销申请已提交，预计于 {time} 注销。冷静期内使用正确凭据登录将撤销申请。",
+      "toastSubmittedNoTime": "注销申请已提交。冷静期内使用正确凭据登录将撤销申请。"
+    }
+  },
+  "privacy": {
+    "pageTitle": "账户-隐私设置",
+    "title": "隐私设置",
+    "lead": "分别决定其他用户能否查看你的关系列表、公开内容和地图位置",
+    "likes": {
+      "title": "允许查看我的喜欢",
+      "lead": "开启后，其他用户可以查看你公开喜欢的动态；关闭后仅你自己可见。"
+    },
+    "favorites": {
+      "title": "允许查看我的收藏",
+      "lead": "开启后，其他用户可以查看你公开收藏的动态；关闭后仅你自己可见。"
+    },
+    "following": {
+      "title": "允许查看我的关注列表",
+      "lead": "关闭后，其他用户无法查看你关注了哪些用户，仅你自己可见。"
+    },
+    "followers": {
+      "title": "允许查看我的粉丝列表",
+      "lead": "关闭后，其他用户无法查看关注你的用户列表，仅你自己可见。"
+    },
+    "location": {
+      "title": "在聚集地地图显示我的位置",
+      "lead": "开启后，后续接入的聚集地地图可以根据你保存的经纬度显示位置；关闭后坐标保留但不会对外展示。"
+    },
+    "social": {
+      "title": "公开我的 GitHub 与 X 主页",
+      "lead": "开启后，其他用户可以在你的空间看到已绑定的 GitHub/X 主页链接；关闭后不会公开展示第三方主页。"
+    },
+    "cityIp": {
+      "title": "市级 IP 属地展示",
+      "lead": "即使完成同好认证，未开启此项时其他用户仍只能看到省级属地；开启后属地展示精确到城市。",
+      "disabled": "同好认证当前未开启，此项不会生效。",
+      "loading": "正在读取当前认证状态…",
+      "approved": "你已通过同好认证，开关修改后立即生效。",
+      "pending": "认证通过后生效；当前状态：{status}。",
+      "statusFallback": "尚未申请",
+      "errorSave": "属地展示设置保存失败",
+      "toastEnabled": "已开启市级属地展示",
+      "toastDisabled": "已关闭市级属地展示"
+    },
+    "locationPanel": {
+      "label": "地图位置",
+      "empty": "尚未设置地图位置",
+      "resolved": "已获取当前位置",
+      "hint": "需要获取定位权限。公开你的位置时，我们会在这个坐标上做模糊处理。",
+      "locating": "定位中…",
+      "locate": "获取当前位置",
+      "relocate": "重新获取位置",
+      "clear": "清除",
+      "toastLocated": "当前位置已获取，保存后生效",
+      "toastNeedLocation": "请先获取当前位置",
+      "errorUnsupported": "当前浏览器不支持获取位置",
+      "errorInsecure": "获取位置需要 HTTPS 安全连接",
+      "errorDenied": "定位权限被拒绝，请在浏览器设置中允许定位",
+      "errorTimeout": "定位超时，请稍后重试",
+      "errorUnknown": "无法获取当前位置，请稍后重试",
+      "errorResolve": "无法查询当前位置，请检查地图配置后重试"
+    },
+    "save": "保存隐私设置",
+    "toast": {
+      "saved": "隐私设置已保存",
+      "sessionExpired": "登录状态已失效，请重新登录",
+      "errorSave": "隐私设置保存失败"
+    }
+  },
+  "verification": {
+    "pageTitle": "同好认证",
+    "title": "同好认证",
+    "lead": "提交社群参与证明，申请成为认证同好。",
+    "disabled": {
+      "title": "同好认证当前未开启",
+      "lead": "本站暂未开启同好认证。",
+      "note": "开启前不会收集任何社区参与证明。"
+    },
+    "loadFailed": {
+      "title": "同好认证状态加载失败"
+    },
+    "intro": {
+      "title": "关于同好认证",
+      "lead": "用于确认你参与相关兴趣社群，不核验现实身份。",
+      "interest": "选择社群类型并填写参与情况。",
+      "proof": "提交至少一份可核验的证明材料。",
+      "noIdentity": "无需身份证、自拍或医疗资料。",
+      "reviewOnly": "认证材料仅供审核人员查看。"
+    },
+    "status": {
+      "unknown": "未知状态",
+      "pendingTitle": "审核中",
+      "pendingLead": "申请已提交，请等待审核结果。",
+      "approvedTitle": "认证成功",
+      "approvedLead": "你已获得同好认证，可以使用认证成员功能。",
+      "approvedBadge": "已认证同好",
+      "approvedBadgeHint": "徽标将显示在个人空间。",
+      "reviewerOnly": "材料仅对审核员可见。",
+      "edit": "修改资料",
+      "collapse": "收起表单",
+      "approvedNote": "重新提交后会回到审核中，徽标暂时失效。",
+      "unsupportedTitle": "同好认证状态：{status}",
+      "unsupportedLead": "当前状态暂不支持页面操作，请刷新或联系管理员。"
+    },
+    "facts": {
+      "submittedAt": "提交时间",
+      "reviewedAt": "通过时间",
+      "reviewer": "审核人",
+      "interestTypes": "社群类型",
+      "proofs": "证明材料",
+      "submissionCount": "提交次数",
+      "proofCount": "{count} 份",
+      "submissionTimes": "{count} 次"
+    },
+    "form": {
+      "editTitle": "修改资料",
+      "submitTitle": "提交认证",
+      "rejectedLead": "根据审核意见修改材料后重新提交。",
+      "lead": "提交后进入审核，审核期间不能修改。",
+      "submitting": "提交中…",
+      "resubmit": "重新提交",
+      "submit": "提交认证",
+      "busy": "材料处理中，请稍候",
+      "interestTypes": "社群类型",
+      "interestHint": "可选择 1–3 项，已选 {count} 项。",
+      "statement": "兴趣介绍与参与情况",
+      "statementPlaceholder": "介绍你参与的相关社群、活动或讨论。",
+      "statementHint": "{length} / 1000 字，至少 20 字。",
+      "motivation": "申请原因",
+      "motivationPlaceholder": "简要说明申请同好认证的原因。",
+      "motivationHint": "{length} / 500 字，至少 10 字。",
+      "imageTitle": "图片证明",
+      "imageTip": "请遮挡手机号、他人信息及无关聊天内容。",
+      "linkTitle": "外部链接证明",
+      "linkLabel": "链接证明",
+      "proofType": "证明类型",
+      "proofTypePlaceholder": "请选择类型",
+      "uploadImage": "上传图片",
+      "uploading": "上传中…",
+      "addLink": "添加链接",
+      "adding": "添加中…",
+      "limitReached": "已达上限",
+      "imageAlt": "证明材料本地预览",
+      "uploaded": "已上传",
+      "localPreview": "本地预览",
+      "linkAria": "证明材料链接地址",
+      "emptyImages": "暂无图片证明。",
+      "emptyLinks": "暂无链接证明，可添加公开主页、作品或活动链接。",
+      "proofsHint": "至少提交一份图片或链接证明，当前 {count} 份。",
+      "consent": "我已阅读并同意将材料用于同好认证审核。",
+      "rejectFallbackTitle": "审核未通过",
+      "rejectResubmitLead": "请根据审核意见补充相关证明。",
+      "rejectLead": "请查看审核意见，修改材料后重新提交。"
+    },
+    "errors": {
+      "sessionExpired": "登录状态已失效，请重新登录",
+      "loadFailed": "同好认证状态加载失败",
+      "loadFailedRetry": "同好认证状态加载失败，请稍后重试",
+      "imageType": "仅支持 PNG、JPEG、WebP 格式的图片",
+      "imageSize": "单张图片不能超过 8MB",
+      "imageLimit": "最多上传 {count} 张图片",
+      "imageTypeRequired": "请选择图片类型",
+      "uploadFailed": "上传失败",
+      "badImage": "证明材料返回格式异常",
+      "deleteFailed": "删除失败",
+      "linkLimit": "最多添加 {count} 个链接",
+      "linkInvalid": "请填写以 http:// 或 https:// 开头的链接",
+      "linkTypeRequired": "请选择链接类型",
+      "addFailed": "添加失败",
+      "interestLimit": "最多选择 3 个社群类型",
+      "interestRequired": "请选择 1–3 个社群类型",
+      "statementLength": "兴趣介绍与参与情况需要 20-1000 字",
+      "motivationLength": "申请原因需要 10-500 字",
+      "proofRequired": "请至少提交一份图片或链接证明",
+      "consentRequired": "请先阅读并勾选隐私授权",
+      "formInvalid": "请检查表单内容",
+      "submitFailed": "提交失败"
+    },
+    "toast": {
+      "imageUploaded": "图片已上传",
+      "deleted": "已删除",
+      "linkAdded": "链接已添加",
+      "submitted": "已提交，请等待审核"
+    },
+    "privacy": {
+      "title": "隐私保护",
+      "reviewerOnly": "认证材料仅供有审核权限的管理员查看，不会公开展示。",
+      "noSensitive": "请勿提交身份证、医疗资料或他人的私人信息。",
+      "purposeOnly": "材料仅用于同好认证审核。"
+    }
+  },
+  "totp": {
+    "title": "TOTP 验证器",
+    "lead": "使用验证器 App 为密码、邮箱验证码和第三方登录增加第二重验证。",
+    "enabled": "已启用",
+    "disabled": "未启用",
+    "summaryEnabled": "登录时还需要输入验证器中每 30 秒变化的 6 位代码。",
+    "summaryDisabled": "启用后，即使密码或第三方账号泄露，也需要验证器代码才能登录。",
+    "start": "开始设置",
+    "disable": "关闭验证器",
+    "currentPassword": "当前密码",
+    "generate": "生成验证器密钥",
+    "generating": "生成中…",
+    "qrAlt": "TOTP 验证器二维码",
+    "scanTitle": "扫描二维码",
+    "scanLead": "使用 Google Authenticator、Microsoft Authenticator 或其他 TOTP App 扫描。",
+    "copySecretAria": "复制验证器密钥",
+    "code": "验证器代码",
+    "codePlaceholder": "输入 6 位数字",
+    "verify": "验证并启用",
+    "verifying": "验证中…",
+    "disableWarning": "关闭后，登录将不再要求验证器代码。",
+    "currentCode": "当前验证器代码",
+    "confirmDisable": "确认关闭验证器",
+    "disabling": "关闭中…",
+    "errors": {
+      "passwordRequired": "请输入当前密码",
+      "codeRequired": "请输入 6 位验证器代码",
+      "currentCodeRequired": "请输入当前验证器代码",
+      "setupFailed": "无法生成验证器密钥",
+      "enableFailed": "验证器启用失败",
+      "disableFailed": "验证器关闭失败"
+    },
+    "toast": {
+      "scanQr": "请用验证器 App 扫描二维码",
+      "enabled": "TOTP 验证器已启用",
+      "disabled": "TOTP 验证器已关闭",
+      "secretCopied": "密钥已复制",
+      "copyFailed": "复制失败，请手动选择密钥"
+    }
+  },
+  "avatarCrop": {
+    "title": "裁剪头像",
+    "lead": "按住左键拖动，滚轮缩放。圆形区域就是头像，导出为 1:1，不超过 2MB。",
+    "confirm": "使用此头像",
+    "processing": "处理中…",
+    "errors": {
+      "exportFailed": "无法导出图片",
+      "tooLarge": "图片压缩后仍超过 2MB",
+      "notReady": "图片还没准备好，请稍后再试",
+      "compressFailed": "无法把图片压到 2MB 以内，请换一张再试"
+    }
+  },
+  "kyc": {
+    "redirecting": "正在前往同好认证页面…"
+  }
+}

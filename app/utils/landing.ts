@@ -6,14 +6,7 @@ import { parseDynamicDate } from '@/utils/dynamic-time'
 import { normalizeHomeFeed } from '@/utils/home-feed'
 import type { HeatDot, HomeFeed, LandingMedia } from '@/types/landing'
 
-const countFormatter = new Intl.NumberFormat('zh-CN')
-
 const SUPPORTING_LIMIT = 2
-
-/** 首页所有人数展示都走这里，保证格式一致。 */
-export function formatCount(value: number): string {
-  return countFormatter.format(Math.max(0, Math.trunc(value)))
-}
 
 /** 时间只用于排序，展示交给 formatDynamicRelativeTime。 */
 function timeOf(item: DynamicItem): number {
@@ -94,7 +87,7 @@ export function collectGallery(items: DynamicItem[], limit = 6): LandingMedia[] 
         : null
       gallery.push({
         url: cover.url,
-        alt: cover.isVideo ? '社区动态视频缩略图' : '社区动态图片',
+        altKey: cover.isVideo ? 'landing.media.videoThumbnailAlt' : 'landing.media.imageAlt',
         isVideo: cover.isVideo,
         ratio: ratio && Number.isFinite(ratio) ? ratio : null
       })

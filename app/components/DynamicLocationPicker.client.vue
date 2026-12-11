@@ -21,6 +21,9 @@ const emit = defineEmits<{
   'update:modelValue': [value: DynamicLocation | null]
 }>()
 
+const { t } = useI18n()
+const { formatNumber } = useLocaleIntl()
+
 interface SearchResult {
   id: string
   name: string
@@ -37,7 +40,9 @@ const results = ref<SearchResult[]>([])
 const loading = ref(false)
 const locating = ref(false)
 const searching = ref(false)
-const errorMessage = ref('')
+/** 错误提示只存 i18n 键，切换语言时文案跟着变。 */
+const errorKey = ref('')
+const errorMessage = computed(() => (errorKey.value ? t(errorKey.value) : ''))
 let map: any
 let marker: any
 let geocoder: any
@@ -147,7 +152,7 @@ async function applyCoordinates(longitude: number, latitude: number) {
 function locateCurrent() {
   if (locating.value || !window.AMap) return
   locating.value = true
-  errorMessage.value = ''
+  errorKey.value = ''
   window.AMap.plugin(['AMap.Geolocation'], () => {
     try {
       const geolocation = new window.AMap.Geolocation({
@@ -164,14 +169,14 @@ function locateCurrent() {
       geolocation.getCurrentPosition((status: string, result: any) => {
         if (status !== 'complete') {
           locating.value = false
-          errorMessage.value = '无法获取当前位置，可以搜索地点或点击地图选择'
+          errorKey.value = 'map.picker.geolocationFailed'
           return
         }
         const longitude = toCoordinate(result?.position?.getLng?.() ?? result?.position?.lng)
         const latitude = toCoordinate(result?.position?.getLat?.() ?? result?.position?.lat)
         if (longitude === null || latitude === null) {
           locating.value = false
-          errorMessage.value = '当前位置数据无效'
+          errorKey.value = 'map.picker.invalidLocation'
           return
         }
         const component = result?.addressComponent ?? {}
@@ -193,7 +198,7 @@ function locateCurrent() {
       })
     } catch {
       locating.value = false
-      errorMessage.value = '定位失败，请稍后重试'
+      errorKey.value = 'map.picker.locateFailed'
     }
   })
 }
@@ -202,7 +207,7 @@ function searchNearby() {
   const text = keyword.value.trim()
   if (!text || searching.value || !window.AMap) return
   searching.value = true
-  errorMessage.value = ''
+  errorKey.value = ''
   const center = props.modelValue
     ? [props.modelValue.longitude, props.modelValue.latitude]
     : (() => {
@@ -217,7 +222,7 @@ function searchNearby() {
       searching.value = false
       if (status !== 'complete') {
         results.value = []
-        errorMessage.value = '附近地点搜索失败，请稍后重试'
+        errorKey.value = 'map.picker.searchFailed'
         return
       }
       const pois = Array.isArray(result?.poiList?.pois) ? result.poiList.pois : []
@@ -227,7 +232,7 @@ function searchNearby() {
         if (longitude === null || latitude === null) return []
         return [{
           id: String(poi.id ?? `${longitude}-${latitude}-${index}`),
-          name: String(poi.name ?? '未命名地点'),
+          name: String(poi.name ?? t('map.picker.untitled')),
           address: [poi.pname, poi.cityname, poi.adname, poi.address]
             .filter(Boolean)
             .join(' '),
@@ -237,11 +242,11 @@ function searchNearby() {
           adcode: normalizeAdcode(poi.adcode)
         }]
       })
-      if (!results.value.length) errorMessage.value = '附近没有找到相关地点'
+      if (!results.value.length) errorKey.value = 'map.picker.searchEmpty'
     })
   } catch {
     searching.value = false
-    errorMessage.value = '附近地点搜索失败，请稍后重试'
+    errorKey.value = 'map.picker.searchFailed'
   }
 }
 
@@ -263,7 +268,7 @@ function selectResult(result: SearchResult) {
 async function initialize() {
   if (!container.value) return
   if (!props.amapKey) {
-    errorMessage.value = '未配置高德地图 Key'
+    errorKey.value = 'map.picker.missingKey'
     return
   }
   loading.value = true
@@ -299,7 +304,7 @@ async function initialize() {
       locateCurrent()
     }
   } catch {
-    errorMessage.value = '高德地图加载失败，请检查 Key、安全密钥和域名白名单'
+    errorKey.value = 'map.picker.mapLoadFailed'
   } finally {
     loading.value = false
   }
@@ -328,8 +333,8 @@ onBeforeUnmount(() => {
         <input
           v-model="keyword"
           type="search"
-          placeholder="搜索当前位置附近的地点"
-          aria-label="搜索附近地点"
+          :placeholder="t('map.picker.searchPlaceholder')"
+          :aria-label="t('map.picker.searchLabel')"
           @keydown.enter.prevent="searchNearby"
         >
       </div>
@@ -340,7 +345,7 @@ onBeforeUnmount(() => {
         @click="searchNearby"
       >
         <Search :size="15" />
-        {{ searching ? '搜索中…' : '搜索附近' }}
+        {{ searching ? t('map.picker.searching') : t('map.picker.search') }}
       </button>
       <button
         type="button"
@@ -349,7 +354,7 @@ onBeforeUnmount(() => {
         @click="locateCurrent"
       >
         <LocateFixed :size="15" />
-        {{ locating ? '定位中…' : '当前位置' }}
+        {{ locating ? t('map.picker.locating') : t('map.picker.locate') }}
       </button>
     </div>
 
@@ -368,7 +373,7 @@ onBeforeUnmount(() => {
           <span>
             <strong>{{ result.name }}</strong>
             <small>{{ result.address }}</small>
-            <em v-if="result.distance !== null">{{ result.distance }} 米</em>
+            <em v-if="result.distance !== null">{{ t('map.picker.distanceMeters', { distance: formatNumber(result.distance) }) }}</em>
           </span>
         </button>
         <p
@@ -385,13 +390,13 @@ onBeforeUnmount(() => {
           ref="container"
           class="location-map"
           role="application"
-          aria-label="高德地图，可拖动标记微调动态位置"
+          :aria-label="t('map.picker.mapLabel')"
         />
         <div
           v-if="loading"
           class="map-overlay"
         >
-          正在加载高德地图…
+          {{ t('map.mapLoading') }}
         </div>
       </div>
     </div>
@@ -407,7 +412,7 @@ onBeforeUnmount(() => {
       v-else
       class="selected-location selected-location--empty"
     >
-      搜索附近地点，或点击地图和拖动标记选择位置
+      {{ t('map.picker.hint') }}
     </p>
   </section>
 </template>

@@ -12,6 +12,9 @@ const props = defineProps<{
   categories: PeopleCategory[]
 }>()
 
+const { t } = useI18n()
+const { formatNumber } = useLocaleIntl()
+
 const indexCategories = computed(() => props.categories.slice(0, 6))
 
 const totalPeople = computed(() => (
@@ -22,10 +25,11 @@ const padIndex = (value: number) => String(value).padStart(2, '0')
 
 const accentOf = (category: PeopleCategory) => category.accentColor?.trim() || undefined
 
+/** 可信度分级：样式标记固定，文案只存 i18n 键。 */
 const legend = [
-  { key: 'fact', label: '已证实事实', note: '有可核查来源' },
-  { key: 'statement', label: '公开评论', note: '公开发表的说法' },
-  { key: 'unverified', label: '未经证实', note: '仅作待查线索' }
+  { key: 'fact', labelKey: 'landing.archive.legend.fact.label', noteKey: 'landing.archive.legend.fact.note' },
+  { key: 'statement', labelKey: 'landing.archive.legend.statement.label', noteKey: 'landing.archive.legend.statement.note' },
+  { key: 'unverified', labelKey: 'landing.archive.legend.unverified.label', noteKey: 'landing.archive.legend.unverified.note' }
 ]
 </script>
 
@@ -43,7 +47,7 @@ const legend = [
         >
           <span class="archive__index">04</span>
           <span class="archive__eyebrow-line" />
-          <span>人物志 · PEOPLE ARCHIVE</span>
+          <span>{{ t('landing.archive.eyebrow') }}</span>
         </p>
 
         <div class="archive__title-row">
@@ -52,14 +56,14 @@ const legend = [
             data-reveal
             style="--reveal-delay: 60ms"
           >
-            每个圈子里，<em>都有几个神人。</em>
+            {{ t('landing.archive.titleLead') }}<em>{{ t('landing.archive.titleAccent') }}</em>
           </h2>
           <p
             class="archive__hint"
             data-reveal
             style="--reveal-delay: 120ms"
           >
-            档案 · 出处 · 可信度
+            {{ t('landing.archive.hint') }}
           </p>
         </div>
       </header>
@@ -70,13 +74,12 @@ const legend = [
           data-reveal
         >
           <p class="archive__desc">
-            人物志把各圈子里被反复提起的人收进同一份档案：他们做过什么、被谁记住、哪些说法有出处。
-            分类按圈子划分，每条记录都标注可信度——传闻和事实分开写。
+            {{ t('landing.archive.description') }}
           </p>
 
           <ul
             class="archive__legend"
-            aria-label="记录可信度分级"
+            :aria-label="t('landing.archive.legendLabel')"
           >
             <li
               v-for="item in legend"
@@ -87,8 +90,8 @@ const legend = [
                 class="archive__legend-dot"
                 aria-hidden="true"
               />
-              <strong>{{ item.label }}</strong>
-              <small>{{ item.note }}</small>
+              <strong>{{ t(item.labelKey) }}</strong>
+              <small>{{ t(item.noteKey) }}</small>
             </li>
           </ul>
 
@@ -96,7 +99,7 @@ const legend = [
             to="/people"
             class="archive__link"
           >
-            打开人物志
+            {{ t('landing.archive.link') }}
             <ArrowRight
               :size="15"
               aria-hidden="true"
@@ -106,20 +109,20 @@ const legend = [
 
         <nav
           class="archive__sheet"
-          aria-label="人物志分类索引"
+          :aria-label="t('landing.archive.sheetLabel')"
           data-reveal
           style="--reveal-delay: 110ms"
         >
           <p class="archive__sheet-head">
-            <span>分类索引</span>
+            <span>{{ t('landing.archive.sheetTitle') }}</span>
             <span
               v-if="categories.length"
               class="archive__sheet-meta"
-            >{{ categories.length }} 个分类 · {{ totalPeople }} 人已收录</span>
+            >{{ t('landing.archive.sheetMeta', { categories: formatNumber(categories.length), people: formatNumber(totalPeople) }) }}</span>
             <span
               v-else
               class="archive__sheet-meta"
-            >索引整理中</span>
+            >{{ t('landing.archive.sheetMetaEmpty') }}</span>
           </p>
 
           <ol
@@ -141,7 +144,7 @@ const legend = [
                   <strong>{{ category.name }}</strong>
                   <small>{{ category.subtitle || category.summary }}</small>
                 </span>
-                <span class="archive__row-count">{{ category.personCount }} 人</span>
+                <span class="archive__row-count">{{ t('landing.archive.rowCount', { count: formatNumber(category.personCount) }) }}</span>
                 <ArrowUpRight
                   :size="14"
                   class="archive__row-arrow"
@@ -155,7 +158,7 @@ const legend = [
             v-else
             class="archive__empty"
           >
-            分类还在整理。可以先打开人物志，看看已经归档的条目。
+            {{ t('landing.archive.empty') }}
           </p>
 
           <NuxtLink
@@ -163,7 +166,7 @@ const legend = [
             to="/people"
             class="archive__sheet-more"
           >
-            查看全部 {{ categories.length }} 个分类
+            {{ t('landing.archive.viewAll', { count: formatNumber(categories.length) }) }}
           </NuxtLink>
         </nav>
       </div>

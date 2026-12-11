@@ -6,31 +6,38 @@ import {
   type PeopleProfileDetail
 } from '@/api/people'
 import { useSystemConfig } from '@/api/system'
+import { CONTENT_LOCALES, type ContentLocale } from '@/composables/i18n/useContentLocale'
 import {
   buildPeoplePersonJsonLd,
   buildPeoplePersonSeo,
-  normalizeSiteBase,
   pickDefaultShareImage
 } from '@/utils/people-seo'
+import { normalizeSiteBase } from '@/utils/site-url'
 
 definePageMeta({
-  title: '人物档案'
+  titleKey: 'seo.pages.person'
 })
 
 const route = useRoute()
+const { t } = useI18n()
+const { contentLocale } = useContentLocale()
+const { formatNumber } = useLocaleIntl()
 const { $api } = useNuxtApp()
 const { data: systemConfig } = await useSystemConfig()
 
 const categorySlug = String(route.params.category ?? '').trim()
 const personSlug = String(route.params.person ?? '').trim()
 if (!categorySlug || !personSlug) {
-  throw createError({ statusCode: 404, statusMessage: '人物不存在' })
+  throw createError({ statusCode: 404, statusMessage: t('people.error.personNotFound') })
 }
 
+/**
+ * 人物档案按内容语言加载；key 带 locale，切换语言后自动重新请求。
+ */
 const { data, error } = await useAsyncData(
-  `people-person:${categorySlug}:${personSlug}`,
-  () => fetchPeopleProfileInCategory($api, categorySlug, personSlug),
-  { server: true, lazy: false }
+  () => `people-person:${categorySlug}:${personSlug}:${contentLocale.value}`,
+  () => fetchPeopleProfileInCategory($api, categorySlug, personSlug, contentLocale.value),
+  { server: true, lazy: false, watch: [contentLocale] }
 )
 
 /**
@@ -42,13 +49,15 @@ if (import.meta.server) {
     const statusCode = error.value.statusCode === 404 ? 404 : 502
     throw createError({
       statusCode,
-      statusMessage: statusCode === 404 ? '人物不存在或不属于该分类' : '人物档案加载失败'
+      statusMessage: statusCode === 404
+        ? t('people.error.personNotFound')
+        : t('people.error.personLoadFailed')
     })
   }
 
   const serverPayload = data.value
   if (!serverPayload || !['0', '200'].includes(String(serverPayload.code)) || !serverPayload.data) {
-    throw createError({ statusCode: 502, statusMessage: '人物档案数据无效' })
+    throw createError({ statusCode: 502, statusMessage: t('people.error.personInvalid') })
   }
 }
 
@@ -71,18 +80,18 @@ const introParagraphs = computed(() => (
     .filter(Boolean)
 ))
 
-/** 目录只列出页面上真实存在的分区。 */
+/** 目录只列出页面上真实存在的分区，标题走 i18n。 */
 const sections = computed(() => {
   const list: Array<{ id: string, label: string }> = []
   const current = profile.value
   if (!current) return list
-  list.push({ id: 'introduction', label: '人物简介' })
-  if (current.experiences.length) list.push({ id: 'experience', label: '人物经历' })
-  if (current.milestones.length) list.push({ id: 'milestones', label: '重要事件' })
-  if (current.statements.length) list.push({ id: 'statements', label: '公开言论' })
-  if (current.works.length) list.push({ id: 'works', label: '作品' })
-  if (current.controversies.length) list.push({ id: 'controversy', label: '公开争议' })
-  if (current.references.length) list.push({ id: 'references', label: '参考资料' })
+  list.push({ id: 'introduction', label: t('people.sections.introduction') })
+  if (current.experiences.length) list.push({ id: 'experience', label: t('people.sections.experiences') })
+  if (current.milestones.length) list.push({ id: 'milestones', label: t('people.sections.milestones') })
+  if (current.statements.length) list.push({ id: 'statements', label: t('people.sections.statements') })
+  if (current.works.length) list.push({ id: 'works', label: t('people.sections.works') })
+  if (current.controversies.length) list.push({ id: 'controversy', label: t('people.sections.controversies') })
+  if (current.references.length) list.push({ id: 'references', label: t('people.sections.references') })
   return list
 })
 
@@ -94,6 +103,25 @@ const seoBaseUrl = normalizeSiteBase(runtimeConfig.public.siteUrl)
   || normalizeSiteBase(requestUrl.origin)
 const shareFallback = pickDefaultShareImage(systemConfig.value)
 
+/** 该档案真实存在的语言版本（原文语言 + 后端确认有译文的语言）。 */
+const availableLocales = computed<ContentLocale[]>(() => {
+  const current = profile.value
+  const available = new Set<ContentLocale>(['zh-CN', contentLocale.value])
+  if (current?.availableLocales) {
+    for (const locale of CONTENT_LOCALES) {
+      if (current.availableLocales.includes(locale)) available.add(locale)
+    }
+  }
+  return CONTENT_LOCALES.filter(locale => available.has(locale))
+})
+
+const seoContext = computed(() => ({
+  locale: contentLocale.value,
+  t,
+  baseUrl: seoBaseUrl,
+  fallbackImage: shareFallback
+}))
+
 const personSeo = computed(() => {
   const current = profile.value
   if (!current) {
@@ -101,24 +129,23 @@ const personSeo = computed(() => {
     return {
       path: `/people/${encodeURIComponent(categorySlug)}/${encodeURIComponent(personSlug)}`,
       payload: {
-        title: '人物档案 - 男娘网',
-        description: '男娘网人物志的人物档案页面正在加载。',
+        title: t('seo.people.loading.personTitle'),
+        description: t('seo.people.loading.personDescription'),
         image: '',
-        imageAlt: '男娘网人物志',
+        imageAlt: t('seo.people.homeImageAlt'),
         indexable: false
       },
-      ogType: 'profile' as const
+      ogType: 'profile' as const,
+      locales: availableLocales.value
     }
   }
-  const seoPayload = buildPeoplePersonSeo(current, {
-    baseUrl: seoBaseUrl,
-    fallbackImage: shareFallback
-  })
+  const seoPayload = buildPeoplePersonSeo(current, seoContext.value)
   return {
     path: `/people/${encodeURIComponent(current.categorySlug)}/${encodeURIComponent(current.slug)}`,
     payload: seoPayload,
     ogType: 'profile' as const,
-    jsonLd: buildPeoplePersonJsonLd(current, seoBaseUrl, seoPayload)
+    locales: availableLocales.value,
+    jsonLd: buildPeoplePersonJsonLd(current, seoContext.value, seoPayload)
   }
 })
 
@@ -138,6 +165,11 @@ usePeopleSeo(() => personSeo.value)
         data-reveal
       />
 
+      <ContentLocaleNotice
+        :translated="profile.translated"
+        :locale="profile.locale"
+      />
+
       <div class="people-detail-body">
         <main class="people-detail-main">
           <section
@@ -146,7 +178,7 @@ usePeopleSeo(() => personSeo.value)
             data-reveal
           >
             <div class="people-section-head">
-              <h2>人物简介</h2>
+              <h2>{{ t('people.sections.introduction') }}</h2>
             </div>
             <div
               v-if="introParagraphs.length"
@@ -163,7 +195,7 @@ usePeopleSeo(() => personSeo.value)
               v-else
               class="people-note"
             >
-              这份档案还没有整理简介。
+              {{ t('people.notes.introductionEmpty') }}
             </p>
           </section>
 
@@ -174,8 +206,8 @@ usePeopleSeo(() => personSeo.value)
             data-reveal
           >
             <div class="people-section-head">
-              <h2>人物经历</h2>
-              <span class="people-section-aside">{{ profile.experiences.length }} 条记录</span>
+              <h2>{{ t('people.sections.experiences') }}</h2>
+              <span class="people-section-aside">{{ t('people.counts.records', { count: formatNumber(profile.experiences.length) }) }}</span>
             </div>
             <PeopleTimeline
               :entries="profile.experiences"
@@ -190,8 +222,8 @@ usePeopleSeo(() => personSeo.value)
             data-reveal
           >
             <div class="people-section-head">
-              <h2>重要事件</h2>
-              <span class="people-section-aside">{{ profile.milestones.length }} 条记录</span>
+              <h2>{{ t('people.sections.milestones') }}</h2>
+              <span class="people-section-aside">{{ t('people.counts.records', { count: formatNumber(profile.milestones.length) }) }}</span>
             </div>
             <PeopleTimeline
               :entries="profile.milestones"
@@ -206,11 +238,11 @@ usePeopleSeo(() => personSeo.value)
             data-reveal
           >
             <div class="people-section-head">
-              <h2>公开言论</h2>
-              <span class="people-section-aside">{{ profile.statements.length }} 条记录</span>
+              <h2>{{ t('people.sections.statements') }}</h2>
+              <span class="people-section-aside">{{ t('people.counts.records', { count: formatNumber(profile.statements.length) }) }}</span>
             </div>
             <p class="people-note people-detail-note">
-              以下为人物本人公开发表的说法，代表其立场，不等同于事实认定。
+              {{ t('people.notes.statements') }}
             </p>
             <PeopleTimeline
               :entries="profile.statements"
@@ -226,8 +258,8 @@ usePeopleSeo(() => personSeo.value)
             data-reveal
           >
             <div class="people-section-head">
-              <h2>作品</h2>
-              <span class="people-section-aside">{{ profile.works.length }} 条记录</span>
+              <h2>{{ t('people.sections.works') }}</h2>
+              <span class="people-section-aside">{{ t('people.counts.records', { count: formatNumber(profile.works.length) }) }}</span>
             </div>
             <PeopleTimeline
               :entries="profile.works"
@@ -247,15 +279,26 @@ usePeopleSeo(() => personSeo.value)
                   :size="16"
                   aria-hidden="true"
                 />
-                公开争议
+                {{ t('people.sections.controversies') }}
               </h2>
-              <span class="people-section-aside">{{ profile.controversies.length }} 条记录</span>
+              <span class="people-section-aside">{{ t('people.counts.records', { count: formatNumber(profile.controversies.length) }) }}</span>
             </div>
-            <p class="people-note people-detail-note">
-              争议按可信度分级展示：<strong>已证实事实</strong>需有可核查来源，
-              <strong>公开评论</strong>只代表公开发表的说法，
-              <strong>未经证实</strong>的条目仅作待查线索，不代表事实。
-            </p>
+            <i18n-t
+              keypath="people.notes.controversies"
+              tag="p"
+              class="people-note people-detail-note"
+              scope="global"
+            >
+              <template #fact>
+                <strong>{{ t('people.verification.fact') }}</strong>
+              </template>
+              <template #statement>
+                <strong>{{ t('people.verification.statement') }}</strong>
+              </template>
+              <template #unverified>
+                <strong>{{ t('people.verification.unverified') }}</strong>
+              </template>
+            </i18n-t>
             <PeopleTimeline
               :entries="profile.controversies"
               layout="card"
@@ -271,8 +314,8 @@ usePeopleSeo(() => personSeo.value)
             data-reveal
           >
             <div class="people-section-head">
-              <h2>参考资料</h2>
-              <span class="people-section-aside">{{ referenceCount }} 条来源</span>
+              <h2>{{ t('people.sections.references') }}</h2>
+              <span class="people-section-aside">{{ t('people.counts.sources', { count: formatNumber(referenceCount) }) }}</span>
             </div>
             <PeopleSourceList
               :sources="profile.references"
@@ -292,9 +335,9 @@ usePeopleSeo(() => personSeo.value)
 
     <PeopleEmpty
       v-else
-      title="人物档案正在加载"
-      :description="error ? '这份档案没有加载成功，请稍后重试或刷新页面。' : '正在读取人物档案…'"
-      :action-label="error ? '重新加载' : ''"
+      :title="t('people.loading.personTitle')"
+      :description="error ? t('people.loading.personErrorDescription') : t('people.loading.personDescription')"
+      :action-label="error ? t('people.loading.reload') : ''"
       :variant="error ? 'error' : 'empty'"
       @action="$router.go(0)"
     />

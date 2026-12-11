@@ -1,0 +1,65 @@
+{
+  "home": {
+    "kicker": "PEOPLE ARCHIVE",
+    "title": "People Archive",
+    "lede": "We treat people as archives. A category is one thread, each entry is a timeline, every record cites its source where possible, and confirmed facts, public commentary and unverified claims are kept apart.",
+    "stats": {
+      "categories": "Categories",
+      "persons": "People",
+      "records": "Records",
+      "tags": "Tags"
+    },
+    "sectionTitle": "Category index",
+    "loadingAside": "Loading categories…",
+    "countAside": "{count} categories — open one to see the people collected in it",
+    "loadingAria": "Loading categories",
+    "errorTitle": "The category index could not be opened",
+    "errorDescription": "The backend is not responding right now. Please try again later.",
+    "reload": "Reload",
+    "emptyTitle": "No categories to show yet",
+    "emptyDescription": "Once the first archives are ready, the category index will appear here.",
+    "footNote": "Disputed material in the archive is labelled with one of three confidence levels: {fact} requires a verifiable source, {statement} only reflects a publicly made claim, and {unverified} material is kept solely as a lead, never presented as fact."
+  },
+  "verification": {
+    "fact": "Confirmed fact",
+    "statement": "Public commentary",
+    "unverified": "Unverified"
+  },
+  "counts": {
+    "records": "{count} records",
+    "sources": "{count} sources",
+    "persons": "{count} people",
+    "events": "{count} archive records"
+  },
+  "sections": {
+    "introduction": "Biography",
+    "experiences": "Timeline",
+    "milestones": "Milestones",
+    "statements": "Public statements",
+    "works": "Works",
+    "controversies": "Public controversies",
+    "references": "References"
+  },
+  "notes": {
+    "introductionEmpty": "This archive does not have a biography yet.",
+    "statements": "The following are public statements made by the person. They reflect their position and are not a finding of fact.",
+    "controversies": "Controversies are shown by confidence level: {fact} requires a verifiable source, {statement} only reflects a publicly made claim, and {unverified} entries are kept only as leads, not as facts."
+  },
+  "loading": {
+    "categoryTitle": "Loading category",
+    "categoryDescription": "Loading category data…",
+    "categoryErrorDescription": "The category could not be loaded. Please try again later or refresh the page.",
+    "personTitle": "Loading profile",
+    "personDescription": "Loading the profile…",
+    "personErrorDescription": "This profile could not be loaded. Please try again later or refresh the page.",
+    "reload": "Reload"
+  },
+  "error": {
+    "categoryNotFound": "Category not found",
+    "categoryLoadFailed": "Failed to load the people category",
+    "categoryInvalid": "The people category data is invalid",
+    "personNotFound": "Profile not found, or it does not belong to this category",
+    "personLoadFailed": "Failed to load the profile",
+    "personInvalid": "The profile data is invalid"
+  }
+}

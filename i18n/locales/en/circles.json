@@ -1,0 +1,222 @@
+{
+  "pageTitle": "Circles",
+  "index": {
+    "kicker": "Where to tonight",
+    "title": "Pick a circle first",
+    "seoDescription": "Where to tonight? Pick a circle for Kigurumi, VRChat, conventions, photo shoots, gaming or music.",
+    "filterNavLabel": "Filter circles",
+    "filterAll": "All",
+    "loadingLabel": "Entering",
+    "errorTitle": "Tonight's door is still shut",
+    "errorText": "Give it a moment, then try again.",
+    "errorRetry": "Knock again",
+    "emptyTitle": "This room's light is still off",
+    "emptyText": "Try another place.",
+    "categories": {
+      "dressUp": "Dress-up",
+      "nightChat": "Night chat",
+      "photoShoot": "Photo shoot",
+      "squad": "Squad play",
+      "music": "Music",
+      "other": "Other"
+    }
+  },
+  "card": {
+    "presence": "{count} people in the room",
+    "presenceEmpty": "No one has spoken yet — you go first"
+  },
+  "room": {
+    "presence": "{count} people in the room",
+    "presenceEmpty": "No one has spoken yet — you go first",
+    "back": "Tonight",
+    "join": "Come on in",
+    "joining": "Knocking",
+    "joinedLeave": "You're in · Leave",
+    "leaveConfirmTitle": "Leave this circle?",
+    "leaveConfirmMessage": "You can rejoin later, but your membership ends immediately.",
+    "leaveConfirmOk": "Leave circle",
+    "leaveConfirmCancel": "Stay",
+    "errorTitle": "This room isn't here",
+    "errorText": "It may have closed, or the address is wrong.",
+    "errorBack": "Back to tonight",
+    "errorRetry": "Look again",
+    "asideLabel": "Circle side info",
+    "feedUnavailable": "Circle content didn't load.",
+    "feedReload": "Reload content",
+    "talkTooLong": "A message can't be longer than 500 characters",
+    "talkPlaceholder": "Say something",
+    "sendLabel": "Send",
+    "seoTitle": "{name} · Circles",
+    "seoDescriptionFallback": "Share work, tips, finds and meetups around a shared interest."
+  },
+  "dock": {
+    "kicker": "Post in this circle",
+    "title": "What do you want to share today?",
+    "entries": {
+      "share": {
+        "label": "Share",
+        "description": "Work, daily life and hobby stories",
+        "action": "Post"
+      },
+      "discovery": {
+        "label": "Discovery",
+        "description": "Guides, tips and new ways to play",
+        "action": "Write a guide"
+      },
+      "recommendation": {
+        "label": "Recommendation",
+        "description": "Gear, products and good spots",
+        "action": "Recommend"
+      },
+      "meetup": {
+        "label": "Meetup",
+        "description": "Events, buddies and offline meetups",
+        "action": "Host"
+      }
+    }
+  },
+  "kind": {
+    "share": "Share",
+    "discovery": "Discovery",
+    "recommendation": "Recommendation",
+    "meetup": "Meetup"
+  },
+  "status": {
+    "open": "Recruiting",
+    "full": "Full",
+    "ended": "Ended",
+    "unknown": "Status pending"
+  },
+  "feed": {
+    "kicker": "Latest in the circle",
+    "title": "What everyone's talking about",
+    "filterNavLabel": "Filter circle content",
+    "filters": {
+      "all": "All",
+      "talk": "Posts",
+      "discovery": "Discovery",
+      "recommendation": "Recommendation",
+      "meetup": "Meetup"
+    },
+    "avatarAlt": "{name}'s avatar",
+    "timeTbd": "Time TBD",
+    "locationTbd": "Location TBD",
+    "participants": "{count} going",
+    "participantsOf": "{count} / {capacity} going",
+    "participantsNone": "0 going",
+    "viewDetail": "View details",
+    "cancelSignup": "Cancel sign-up",
+    "signupFull": "Full",
+    "signupEnded": "Ended",
+    "signup": "Sign up",
+    "empty": "This category is quiet. Try another one, or post the first piece.",
+    "loadingMore": "Loading the next page",
+    "loadMore": "Keep reading"
+  },
+  "featured": {
+    "kicker": "Circle highlights",
+    "title": "Worth pausing for lately",
+    "note": "Newest shares first",
+    "smallLabel": "Circle share",
+    "emptySupporting": "Highlights grow as the circle shares more.",
+    "firstPost": "Write the first one",
+    "emptyLead": "No highlights yet. Your first piece or tip can start it here.",
+    "startSharing": "Start sharing"
+  },
+  "meetup": {
+    "kicker": "Upcoming meetups",
+    "title": "Let's do something together",
+    "timeTbd": "Time TBD",
+    "locationTbd": "Location TBD",
+    "participants": "{count} going",
+    "participantsPending": "Participant count coming soon",
+    "hostedBy": "Hosted by {name}",
+    "detail": "Details",
+    "cancelSignup": "Cancel sign-up",
+    "full": "Full",
+    "ended": "Ended",
+    "signup": "Join",
+    "emptyTitle": "No meetups yet.",
+    "emptyHint": "Use the Meetup entry above to host the first one."
+  },
+  "members": {
+    "kicker": "Circle members",
+    "count": "{count} members",
+    "countEmpty": "Starting with you",
+    "avatarAlt": "{name}'s avatar",
+    "joinedAt": "joined {time}",
+    "empty": "No member info yet.",
+    "loading": "Loading",
+    "loadMore": "More members"
+  },
+  "detail": {
+    "close": "Close",
+    "timeTbd": "Time TBD",
+    "locationTbd": "Location TBD",
+    "participantRatio": "{count} / {capacity}",
+    "untitled": "{kind} post",
+    "participantsTitle": "Participants",
+    "participantCount": "{count} people",
+    "noParticipants": "No one has signed up yet.",
+    "loadingMore": "Loading",
+    "loadMore": "More participants",
+    "acting": "Working",
+    "cancelSignup": "Cancel sign-up",
+    "full": "Full",
+    "ended": "Ended",
+    "joinFirst": "Join the circle first",
+    "signup": "Sign up"
+  },
+  "composer": {
+    "titles": {
+      "talk": "New post",
+      "discovery": "New discovery",
+      "recommendation": "New recommendation",
+      "meetup": "Host a meetup"
+    },
+    "descriptions": {
+      "talk": "Capture the moment, or say hi to someone new.",
+      "discovery": "Put together guides, tips and new things to try.",
+      "recommendation": "Share gear, products or a place worth visiting.",
+      "meetup": "Spell out the time, place and headcount, then wait for people to sign up."
+    },
+    "close": "Close",
+    "titleMeetup": "Event title",
+    "titleOptional": "Title (optional)",
+    "titleMeetupPlaceholder": "e.g. Photo walk this weekend",
+    "titlePlaceholder": "Give this post a title",
+    "bodyMeetup": "Event description",
+    "body": "Body",
+    "bodyMeetupPlaceholder": "What you'll do, who it suits, what to bring…",
+    "bodyPlaceholder": "Write what you'd like to share…",
+    "startAt": "Start time",
+    "capacity": "Capacity",
+    "location": "Location",
+    "locationPlaceholder": "Be specific about where to meet",
+    "mediaTitle": "Images",
+    "mediaHint": "{count} / 9 · up to 10MB each",
+    "uploading": "Uploading {count}",
+    "chooseImages": "Choose images",
+    "removeImage": "Remove {name}",
+    "chooseImagesEmpty": "Choose images to upload",
+    "cancel": "Cancel",
+    "submitting": "Posting",
+    "submitMeetup": "Host meetup",
+    "submit": "Post",
+    "warnMaxImages": "You can upload up to 9 images",
+    "warnRemainingImages": "You can upload {count} more images",
+    "warnNotImage": "{name} is not an image file",
+    "warnTooLarge": "{name} is larger than 10MB",
+    "warnUploadFailed": "Image upload failed",
+    "warnLoginRequired": "Log in to post",
+    "warnDescriptionRequired": "Please describe the event",
+    "warnContentRequired": "Please write the body",
+    "warnContentTooLong": "The body can't be longer than {count} characters",
+    "warnMaxAttachments": "You can attach up to 9 images",
+    "warnMeetupMetaRequired": "Please fill in the event title and location",
+    "warnStartAtInvalid": "The start time must be later than now",
+    "warnCapacityRange": "Capacity must be between 1 and 1000",
+    "successMeetup": "Meetup created",
+    "success": "Posted"
+  }
+}

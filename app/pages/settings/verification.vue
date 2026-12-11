@@ -42,10 +42,12 @@ import { alertService } from '@/utils/alertService'
 import SettingsNav from '@/components/settings/SettingsNav.vue'
 
 definePageMeta({
-  title: '同好认证',
+  titleKey: 'settings.verification.pageTitle',
   middleware: 'require-auth'
 })
 
+const { t } = useI18n()
+const { localeTag, formatDateTime } = useLocaleIntl()
 const route = useRoute()
 const router = useRouter()
 const { $api } = useNuxtApp()
@@ -94,7 +96,7 @@ const verificationEnabled = computed(() => (
 ))
 
 const statusLabel = computed(() => (
-  view.value?.statusLabel?.trim() || view.value?.status || '未知状态'
+  view.value?.statusLabel?.trim() || view.value?.status || t('settings.verification.status.unknown')
 ))
 
 const isPending = computed(() => view.value?.status === 'PENDING')
@@ -140,14 +142,17 @@ const imageLimitReached = computed(() => images.value.length >= maxImages.value)
 const linkLimitReached = computed(() => links.value.length >= maxLinks.value)
 const proofBusy = computed(() => uploadingImage.value || addingLink.value)
 
+/** 列表分隔符跟随界面语言，避免其它语言里出现中文顿号。 */
+const listSeparator = computed(() => new Intl.ListFormat(localeTag.value, { type: 'conjunction' }))
+
 const interestTypeText = computed(() => {
   const labels = (view.value?.interestTypeLabels ?? []).filter(label => label.trim() !== '')
-  if (labels.length) return labels.join('、')
+  if (labels.length) return listSeparator.value.format(labels)
   const codes = view.value?.interestTypes ?? []
   const matched = interestOptions.value
     .filter(option => codes.includes(option.code))
     .map(option => option.label)
-  return matched.join('、') || '—'
+  return matched.length ? listSeparator.value.format(matched) : '—'
 })
 
 /*
@@ -180,27 +185,31 @@ const statementLength = computed(() => statement.value.trim().length)
 const motivationLength = computed(() => motivation.value.trim().length)
 
 const formTitle = computed(() => (
-  isRejected.value || editMode.value ? '修改资料' : '提交认证'
+  isRejected.value || editMode.value
+    ? t('settings.verification.form.editTitle')
+    : t('settings.verification.form.submitTitle')
 ))
 const formSubtitle = computed(() => (
   isRejected.value
-    ? '根据审核意见修改材料后重新提交。'
-    : '提交后进入审核，审核期间不能修改。'
+    ? t('settings.verification.form.rejectedLead')
+    : t('settings.verification.form.lead')
 ))
 const submitLabel = computed(() => {
-  if (submitting.value) return '提交中…'
-  return isRejected.value ? '重新提交' : '提交认证'
+  if (submitting.value) return t('settings.verification.form.submitting')
+  return isRejected.value
+    ? t('settings.verification.form.resubmit')
+    : t('settings.verification.form.submit')
 })
 
 const submitBlockedHint = computed(() => (
-  proofBusy.value ? '材料处理中，请稍候' : ''
+  proofBusy.value ? t('settings.verification.form.busy') : ''
 ))
 
 const formatVerificationTime = (value: string | null | undefined) => {
   if (!value) return '—'
   const date = new Date(/(?:Z|[+-]\d{2}:\d{2})$/i.test(value) ? value : `${value}Z`)
   if (Number.isNaN(date.getTime())) return value
-  return new Intl.DateTimeFormat('zh-CN', {
+  return formatDateTime(date, {
     timeZone: 'Asia/Shanghai',
     year: 'numeric',
     month: '2-digit',
@@ -208,7 +217,7 @@ const formatVerificationTime = (value: string | null | undefined) => {
     hour: '2-digit',
     minute: '2-digit',
     hour12: false
-  }).format(date)
+  })
 }
 
 const resetFieldErrors = () => {
@@ -294,7 +303,7 @@ const loadMyVerification = async () => {
   }
   if (!accessToken.value) {
     loading.value = false
-    loadError.value = '登录状态已失效，请重新登录'
+    loadError.value = t('settings.verification.errors.sessionExpired')
     return
   }
   loading.value = true
@@ -302,7 +311,7 @@ const loadMyVerification = async () => {
   try {
     const response = await fetchMyVerification($api, accessToken.value)
     if (!isVerificationSuccess(response) || !response.data) {
-      throw new Error(response.message || response.msg || '同好认证状态加载失败')
+      throw new Error(response.message || response.msg || t('settings.verification.errors.loadFailed'))
     }
     const next = normalizeVerificationStatusView(response.data)
     view.value = next
@@ -313,7 +322,7 @@ const loadMyVerification = async () => {
   } catch (error) {
     loadError.value = error instanceof Error && error.message
       ? error.message
-      : '同好认证状态加载失败，请稍后重试'
+      : t('settings.verification.errors.loadFailedRetry')
   } finally {
     loading.value = false
   }
@@ -321,11 +330,11 @@ const loadMyVerification = async () => {
 
 const validateImageFile = (file: File) => {
   if (!PROOF_IMAGE_MIME_PATTERN.test(file.type)) {
-    alertService.warning('仅支持 PNG、JPEG、WebP 格式的图片')
+    alertService.warning(t('settings.verification.errors.imageType'))
     return false
   }
   if (file.size > PROOF_IMAGE_MAX_BYTES) {
-    alertService.warning('单张图片不能超过 8MB')
+    alertService.warning(t('settings.verification.errors.imageSize'))
     return false
   }
   return true
@@ -334,15 +343,15 @@ const validateImageFile = (file: File) => {
 const handleImageFile = async (file: File | undefined) => {
   if (!file || uploadingImage.value || formLocked.value) return
   if (!accessToken.value) {
-    alertService.error('登录状态已失效，请重新登录')
+    alertService.error(t('settings.verification.errors.sessionExpired'))
     return
   }
   if (imageLimitReached.value) {
-    alertService.warning(`最多上传 ${maxImages.value} 张图片`)
+    alertService.warning(t('settings.verification.errors.imageLimit', { count: maxImages.value }))
     return
   }
   if (!imageProofType.value) {
-    fieldErrors.proofs = '请选择图片类型'
+    fieldErrors.proofs = t('settings.verification.errors.imageTypeRequired')
     return
   }
   if (!validateImageFile(file)) return
@@ -355,16 +364,16 @@ const handleImageFile = async (file: File | undefined) => {
       file
     )
     if (!isVerificationSuccess(response) || !response.data) {
-      throw new Error(response.message || response.msg || '上传失败')
+      throw new Error(response.message || response.msg || t('settings.verification.errors.uploadFailed'))
     }
     const image = normalizeProofImage(response.data)
-    if (!image) throw new Error('证明材料返回格式异常')
+    if (!image) throw new Error(t('settings.verification.errors.badImage'))
     if (view.value) {
       view.value = { ...view.value, images: [...view.value.images, image] }
     }
     setImagePreview(image.id, file)
     fieldErrors.proofs = ''
-    alertService.success('图片已上传')
+    alertService.success(t('settings.verification.toast.imageUploaded'))
   } catch {
     // 全局 $api 已展示服务端错误。
   } finally {
@@ -390,7 +399,7 @@ const removeImage = async (image: ProofImage) => {
   try {
     const response = await deleteProofImage($api, accessToken.value, image.id)
     if (!isVerificationSuccess(response)) {
-      throw new Error(response.message || response.msg || '删除失败')
+      throw new Error(response.message || response.msg || t('settings.verification.errors.deleteFailed'))
     }
     if (view.value) {
       view.value = {
@@ -400,7 +409,7 @@ const removeImage = async (image: ProofImage) => {
     }
     revokeImagePreview(image.id)
     fieldErrors.proofs = ''
-    alertService.success('已删除')
+    alertService.success(t('settings.verification.toast.deleted'))
   } catch {
     // 全局 $api 已展示服务端错误。
   } finally {
@@ -420,20 +429,20 @@ const isHttpUrl = (value: string) => {
 const addLink = async () => {
   if (addingLink.value || formLocked.value || !view.value) return
   if (!accessToken.value) {
-    alertService.error('登录状态已失效，请重新登录')
+    alertService.error(t('settings.verification.errors.sessionExpired'))
     return
   }
   if (linkLimitReached.value) {
-    alertService.warning(`最多添加 ${maxLinks.value} 个链接`)
+    alertService.warning(t('settings.verification.errors.linkLimit', { count: maxLinks.value }))
     return
   }
   const url = linkUrl.value.trim()
   if (!isHttpUrl(url)) {
-    fieldErrors.link = '请填写以 http:// 或 https:// 开头的链接'
+    fieldErrors.link = t('settings.verification.errors.linkInvalid')
     return
   }
   if (!linkProofType.value) {
-    fieldErrors.link = '请选择链接类型'
+    fieldErrors.link = t('settings.verification.errors.linkTypeRequired')
     return
   }
   addingLink.value = true
@@ -443,17 +452,17 @@ const addLink = async () => {
       proofType: linkProofType.value
     })
     if (!isVerificationSuccess(response) || !response.data) {
-      throw new Error(response.message || response.msg || '添加失败')
+      throw new Error(response.message || response.msg || t('settings.verification.errors.addFailed'))
     }
     const link = normalizeProofLink(response.data)
-    if (!link) throw new Error('证明材料返回格式异常')
+    if (!link) throw new Error(t('settings.verification.errors.badImage'))
     if (view.value) {
       view.value = { ...view.value, links: [...view.value.links, link] }
     }
     linkUrl.value = ''
     fieldErrors.link = ''
     fieldErrors.proofs = ''
-    alertService.success('链接已添加')
+    alertService.success(t('settings.verification.toast.linkAdded'))
   } catch {
     // 全局 $api 已展示服务端错误。
   } finally {
@@ -467,7 +476,7 @@ const removeLink = async (link: ProofLink) => {
   try {
     const response = await deleteProofLink($api, accessToken.value, link.id)
     if (!isVerificationSuccess(response)) {
-      throw new Error(response.message || response.msg || '删除失败')
+      throw new Error(response.message || response.msg || t('settings.verification.errors.deleteFailed'))
     }
     if (view.value) {
       view.value = {
@@ -476,7 +485,7 @@ const removeLink = async (link: ProofLink) => {
       }
     }
     fieldErrors.proofs = ''
-    alertService.success('已删除')
+    alertService.success(t('settings.verification.toast.deleted'))
   } catch {
     // 全局 $api 已展示服务端错误。
   } finally {
@@ -493,7 +502,7 @@ const toggleInterestType = (code: string) => {
     return
   }
   if (current.length >= 3) {
-    fieldErrors.interestTypes = '最多选择 3 个社群类型'
+    fieldErrors.interestTypes = t('settings.verification.errors.interestLimit')
     return
   }
   selectedInterestTypes.value = [...current, code]
@@ -504,23 +513,23 @@ const validateForm = () => {
   resetFieldErrors()
   let valid = true
   if (selectedInterestTypes.value.length < 1 || selectedInterestTypes.value.length > 3) {
-    fieldErrors.interestTypes = '请选择 1–3 个社群类型'
+    fieldErrors.interestTypes = t('settings.verification.errors.interestRequired')
     valid = false
   }
   if (statementLength.value < 20 || statementLength.value > 1000) {
-    fieldErrors.statement = '兴趣介绍与参与情况需要 20-1000 字'
+    fieldErrors.statement = t('settings.verification.errors.statementLength')
     valid = false
   }
   if (motivationLength.value < 10 || motivationLength.value > 500) {
-    fieldErrors.motivation = '申请原因需要 10-500 字'
+    fieldErrors.motivation = t('settings.verification.errors.motivationLength')
     valid = false
   }
   if (!proofCount.value) {
-    fieldErrors.proofs = '请至少提交一份图片或链接证明'
+    fieldErrors.proofs = t('settings.verification.errors.proofRequired')
     valid = false
   }
   if (!consented.value) {
-    fieldErrors.consent = '请先阅读并勾选隐私授权'
+    fieldErrors.consent = t('settings.verification.errors.consentRequired')
     valid = false
   }
   if (!valid) {
@@ -530,7 +539,7 @@ const validateForm = () => {
       || fieldErrors.motivation
       || fieldErrors.proofs
       || fieldErrors.consent
-      || '请检查表单内容'
+      || t('settings.verification.errors.formInvalid')
     )
   }
   return valid
@@ -550,7 +559,7 @@ const handleSubmit = async () => {
       consentVersion: current.consentVersion || verificationConfig.value?.consentVersion || ''
     })
     if (!isVerificationSuccess(response) || !response.data) {
-      throw new Error(response.message || response.msg || '提交失败')
+      throw new Error(response.message || response.msg || t('settings.verification.errors.submitFailed'))
     }
     const next = normalizeVerificationStatusView(response.data)
     view.value = next
@@ -559,7 +568,7 @@ const handleSubmit = async () => {
     applyViewToForm(next)
     resetFieldErrors()
     pruneImagePreviews()
-    alertService.success('已提交，请等待审核')
+    alertService.success(t('settings.verification.toast.submitted'))
   } catch {
     // 全局 $api 已展示服务端错误。
   } finally {
@@ -612,8 +621,8 @@ onBeforeUnmount(() => {
       <section class="verification-card settings-shell-content">
         <header class="verification-header">
           <p>Community</p>
-          <h1>同好认证</h1>
-          <span>提交社群参与证明，申请成为认证同好。</span>
+          <h1>{{ t('settings.verification.title') }}</h1>
+          <span>{{ t('settings.verification.lead') }}</span>
         </header>
 
         <!-- 未开启同好认证：只保留说明卡片与隐私说明，不渲染表单、不请求其它接口 -->
@@ -625,10 +634,10 @@ onBeforeUnmount(() => {
           <ShieldOff :size="20" />
           <div>
             <h2 id="verification-disabled-title">
-              同好认证当前未开启
+              {{ t('settings.verification.disabled.title') }}
             </h2>
-            <p>本站暂未开启同好认证。</p>
-            <p>开启前不会收集任何社区参与证明。</p>
+            <p>{{ t('settings.verification.disabled.lead') }}</p>
+            <p>{{ t('settings.verification.disabled.note') }}</p>
           </div>
         </section>
 
@@ -649,7 +658,7 @@ onBeforeUnmount(() => {
         >
           <ShieldAlert :size="20" />
           <div>
-            <h2>同好认证状态加载失败</h2>
+            <h2>{{ t('settings.verification.loadFailed.title') }}</h2>
             <p>{{ loadError }}</p>
           </div>
           <button
@@ -658,7 +667,7 @@ onBeforeUnmount(() => {
             @click="loadMyVerification()"
           >
             <RefreshCw :size="15" />
-            重新加载
+            {{ t('common.reload') }}
           </button>
         </section>
 
@@ -673,27 +682,27 @@ onBeforeUnmount(() => {
               </span>
               <div class="verification-panel-copy">
                 <h2 id="verification-intro-title">
-                  关于同好认证
+                  {{ t('settings.verification.intro.title') }}
                 </h2>
-                <p>用于确认你参与相关兴趣社群，不核验现实身份。</p>
+                <p>{{ t('settings.verification.intro.lead') }}</p>
               </div>
             </header>
             <ul class="verification-points">
               <li>
                 <Check :size="15" />
-                选择社群类型并填写参与情况。
+                {{ t('settings.verification.intro.interest') }}
               </li>
               <li>
                 <Check :size="15" />
-                提交至少一份可核验的证明材料。
+                {{ t('settings.verification.intro.proof') }}
               </li>
               <li>
                 <Check :size="15" />
-                无需身份证、自拍或医疗资料。
+                {{ t('settings.verification.intro.noIdentity') }}
               </li>
               <li>
                 <Check :size="15" />
-                认证材料仅供审核人员查看。
+                {{ t('settings.verification.intro.reviewOnly') }}
               </li>
             </ul>
           </section>
@@ -709,28 +718,28 @@ onBeforeUnmount(() => {
               </span>
               <div class="verification-panel-copy">
                 <h2 id="verification-pending-title">
-                  审核中
+                  {{ t('settings.verification.status.pendingTitle') }}
                 </h2>
-                <p>申请已提交，请等待审核结果。</p>
+                <p>{{ t('settings.verification.status.pendingLead') }}</p>
               </div>
               <span class="verification-status-chip">{{ statusLabel }}</span>
             </header>
             <dl class="verification-facts">
               <div>
-                <dt>提交时间</dt>
+                <dt>{{ t('settings.verification.facts.submittedAt') }}</dt>
                 <dd>{{ formatVerificationTime(view?.submittedAt) }}</dd>
               </div>
               <div>
-                <dt>社群类型</dt>
+                <dt>{{ t('settings.verification.facts.interestTypes') }}</dt>
                 <dd>{{ interestTypeText }}</dd>
               </div>
               <div>
-                <dt>证明材料</dt>
-                <dd>{{ proofCount }} 份</dd>
+                <dt>{{ t('settings.verification.facts.proofs') }}</dt>
+                <dd>{{ t('settings.verification.facts.proofCount', { count: proofCount }) }}</dd>
               </div>
               <div>
-                <dt>提交次数</dt>
-                <dd>{{ view?.submissionCount ?? 0 }} 次</dd>
+                <dt>{{ t('settings.verification.facts.submissionCount') }}</dt>
+                <dd>{{ t('settings.verification.facts.submissionTimes', { count: view?.submissionCount ?? 0 }) }}</dd>
               </div>
             </dl>
           </section>
@@ -746,37 +755,37 @@ onBeforeUnmount(() => {
               </span>
               <div class="verification-panel-copy">
                 <h2 id="verification-approved-title">
-                  认证成功
+                  {{ t('settings.verification.status.approvedTitle') }}
                 </h2>
-                <p>你已获得同好认证，可以使用认证成员功能。</p>
+                <p>{{ t('settings.verification.status.approvedLead') }}</p>
               </div>
               <span class="verification-status-chip is-approved">{{ statusLabel }}</span>
             </header>
             <div class="verification-badge-preview">
               <span class="verification-badge">
                 <ShieldCheck :size="15" />
-                已认证同好
+                {{ t('settings.verification.status.approvedBadge') }}
               </span>
-              <small>徽标将显示在个人空间。</small>
+              <small>{{ t('settings.verification.status.approvedBadgeHint') }}</small>
             </div>
             <dl class="verification-facts">
               <div>
-                <dt>通过时间</dt>
+                <dt>{{ t('settings.verification.facts.reviewedAt') }}</dt>
                 <dd>{{ formatVerificationTime(view?.reviewedAt) }}</dd>
               </div>
               <div>
-                <dt>审核人</dt>
+                <dt>{{ t('settings.verification.facts.reviewer') }}</dt>
                 <dd>{{ view?.reviewerName || '—' }}</dd>
               </div>
               <div>
-                <dt>社群类型</dt>
+                <dt>{{ t('settings.verification.facts.interestTypes') }}</dt>
                 <dd>{{ interestTypeText }}</dd>
               </div>
             </dl>
             <div class="verification-approved-actions">
               <p>
                 <LockKeyhole :size="15" />
-                材料仅对审核员可见。
+                {{ t('settings.verification.status.reviewerOnly') }}
               </p>
               <button
                 v-if="!editMode"
@@ -784,7 +793,7 @@ onBeforeUnmount(() => {
                 class="verification-ghost-btn"
                 @click="startEditing"
               >
-                修改资料
+                {{ t('settings.verification.status.edit') }}
               </button>
               <button
                 v-else
@@ -792,11 +801,11 @@ onBeforeUnmount(() => {
                 class="verification-ghost-btn"
                 @click="cancelEditing"
               >
-                收起表单
+                {{ t('settings.verification.status.collapse') }}
               </button>
             </div>
             <p class="verification-approved-note">
-              重新提交后会回到审核中，徽标暂时失效。
+              {{ t('settings.verification.status.approvedNote') }}
             </p>
           </section>
 
@@ -808,9 +817,9 @@ onBeforeUnmount(() => {
             <ShieldAlert :size="20" />
             <div>
               <h2 id="verification-unknown-title">
-                同好认证状态：{{ statusLabel }}
+                {{ t('settings.verification.status.unsupportedTitle', { status: statusLabel }) }}
               </h2>
-              <p>当前状态暂不支持页面操作，请刷新或联系管理员。</p>
+              <p>{{ t('settings.verification.status.unsupportedLead') }}</p>
             </div>
           </section>
 
@@ -839,8 +848,12 @@ onBeforeUnmount(() => {
             >
               <ShieldAlert :size="17" />
               <div>
-                <strong>{{ view?.statusLabel || '审核未通过' }}</strong>
-                <p>{{ view?.reviewNote || (view?.status === 'RESUBMISSION_REQUIRED' ? '请根据审核意见补充相关证明。' : '请查看审核意见，修改材料后重新提交。') }}</p>
+                <strong>{{ view?.statusLabel || t('settings.verification.form.rejectFallbackTitle') }}</strong>
+                <p>
+                  {{ view?.reviewNote || (view?.status === 'RESUBMISSION_REQUIRED'
+                    ? t('settings.verification.form.rejectResubmitLead')
+                    : t('settings.verification.form.rejectLead')) }}
+                </p>
               </div>
             </div>
 
@@ -850,7 +863,7 @@ onBeforeUnmount(() => {
               @submit.prevent="handleSubmit"
             >
               <div class="verification-field">
-                <span class="verification-field-label"><Users :size="15" />社群类型</span>
+                <span class="verification-field-label"><Users :size="15" />{{ t('settings.verification.form.interestTypes') }}</span>
                 <div class="verification-chips">
                   <button
                     v-for="option in interestOptions"
@@ -876,21 +889,21 @@ onBeforeUnmount(() => {
                 <small
                   v-else
                   class="verification-field-hint"
-                >可选择 1–3 项，已选 {{ selectedInterestTypes.length }} 项。</small>
+                >{{ t('settings.verification.form.interestHint', { count: selectedInterestTypes.length }) }}</small>
               </div>
 
               <label
                 for="verification-statement"
                 class="verification-field"
               >
-                <span class="verification-field-label"><MessageCircle :size="15" />兴趣介绍与参与情况</span>
+                <span class="verification-field-label"><MessageCircle :size="15" />{{ t('settings.verification.form.statement') }}</span>
                 <textarea
                   id="verification-statement"
                   v-model="statement"
                   class="verification-textarea"
                   rows="5"
                   maxlength="1000"
-                  placeholder="介绍你参与的相关社群、活动或讨论。"
+                  :placeholder="t('settings.verification.form.statementPlaceholder')"
                   :disabled="formLocked || submitting"
                 />
                 <small
@@ -900,21 +913,21 @@ onBeforeUnmount(() => {
                 <small
                   v-else
                   class="verification-field-hint"
-                >{{ statementLength }} / 1000 字，至少 20 字。</small>
+                >{{ t('settings.verification.form.statementHint', { length: statementLength }) }}</small>
               </label>
 
               <label
                 for="verification-motivation"
                 class="verification-field"
               >
-                <span class="verification-field-label"><ShieldCheck :size="15" />申请原因</span>
+                <span class="verification-field-label"><ShieldCheck :size="15" />{{ t('settings.verification.form.motivation') }}</span>
                 <textarea
                   id="verification-motivation"
                   v-model="motivation"
                   class="verification-textarea"
                   rows="3"
                   maxlength="500"
-                  placeholder="简要说明申请同好认证的原因。"
+                  :placeholder="t('settings.verification.form.motivationPlaceholder')"
                   :disabled="formLocked || submitting"
                 />
                 <small
@@ -924,21 +937,21 @@ onBeforeUnmount(() => {
                 <small
                   v-else
                   class="verification-field-hint"
-                >{{ motivationLength }} / 500 字，至少 10 字。</small>
+                >{{ t('settings.verification.form.motivationHint', { length: motivationLength }) }}</small>
               </label>
 
               <div class="verification-field">
-                <span class="verification-field-label"><ImageUp :size="15" />图片证明</span>
+                <span class="verification-field-label"><ImageUp :size="15" />{{ t('settings.verification.form.imageTitle') }}</span>
                 <p class="verification-proof-tip">
                   <ShieldCheck :size="14" />
-                  请遮挡手机号、他人信息及无关聊天内容。
+                  {{ t('settings.verification.form.imageTip') }}
                 </p>
                 <div class="verification-proof-toolbar">
                   <label
                     for="verification-image-proof-type"
                     class="verification-inline-field"
                   >
-                    <span>证明类型</span>
+                    <span>{{ t('settings.verification.form.proofType') }}</span>
                     <select
                       id="verification-image-proof-type"
                       v-model="imageProofType"
@@ -949,7 +962,7 @@ onBeforeUnmount(() => {
                         value=""
                         disabled
                       >
-                        请选择类型
+                        {{ t('settings.verification.form.proofTypePlaceholder') }}
                       </option>
                       <option
                         v-for="option in imageProofOptions"
@@ -978,7 +991,11 @@ onBeforeUnmount(() => {
                     @click="chooseImage"
                   >
                     <Plus :size="15" />
-                    {{ uploadingImage ? '上传中…' : (imageLimitReached ? '已达上限' : '上传图片') }}
+                    {{ uploadingImage
+                      ? t('settings.verification.form.uploading')
+                      : imageLimitReached
+                        ? t('settings.verification.form.limitReached')
+                        : t('settings.verification.form.uploadImage') }}
                   </button>
                   <span class="verification-proof-count">{{ images.length }} / {{ maxImages }}</span>
                 </div>
@@ -996,7 +1013,7 @@ onBeforeUnmount(() => {
                       <img
                         v-if="imagePreviews[image.id]"
                         :src="imagePreviews[image.id]"
-                        alt="证明材料本地预览"
+                        :alt="t('settings.verification.form.imageAlt')"
                       >
                       <ImageUp
                         v-else
@@ -1004,9 +1021,11 @@ onBeforeUnmount(() => {
                       />
                     </span>
                     <span class="verification-proof-copy">
-                      <strong>{{ image.proofTypeLabel || '图片证明' }}</strong>
+                      <strong>{{ image.proofTypeLabel || t('settings.verification.form.imageTitle') }}</strong>
                       <small>
-                        已上传{{ imagePreviews[image.id] ? ' · 本地预览' : '' }} ·
+                        {{ t('settings.verification.form.uploaded') }}{{ imagePreviews[image.id]
+                          ? ` · ${t('settings.verification.form.localPreview')}`
+                          : '' }} ·
                         {{ formatVerificationTime(image.uploadedAt) }}
                       </small>
                     </span>
@@ -1017,7 +1036,7 @@ onBeforeUnmount(() => {
                       @click="removeImage(image)"
                     >
                       <Trash2 :size="14" />
-                      删除
+                      {{ t('common.delete') }}
                     </button>
                   </li>
                 </ul>
@@ -1025,12 +1044,12 @@ onBeforeUnmount(() => {
                   v-else
                   class="verification-empty-hint"
                 >
-                  暂无图片证明。
+                  {{ t('settings.verification.form.emptyImages') }}
                 </p>
               </div>
 
               <div class="verification-field">
-                <span class="verification-field-label"><Link2 :size="15" />外部链接证明</span>
+                <span class="verification-field-label"><Link2 :size="15" />{{ t('settings.verification.form.linkTitle') }}</span>
                 <div class="verification-proof-toolbar">
                   <input
                     v-model="linkUrl"
@@ -1038,14 +1057,14 @@ onBeforeUnmount(() => {
                     class="verification-input"
                     maxlength="500"
                     placeholder="https://example.com/@me"
-                    aria-label="证明材料链接地址"
+                    :aria-label="t('settings.verification.form.linkAria')"
                     :disabled="formLocked || submitting"
                   >
                   <label
                     for="verification-link-proof-type"
                     class="verification-inline-field"
                   >
-                    <span>证明类型</span>
+                    <span>{{ t('settings.verification.form.proofType') }}</span>
                     <select
                       id="verification-link-proof-type"
                       v-model="linkProofType"
@@ -1056,7 +1075,7 @@ onBeforeUnmount(() => {
                         value=""
                         disabled
                       >
-                        请选择类型
+                        {{ t('settings.verification.form.proofTypePlaceholder') }}
                       </option>
                       <option
                         v-for="option in linkProofOptions"
@@ -1078,7 +1097,11 @@ onBeforeUnmount(() => {
                     @click="addLink"
                   >
                     <Plus :size="15" />
-                    {{ addingLink ? '添加中…' : (linkLimitReached ? '已达上限' : '添加链接') }}
+                    {{ addingLink
+                      ? t('settings.verification.form.adding')
+                      : linkLimitReached
+                        ? t('settings.verification.form.limitReached')
+                        : t('settings.verification.form.addLink') }}
                   </button>
                   <span class="verification-proof-count">{{ links.length }} / {{ maxLinks }}</span>
                 </div>
@@ -1106,7 +1129,7 @@ onBeforeUnmount(() => {
                         <ExternalLink :size="13" />
                         {{ link.url }}
                       </a>
-                      <small>{{ link.proofTypeLabel || '链接证明' }} · {{ formatVerificationTime(link.createdAt) }}</small>
+                      <small>{{ link.proofTypeLabel || t('settings.verification.form.linkLabel') }} · {{ formatVerificationTime(link.createdAt) }}</small>
                     </span>
                     <button
                       type="button"
@@ -1115,7 +1138,7 @@ onBeforeUnmount(() => {
                       @click="removeLink(link)"
                     >
                       <Trash2 :size="14" />
-                      删除
+                      {{ t('common.delete') }}
                     </button>
                   </li>
                 </ul>
@@ -1123,7 +1146,7 @@ onBeforeUnmount(() => {
                   v-else
                   class="verification-empty-hint"
                 >
-                  暂无链接证明，可添加公开主页、作品或活动链接。
+                  {{ t('settings.verification.form.emptyLinks') }}
                 </p>
 
                 <small
@@ -1133,7 +1156,7 @@ onBeforeUnmount(() => {
                 <small
                   v-else
                   class="verification-field-hint"
-                >至少提交一份图片或链接证明，当前 {{ proofCount }} 份。</small>
+                >{{ t('settings.verification.form.proofsHint', { count: proofCount }) }}</small>
               </div>
 
               <label class="verification-consent">
@@ -1142,7 +1165,7 @@ onBeforeUnmount(() => {
                   type="checkbox"
                   :disabled="formLocked || submitting"
                 >
-                <span>我已阅读并同意将材料用于同好认证审核。</span>
+                <span>{{ t('settings.verification.form.consent') }}</span>
               </label>
               <small
                 v-if="fieldErrors.consent"
@@ -1174,12 +1197,12 @@ onBeforeUnmount(() => {
         >
           <h2 id="verification-privacy-title">
             <LockKeyhole :size="16" />
-            隐私保护
+            {{ t('settings.verification.privacy.title') }}
           </h2>
           <ul>
-            <li>认证材料仅供有审核权限的管理员查看，不会公开展示。</li>
-            <li>请勿提交身份证、医疗资料或他人的私人信息。</li>
-            <li>材料仅用于同好认证审核。</li>
+            <li>{{ t('settings.verification.privacy.reviewerOnly') }}</li>
+            <li>{{ t('settings.verification.privacy.noSensitive') }}</li>
+            <li>{{ t('settings.verification.privacy.purposeOnly') }}</li>
           </ul>
         </section>
       </section>

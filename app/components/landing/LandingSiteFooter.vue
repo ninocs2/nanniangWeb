@@ -5,6 +5,8 @@ defineProps<{
   joinTo: RouteLocationRaw
 }>()
 
+const { t } = useI18n()
+
 const year = new Date().getFullYear()
 </script>
 
@@ -16,7 +18,7 @@ const year = new Date().getFullYear()
         <NuxtLink
           to="/"
           class="foot__lockup"
-          aria-label="男娘网首页"
+          :aria-label="t('navigation.brandHome')"
         >
           <img
             src="/emoji_u1f365.svg"
@@ -25,58 +27,58 @@ const year = new Date().getFullYear()
             height="28"
             loading="lazy"
           >
-          <strong>男娘网</strong>
-          <span>COMMUNITY</span>
+          <strong>{{ t('common.siteName') }}</strong>
+          <span>{{ t('landing.brand.community') }}</span>
         </NuxtLink>
         <p>
-          一个属于兴趣、分享与真实连接的社区。<br>
-          不必成为谁，做自己就好。
+          {{ t('landing.footer.tagline') }}<br>
+          {{ t('landing.footer.slogan') }}
         </p>
       </div>
 
       <nav
         class="foot__nav"
-        aria-label="社区页面"
+        :aria-label="t('landing.footer.communityNavLabel')"
       >
-        <h2>社区</h2>
+        <h2>{{ t('landing.footer.communityHeading') }}</h2>
         <NuxtLink to="/">
-          首页
+          {{ t('landing.footer.nav.home') }}
         </NuxtLink>
         <NuxtLink to="/dynamics">
-          动态
+          {{ t('landing.footer.nav.dynamics') }}
         </NuxtLink>
         <NuxtLink to="/circles">
-          兴趣圈
+          {{ t('landing.footer.nav.circles') }}
         </NuxtLink>
         <NuxtLink to="/people">
-          人物志
+          {{ t('landing.footer.nav.people') }}
         </NuxtLink>
         <NuxtLink to="/map">
-          聚集地
+          {{ t('landing.footer.nav.map') }}
         </NuxtLink>
       </nav>
 
       <nav
         class="foot__nav"
-        aria-label="加入社区"
+        :aria-label="t('landing.footer.joinNavLabel')"
       >
-        <h2>加入</h2>
+        <h2>{{ t('landing.footer.joinHeading') }}</h2>
         <NuxtLink to="/taffy">
-          登录
+          {{ t('landing.footer.nav.login') }}
         </NuxtLink>
         <NuxtLink :to="joinTo">
-          加入社区
+          {{ t('landing.footer.nav.join') }}
         </NuxtLink>
         <NuxtLink to="/activities/new">
-          发动态
+          {{ t('landing.footer.nav.publish') }}
         </NuxtLink>
       </nav>
     </div>
 
     <div class="foot__bottom">
-      <p>© {{ year }} 男娘网 · 不必成为谁，做自己就好。</p>
+      <p>{{ t('landing.footer.copyright', { year, site: t('common.siteName') }) }}</p>
       <p class="foot__en">
-        SHARE · CONNECT · BE YOURSELF
+        {{ t('landing.footer.motto') }}
       </p>
     </div>
   </footer>

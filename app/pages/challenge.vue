@@ -14,9 +14,10 @@ import {
 
 definePageMeta({
   layout: false,
-  title: '安全验证'
+  titleKey: 'seo.pages.challenge'
 })
 
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const { $api } = useNuxtApp()
@@ -53,14 +54,14 @@ const completeChallenge = async (validation: GeetestResult) => {
       timeout: 15000
     })
     if (!['0', '200'].includes(String(response.code)) || !response.data?.passToken) {
-      throw new Error(response.message || '极验验证未通过')
+      throw new Error(response.message || t('pages.challenge.errorVerifyRejected'))
     }
     setGeetestPass(captchaPassCookie, response.data.passToken)
     destroyGeetestGlobal()
     await navigateTo(returnTo, { replace: true })
   } catch (error) {
     status.value = 'error'
-    errorMessage.value = error instanceof Error ? error.message : '极验验证失败，请重试'
+    errorMessage.value = error instanceof Error ? error.message : t('pages.challenge.errorVerifyFailed')
   }
 }
 
@@ -82,7 +83,7 @@ const startChallenge = async () => {
     })
     captcha.onError(() => {
       status.value = 'error'
-      errorMessage.value = '极验加载失败，请检查网络后重试'
+      errorMessage.value = t('pages.challenge.errorLoadFailed')
     })
     captcha.onClose(() => {
       if (status.value !== 'verifying') goBack()
@@ -90,7 +91,7 @@ const startChallenge = async () => {
     status.value = 'ready'
   } catch {
     status.value = 'error'
-    errorMessage.value = '极验验证尚未就绪，请稍后重试'
+    errorMessage.value = t('pages.challenge.errorNotReady')
   }
 }
 
@@ -110,9 +111,9 @@ onBeforeUnmount(destroyGeetestGlobal)
           <ShieldCheck :size="25" />
         </span>
         <p class="challenge-kicker">
-          安全验证
+          {{ t('pages.challenge.kicker') }}
         </p>
-        <h1>确认一下是你</h1>
+        <h1>{{ t('pages.challenge.title') }}</h1>
         <div
           :id="containerId"
           class="challenge-widget"
@@ -123,13 +124,13 @@ onBeforeUnmount(destroyGeetestGlobal)
           v-if="status === 'loading'"
           class="challenge-status"
         >
-          正在加载极验…
+          {{ t('pages.challenge.loading') }}
         </p>
         <p
           v-else-if="status === 'verifying'"
           class="challenge-status"
         >
-          正在确认验证结果…
+          {{ t('pages.challenge.verifying') }}
         </p>
         <div
           v-else-if="status === 'error'"
@@ -142,7 +143,7 @@ onBeforeUnmount(destroyGeetestGlobal)
             type="button"
             @click="startChallenge"
           >
-            重新验证
+            {{ t('pages.challenge.retry') }}
           </button>
         </div>
       </section>

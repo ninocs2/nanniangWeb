@@ -21,11 +21,24 @@ import {
 import NotificationListSkeleton from '@/components/notifications/NotificationListSkeleton.vue'
 import { useNotificationUnread } from '@/composables/realtime/useNotificationUnread'
 import { publicProfilePath } from '@/api/users'
-import { formatDateTimeWithYear } from '@/utils/api-time'
+import { parseApiDate } from '@/utils/api-time'
 
 definePageMeta({
-  title: '消息'
+  titleKey: 'notifications.pageTitle'
 })
+
+const { t } = useI18n()
+const { formatDateTime, formatNumber } = useLocaleIntl()
+
+/** 后端时间不带时区，展示时沿用原来的 Asia/Shanghai 时区与字段顺序，月份文字交给 Intl。 */
+const TIME_DISPLAY_OPTIONS: Intl.DateTimeFormatOptions = {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Asia/Shanghai'
+}
 
 type NotificationFilter = 'ALL' | 'ANNOUNCEMENT' | 'FOLLOW' | 'COMMENT'
   | 'LIKE' | 'REPOST' | 'FAVORITE' | 'SYSTEM'
@@ -46,15 +59,16 @@ const failedActorAvatarKeys = ref(new Set<string>())
 const selectedNotification = ref<NotificationItem | null>(null)
 const bodyScroll = useBodyScrollLock()
 
-const filters: Array<{ id: NotificationFilter, label: string }> = [
-  { id: 'ALL', label: '全部' },
-  { id: 'FOLLOW', label: '关注' },
-  { id: 'COMMENT', label: '评论' },
-  { id: 'LIKE', label: '点赞' },
-  { id: 'REPOST', label: '转发' },
-  { id: 'FAVORITE', label: '收藏' },
-  { id: 'ANNOUNCEMENT', label: '公告' },
-  { id: 'SYSTEM', label: '系统通知' }
+/** 过滤器只存键名，语言切换时由 t() 重新求值，避免标签停在旧语言。 */
+const filters: Array<{ id: NotificationFilter, labelKey: string }> = [
+  { id: 'ALL', labelKey: 'notifications.list.filters.all' },
+  { id: 'FOLLOW', labelKey: 'notifications.list.filters.follow' },
+  { id: 'COMMENT', labelKey: 'notifications.list.filters.comment' },
+  { id: 'LIKE', labelKey: 'notifications.list.filters.like' },
+  { id: 'REPOST', labelKey: 'notifications.list.filters.repost' },
+  { id: 'FAVORITE', labelKey: 'notifications.list.filters.favorite' },
+  { id: 'ANNOUNCEMENT', labelKey: 'notifications.list.filters.announcement' },
+  { id: 'SYSTEM', labelKey: 'notifications.list.filters.system' }
 ]
 
 const normalizeFilter = (value: unknown): NotificationFilter => {
@@ -90,13 +104,15 @@ const filterUnreadCount = (filter: NotificationFilter) => {
   return normalizeUnreadCount(unread.value.interactions?.[filter])
 }
 const unreadLabel = computed(() => (
-  messageUnread.value > 99 ? '99+' : String(messageUnread.value)
+  messageUnread.value > 99 ? '99+' : formatNumber(messageUnread.value)
 ))
 const PAGE_SIZE = 50
 let notificationLoadVersion = 0
 let loadedRawCount = 0
 
-const formatTime = formatDateTimeWithYear
+const formatTime = (value: string) => (
+  formatDateTime(parseApiDate(value), TIME_DISPLAY_OPTIONS) || t('notifications.timeUnknown')
+)
 
 const notificationIcon = (item: NotificationItem) => {
   if (item.eventType === 'ANNOUNCEMENT') return Megaphone
@@ -108,9 +124,10 @@ const notificationIcon = (item: NotificationItem) => {
   return ShieldAlert
 }
 
-const notificationLabel = (item: NotificationItem) => (
-  filters.find(filter => filter.id === item.eventType)?.label || '系统通知'
-)
+const notificationLabel = (item: NotificationItem) => {
+  const filter = filters.find(entry => entry.id === item.eventType)
+  return t(filter?.labelKey ?? 'notifications.list.filters.system')
+}
 
 const senderAvatarUrl = (item: NotificationItem) => (
   !failedAvatarIds.value.has(item.id) && item.senderAvatarUrl
@@ -178,8 +195,8 @@ const openNotificationContent = (item: NotificationItem) => {
 
 const notificationCardActionLabel = (item: NotificationItem) => (
   item.targetDynamicId
-    ? `查看互动所在动态：${item.title}`
-    : `查看消息详情：${item.title}`
+    ? t('notifications.list.detail.openDynamic', { title: item.title })
+    : t('notifications.list.detail.openDetail', { title: item.title })
 )
 
 const closeNotificationDetail = () => {
@@ -208,7 +225,7 @@ const loadNotifications = async (refreshSummary = false, append = false) => {
     if (requestVersion !== notificationLoadVersion) return
     if (!['0', '200'].includes(String(listResponse.code))
       || !Array.isArray(listResponse.data)) {
-      throw new Error(listResponse.message || listResponse.msg || '消息加载失败')
+      throw new Error(listResponse.message || listResponse.msg || t('notifications.list.errors.load'))
     }
     const visiblePage = listResponse.data.filter(item => item.type !== 'PRIVATE')
     items.value = append ? [...items.value, ...visiblePage] : visiblePage
@@ -220,7 +237,7 @@ const loadNotifications = async (refreshSummary = false, append = false) => {
     }
   } catch {
     if (requestVersion === notificationLoadVersion) {
-      loadError.value = '消息加载失败，请稍后重试'
+      loadError.value = t('notifications.list.errors.load')
     }
   } finally {
     if (requestVersion === notificationLoadVersion) {
@@ -256,12 +273,12 @@ const markRead = async (item: NotificationItem) => {
       item.id
     )
     if (!['0', '200'].includes(String(response.code))) {
-      throw new Error(response.message || response.msg || '操作失败')
+      throw new Error(response.message || response.msg || t('notifications.list.errors.action'))
     }
     item.read = true
     await refreshUnread()
   } catch {
-    loadError.value = '标记已读失败，请稍后重试'
+    loadError.value = t('notifications.list.errors.markRead')
   }
 }
 
@@ -272,7 +289,7 @@ const markAllRead = async () => {
   try {
     const response = await markAllNotificationsRead($api, accessToken.value)
     if (!['0', '200'].includes(String(response.code))) {
-      throw new Error(response.message || response.msg || '操作失败')
+      throw new Error(response.message || response.msg || t('notifications.list.errors.action'))
     }
     items.value = items.value.map(item => ({ ...item, read: true }))
     // 只清零公告 / 系统 / 总未读；私聊未读由私聊页单独维护，不能被一起清掉。
@@ -283,7 +300,7 @@ const markAllRead = async () => {
       system: 0
     })
   } catch {
-    loadError.value = '全部标记已读失败，请稍后重试'
+    loadError.value = t('notifications.list.errors.markAllRead')
   } finally {
     markingAll.value = false
   }
@@ -333,8 +350,8 @@ watch(isLoggedIn, (loggedIn) => {
       <header class="notification-header">
         <div class="notification-heading">
           <p>MESSAGES</p>
-          <h1>消息中心</h1>
-          <span>关注、评论、点赞和公告会集中出现在这里。</span>
+          <h1>{{ t('notifications.list.title') }}</h1>
+          <span>{{ t('notifications.list.description') }}</span>
         </div>
 
         <div class="notification-actions">
@@ -342,7 +359,11 @@ watch(isLoggedIn, (loggedIn) => {
             class="notification-unread"
             :class="{ empty: messageUnread === 0 }"
           >
-            {{ messageUnread > 0 ? `${unreadLabel} 条未读` : '全部已读' }}
+            {{
+              messageUnread > 0
+                ? t('notifications.list.unreadCount', { count: unreadLabel })
+                : t('notifications.list.allRead')
+            }}
           </span>
           <button
             type="button"
@@ -351,14 +372,14 @@ watch(isLoggedIn, (loggedIn) => {
             @click="markAllRead"
           >
             <CheckCheck :size="16" />
-            {{ markingAll ? '处理中…' : '全部已读' }}
+            {{ markingAll ? t('notifications.list.markAllReadBusy') : t('notifications.list.markAllRead') }}
           </button>
         </div>
       </header>
 
       <nav
         class="notification-filters"
-        aria-label="消息分类"
+        :aria-label="t('notifications.list.filtersLabel')"
         role="tablist"
       >
         <button
@@ -371,9 +392,9 @@ watch(isLoggedIn, (loggedIn) => {
           :aria-selected="activeFilter === filter.id"
           @click="changeFilter(filter.id)"
         >
-          {{ filter.label }}
+          {{ t(filter.labelKey) }}
           <small v-if="filterUnreadCount(filter.id)">
-            {{ filterUnreadCount(filter.id) }}
+            {{ formatNumber(filterUnreadCount(filter.id)) }}
           </small>
         </button>
       </nav>
@@ -388,7 +409,7 @@ watch(isLoggedIn, (loggedIn) => {
           type="button"
           @click="loadNotifications"
         >
-          重试
+          {{ t('common.retry') }}
         </button>
       </div>
 
@@ -427,7 +448,7 @@ watch(isLoggedIn, (loggedIn) => {
               <span
                 v-if="notificationActors(item).length > 1"
                 class="notification-avatar-group"
-                :aria-label="`${notificationActors(item).length} 位用户参与了这条通知`"
+                :aria-label="t('notifications.list.detail.participants', { count: formatNumber(notificationActors(item).length) })"
               >
                 <NuxtLink
                   v-for="actor in visibleNotificationActors(item)"
@@ -436,11 +457,11 @@ watch(isLoggedIn, (loggedIn) => {
                   target="_blank"
                   rel="noopener noreferrer"
                   class="notification-avatar-member"
-                  :aria-label="`在新标签页查看 ${actor.userName || actor.account}的用户空间`"
+                  :aria-label="t('notifications.list.detail.openUserSpace', { name: actor.userName || actor.account })"
                 >
                   <img
                     :src="actorAvatarUrl(item, actor)"
-                    :alt="`${actor.userName || actor.account}的头像`"
+                    :alt="t('notifications.list.detail.avatarAlt', { name: actor.userName || actor.account })"
                     class="notification-sender-avatar"
                     @error="handleActorAvatarError(item, actor)"
                   >
@@ -448,9 +469,9 @@ watch(isLoggedIn, (loggedIn) => {
                 <span
                   v-if="remainingNotificationActors(item)"
                   class="notification-avatar-more"
-                  :title="`还有 ${remainingNotificationActors(item)} 位用户`"
+                  :title="t('notifications.list.detail.moreActors', { count: formatNumber(remainingNotificationActors(item)) })"
                 >
-                  +{{ remainingNotificationActors(item) }}
+                  +{{ formatNumber(remainingNotificationActors(item)) }}
                 </span>
               </span>
               <NuxtLink
@@ -459,11 +480,11 @@ watch(isLoggedIn, (loggedIn) => {
                 target="_blank"
                 rel="noopener noreferrer"
                 class="notification-sender-link"
-                :aria-label="`在新标签页查看 ${item.senderName || item.senderAccount || '用户'}的用户空间`"
+                :aria-label="t('notifications.list.detail.openUserSpace', { name: item.senderName || item.senderAccount || t('notifications.list.detail.unknownUser') })"
               >
                 <img
                   :src="senderAvatarUrl(item)"
-                  :alt="`${item.senderName || item.senderAccount || '用户'}的头像`"
+                  :alt="t('notifications.list.detail.avatarAlt', { name: item.senderName || item.senderAccount || t('notifications.list.detail.unknownUser') })"
                   class="notification-sender-avatar nn-ring"
                   @error="handleAvatarError(item)"
                 >
@@ -510,7 +531,7 @@ watch(isLoggedIn, (loggedIn) => {
                   type="button"
                   @click="markRead(item)"
                 >
-                  标为已读
+                  {{ t('notifications.list.markRead') }}
                 </button>
               </div>
             </div>
@@ -522,8 +543,8 @@ watch(isLoggedIn, (loggedIn) => {
           class="notification-empty"
         >
           <Bell :size="28" />
-          <strong>暂时没有消息</strong>
-          <p>新的互动、公告和系统通知会显示在这里。</p>
+          <strong>{{ t('notifications.list.empty.title') }}</strong>
+          <p>{{ t('notifications.list.empty.description') }}</p>
         </div>
       </Transition>
 
@@ -536,7 +557,7 @@ watch(isLoggedIn, (loggedIn) => {
           :disabled="loadingMore"
           @click="loadMore"
         >
-          {{ loadingMore ? '加载中…' : '加载更早消息' }}
+          {{ loadingMore ? t('common.loading') : t('notifications.list.loadMore') }}
         </button>
       </div>
     </div>
@@ -556,7 +577,7 @@ watch(isLoggedIn, (loggedIn) => {
             <button
               type="button"
               class="notification-detail-close"
-              aria-label="关闭消息详情"
+              :aria-label="t('notifications.list.detail.closeLabel')"
               @click="closeNotificationDetail"
             >
               <X :size="19" />
@@ -587,7 +608,7 @@ watch(isLoggedIn, (loggedIn) => {
             >
               <span
                 class="notification-avatar-group"
-                :aria-label="`${notificationActors(selectedNotification).length} 位用户参与了这条通知`"
+                :aria-label="t('notifications.list.detail.participants', { count: formatNumber(notificationActors(selectedNotification).length) })"
               >
                 <NuxtLink
                   v-for="actor in visibleNotificationActors(selectedNotification)"
@@ -596,11 +617,11 @@ watch(isLoggedIn, (loggedIn) => {
                   target="_blank"
                   rel="noopener noreferrer"
                   class="notification-avatar-member"
-                  :aria-label="`在新标签页查看 ${actor.userName || actor.account}的用户空间`"
+                  :aria-label="t('notifications.list.detail.openUserSpace', { name: actor.userName || actor.account })"
                 >
                   <img
                     :src="actorAvatarUrl(selectedNotification, actor)"
-                    :alt="`${actor.userName || actor.account}的头像`"
+                    :alt="t('notifications.list.detail.avatarAlt', { name: actor.userName || actor.account })"
                     class="notification-sender-avatar"
                     @error="handleActorAvatarError(selectedNotification, actor)"
                   >
@@ -609,13 +630,16 @@ watch(isLoggedIn, (loggedIn) => {
                   v-if="remainingNotificationActors(selectedNotification)"
                   class="notification-avatar-more"
                 >
-                  +{{ remainingNotificationActors(selectedNotification) }}
+                  +{{ formatNumber(remainingNotificationActors(selectedNotification)) }}
                 </span>
               </span>
               <span>
-                <strong>{{ notificationActors(selectedNotification).length }} 位用户参与了这条通知</strong>
-                <small>最近一位：{{ notificationActors(selectedNotification)[0]?.userName
-                  || notificationActors(selectedNotification)[0]?.account }}</small>
+                <strong>{{ t('notifications.list.detail.participants', { count: formatNumber(notificationActors(selectedNotification).length) }) }}</strong>
+                <small>{{ t('notifications.list.detail.latestActor', {
+                  name: notificationActors(selectedNotification)[0]?.userName
+                    || notificationActors(selectedNotification)[0]?.account
+                    || t('notifications.list.detail.unknownUser')
+                }) }}</small>
               </span>
             </div>
 
@@ -629,12 +653,12 @@ watch(isLoggedIn, (loggedIn) => {
               <img
                 class="nn-ring"
                 :src="senderAvatarUrl(selectedNotification)"
-                :alt="`${selectedNotification.senderName || selectedNotification.senderAccount || '用户'}的头像`"
+                :alt="t('notifications.list.detail.avatarAlt', { name: selectedNotification.senderName || selectedNotification.senderAccount || t('notifications.list.detail.unknownUser') })"
                 @error="handleAvatarError(selectedNotification)"
               >
               <span>
                 <strong>{{ selectedNotification.senderName || selectedNotification.senderAccount }}</strong>
-                <small>@{{ selectedNotification.senderAccount }} · 查看用户空间</small>
+                <small>@{{ selectedNotification.senderAccount }} · {{ t('notifications.list.detail.viewSpace') }}</small>
               </span>
             </NuxtLink>
 
@@ -649,14 +673,14 @@ watch(isLoggedIn, (loggedIn) => {
                 class="notification-detail-read"
                 @click="markRead(selectedNotification)"
               >
-                标为已读
+                {{ t('notifications.list.markRead') }}
               </button>
               <button
                 type="button"
                 class="notification-detail-done"
                 @click="closeNotificationDetail"
               >
-                关闭
+                {{ t('notifications.list.detail.close') }}
               </button>
             </div>
           </section>

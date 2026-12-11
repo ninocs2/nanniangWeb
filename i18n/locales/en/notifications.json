@@ -1,0 +1,121 @@
+{
+  "pageTitle": "Messages",
+  "timeUnknown": "Time unknown",
+  "list": {
+    "title": "Message center",
+    "description": "Follows, comments, likes and announcements all land here.",
+    "unreadCount": "{count} unread",
+    "allRead": "All read",
+    "markAllRead": "Mark all read",
+    "markAllReadBusy": "Working…",
+    "markRead": "Mark as read",
+    "loadMore": "Load earlier messages",
+    "filtersLabel": "Message categories",
+    "filters": {
+      "all": "All",
+      "follow": "Follows",
+      "comment": "Comments",
+      "like": "Likes",
+      "repost": "Reposts",
+      "favorite": "Favorites",
+      "announcement": "Announcements",
+      "system": "System"
+    },
+    "empty": {
+      "title": "No messages yet",
+      "description": "New interactions, announcements and system notices will show up here."
+    },
+    "errors": {
+      "load": "Couldn't load messages. Please try again later.",
+      "markRead": "Couldn't mark this message as read. Please try again later.",
+      "markAllRead": "Couldn't mark everything as read. Please try again later.",
+      "action": "Action failed"
+    },
+    "detail": {
+      "close": "Close",
+      "closeLabel": "Close message details",
+      "participants": "{count} people joined this notification",
+      "latestActor": "Most recent: {name}",
+      "viewSpace": "View profile",
+      "openDynamic": "View the post this interaction belongs to: {title}",
+      "openDetail": "View message details: {title}",
+      "moreActors": "{count} more people",
+      "avatarAlt": "{name}'s avatar",
+      "openUserSpace": "Open {name}'s profile in a new tab",
+      "unknownUser": "User"
+    }
+  },
+  "chat": {
+    "title": "Direct messages",
+    "me": "Me",
+    "conversationsEmpty": "No direct messages yet",
+    "userMissing": "This user doesn't exist",
+    "avatarAlt": "{name}'s avatar",
+    "viewSpace": "View profile",
+    "viewUserSpace": "Open {name}'s profile",
+    "loadingPeer": "Loading conversation partner",
+    "backToList": "Back to conversations",
+    "emptyMessages": "No messages yet — say hello!",
+    "emptySelection": "Pick someone to start chatting",
+    "emptySelectionHint": "Your recent conversations are listed on the left.",
+    "startVerification": "Start verification",
+    "composer": {
+      "placeholder": "Type a message — Enter to send, Shift + Enter for a new line",
+      "label": "Message",
+      "send": "Send",
+      "sending": "Sending",
+      "sendLabel": "Send message",
+      "sendImage": "Send image",
+      "sendVideo": "Send video",
+      "shareLocation": "Share location",
+      "removeMedia": "Remove attachment",
+      "removeLocation": "Remove location",
+      "pendingImageAlt": "Attachment preview",
+      "uploadProgress": "Uploading {progress}%"
+    },
+    "message": {
+      "uploadingImage": "Uploading image",
+      "zoomImage": "Open image",
+      "uploadingVideo": "Uploading video",
+      "zoomVideo": "Play video",
+      "uploadingImageAlt": "Image being uploaded",
+      "imageAlt": "Direct message image",
+      "videoAlt": "Direct message video",
+      "zoom": "Open",
+      "play": "Play",
+      "sending": "Sending…",
+      "sendFailed": "Couldn't send — tap to remove",
+      "locationShared": "Shared location",
+      "viewLocation": "Open location on map"
+    },
+    "errors": {
+      "conversationList": "Couldn't load your conversations. Please try again later.",
+      "conversation": "Couldn't load this conversation. Please try again later.",
+      "send": "Couldn't send the message. Please try again later.",
+      "contentTooLong": "Messages can't be longer than {max} characters",
+      "loginExpired": "Your session expired. Please sign in again.",
+      "mediaUpload": "Couldn't upload the file. Please try again.",
+      "imageType": "Only PNG, JPEG, WebP and GIF images are supported",
+      "imageSize": "Images can't be larger than {size}MB",
+      "videoType": "Only MP4 and WebM videos are supported",
+      "videoSize": "Videos can't be larger than {size}MB"
+    },
+    "location": {
+      "title": "Share location",
+      "description": "Search for a place, or adjust the marker on the map.",
+      "close": "Close location picker",
+      "loading": "Loading the location picker…",
+      "clear": "Clear location",
+      "share": "Share this location",
+      "noShare": "Don't share location"
+    }
+  },
+  "skeletons": {
+    "conversationsLabel": "Loading conversations",
+    "conversationsText": "Loading conversations…",
+    "messagesLabel": "Loading messages",
+    "messagesText": "Loading messages…",
+    "notificationsLabel": "Loading messages",
+    "notificationsText": "Loading messages…"
+  }
+}

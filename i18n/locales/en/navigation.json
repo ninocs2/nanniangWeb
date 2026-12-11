@@ -1,0 +1,68 @@
+{
+  "brandHome": "Nanniang home",
+  "menuLabel": "Side menu",
+  "mobileMenuLabel": "Mobile main navigation",
+  "accountMenu": "Account menu",
+  "items": {
+    "home": "Home",
+    "dynamics": "Feed",
+    "discover": "Discover",
+    "circles": "Circles",
+    "people": "People archive",
+    "map": "Gathering spots · Regions",
+    "notifications": "Notifications",
+    "chat": "Messages"
+  },
+  "publish": "New post",
+  "login": "Log in",
+  "logout": "Log out",
+  "settings": "Settings",
+  "more": "More",
+  "search": "Search",
+  "guest": "Guest",
+  "guestGreeting": "Hello, guest",
+  "userGreeting": "{name}, {greeting}",
+  "greeting": {
+    "lateNight": "it is late",
+    "morning": "good morning",
+    "forenoon": "good morning",
+    "noon": "good afternoon",
+    "afternoon": "good afternoon",
+    "evening": "good evening"
+  },
+  "weather": {
+    "loading": "Fetching weather…",
+    "fallback": "Loading weather…",
+    "unavailable": "Weather unavailable",
+    "loginRequired": "Log in to see the weather"
+  },
+  "online": {
+    "guestDesktop": "Log in to see who is online",
+    "guestMobile": "Log in to see online users",
+    "connecting": "Connecting to presence…",
+    "connected": "{count} online",
+    "connectingMobile": "Connecting…",
+    "tipConnected": "Live connection count",
+    "tipConnecting": "Connecting to the server"
+  },
+  "user": {
+    "current": "Current user",
+    "loginTip": "Signed out",
+    "loginAccount": "Log in to your account",
+    "viewSpace": "Open {name}'s public space",
+    "avatarAlt": "{name}'s avatar",
+    "defaultAvatar": "Default avatar",
+    "clickToLogin": "Tap to log in",
+    "accountTip": "{name} (@{account})"
+  },
+  "colorMode": {
+    "light": "Light mode",
+    "dark": "Dark mode",
+    "label": "Appearance",
+    "system": "Follow system"
+  },
+  "requiresLogin": "Please log in first",
+  "requiresLoginSuffix": " (login required)",
+  "loginToUse": "Log in to use this",
+  "unreadCount": "{count} unread"
+}

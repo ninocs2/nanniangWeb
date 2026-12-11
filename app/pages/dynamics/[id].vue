@@ -35,7 +35,12 @@ import DynamicDetailHeader from '@/components/dynamics/detail/DynamicDetailHeade
 import DynamicMediaGallery from '@/components/dynamics/detail/DynamicMediaGallery.vue'
 import DynamicRepostDialog from '@/components/dynamics/detail/DynamicRepostDialog.vue'
 import { alertService } from '@/utils/alertService'
-import { formatDateTimeWithYear, parseApiDate } from '@/utils/api-time'
+import { parseApiDate } from '@/utils/api-time'
+import { OG_LOCALE_MAP } from '@/composables/i18n/useContentLocale'
+
+const { t } = useI18n()
+const { formatNumber, formatDateTime } = useLocaleIntl()
+const { contentLocale } = useContentLocale()
 
 const route = useRoute()
 const { $api } = useNuxtApp()
@@ -47,7 +52,7 @@ const loginRoute = computed(() => ({
 }))
 const rawId = String(route.params.id ?? '')
 if (!/^[1-9]\d*$/.test(rawId)) {
-  throw createError({ statusCode: 404, statusMessage: '动态不存在' })
+  throw createError({ statusCode: 404, statusMessage: t('dynamics.errors.postNotFound') })
 }
 
 const { data: systemConfig } = await useSystemConfig()
@@ -89,11 +94,13 @@ if (error.value) {
   const statusCode = error.value.statusCode === 404 ? 404 : 502
   throw createError({
     statusCode,
-    statusMessage: statusCode === 404 ? '动态不存在或已隐藏' : '动态加载失败'
+    statusMessage: statusCode === 404
+      ? t('dynamics.errors.postHidden')
+      : t('dynamics.errors.loadFailed')
   })
 }
 if (!data.value || !['0', '200'].includes(String(data.value.code)) || !data.value.data) {
-  throw createError({ statusCode: 502, statusMessage: '动态数据无效' })
+  throw createError({ statusCode: 502, statusMessage: t('dynamics.errors.invalidData') })
 }
 
 const dynamic = computed(() => data.value!.data as DynamicItem)
@@ -165,7 +172,9 @@ const openMediaViewer = (media: DynamicMedia) => {
   mediaViewer.value = {
     src: media.url,
     mediaType: media.mediaType,
-    alt: media.mediaType === 'VIDEO' ? '动态视频' : '动态图片'
+    alt: media.mediaType === 'VIDEO'
+      ? t('dynamics.media.videoAlt')
+      : t('dynamics.media.imageAlt')
   }
   mediaViewerOpen.value = true
 }
@@ -182,21 +191,21 @@ const isOwnDynamic = computed(() => (
   session.value?.user.account === dynamic.value.userAccount
 ))
 const deleteDialogTitle = computed(() => (
-  pendingDelete.value?.kind === 'dynamic' ? '删除动态' : '删除评论'
+  pendingDelete.value?.kind === 'dynamic'
+    ? t('dynamics.delete.dynamicTitle')
+    : t('dynamics.delete.commentTitle')
 ))
 const deleteDialogMessage = computed(() => {
   if (pendingDelete.value?.kind === 'dynamic') {
-    return '删除后，这条动态及其评论将不再公开显示，且无法恢复。'
+    return t('dynamics.delete.dynamicMessage')
   }
-  return '删除后，这条评论及其回复将不再显示，且无法恢复。'
+  return t('dynamics.delete.commentMessage')
 })
+/* 互动计数过万时压缩成「1.2万 / 12K」，分隔符与量级由当前语言决定。 */
 const formatInteractionCount = (value: number) => (
   value >= 10000
-    ? new Intl.NumberFormat('zh-CN', {
-        notation: 'compact',
-        maximumFractionDigits: 1
-      }).format(value)
-    : new Intl.NumberFormat('zh-CN').format(value)
+    ? formatNumber(value, { notation: 'compact', maximumFractionDigits: 1 })
+    : formatNumber(value)
 )
 
 /* ---------------- 地理位置 ---------------- */
@@ -231,11 +240,23 @@ const amapUrl = computed(() => {
   const point = coordinates.value
   if (!point) return ''
   return `https://uri.amap.com/marker?position=${point.longitude},${point.latitude}`
-    + `&name=${encodeURIComponent(locationText.value || '动态位置')}`
+    + `&name=${encodeURIComponent(locationText.value || t('dynamics.detail.locationLabel'))}`
     + '&src=nanniang&coordinate=gaode&callnative=1'
 })
 
-const formatTime = computed(() => formatDateTimeWithYear(dynamic.value.createdAt))
+/* 完整时间按当前语言输出，日期分隔符与顺序交给 Intl。 */
+const DETAIL_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Asia/Shanghai'
+}
+const formatTime = computed(() => {
+  const date = parseApiDate(dynamic.value.createdAt)
+  return date ? formatDateTime(date, DETAIL_TIME_OPTIONS) : t('dynamics.time.unknown')
+})
 
 const startReply = async (comment: DynamicComment) => {
   if (!isLoggedIn.value) {
@@ -254,7 +275,7 @@ const cancelReply = () => {
 const submitComment = async () => {
   const content = commentDraft.value.trim()
   if (!content) {
-    alertService.warning('请填写评论内容')
+    alertService.warning(t('dynamics.comment.emptyWarning'))
     return
   }
   if (!isLoggedIn.value || !accessToken.value) {
@@ -271,13 +292,13 @@ const submitComment = async () => {
       replyTarget.value?.id ?? null
     )
     if (!['0', '200'].includes(String(response.code))) {
-      throw new Error(response.message || response.msg || '评论发布失败')
+      throw new Error(response.message || response.msg || t('dynamics.comment.publishFailed'))
     }
     commentDraft.value = ''
     replyTarget.value = null
     await refreshComments()
   } catch {
-    alertService.error('评论发布失败，请稍后重试')
+    alertService.error(t('dynamics.comment.publishFailed'))
   } finally {
     submittingComment.value = false
   }
@@ -300,7 +321,7 @@ const togglePinned = async () => {
       !dynamic.value.pinned
     )
     if (!['0', '200'].includes(String(response.code)) || !response.data) {
-      throw new Error(response.message || response.msg || '置顶操作失败')
+      throw new Error(response.message || response.msg || t('dynamics.detail.pinFailed'))
     }
     if (data.value) {
       data.value = {
@@ -308,9 +329,13 @@ const togglePinned = async () => {
         data: response.data
       }
     }
-    alertService.success(response.data.pinned ? '动态已置顶' : '已取消置顶')
+    alertService.success(
+      response.data.pinned
+        ? t('dynamics.detail.pinSuccess')
+        : t('dynamics.detail.unpinSuccess')
+    )
   } catch {
-    alertService.error('置顶操作失败，请稍后重试')
+    alertService.error(t('dynamics.detail.pinFailed'))
   } finally {
     pinning.value = false
   }
@@ -333,15 +358,15 @@ const confirmDelete = async () => {
     if (target.kind === 'dynamic') {
       const response = await deleteDynamic($api, accessToken.value, rawId)
       if (!['0', '200'].includes(String(response.code))) {
-        throw new Error(response.message || response.msg || '动态删除失败')
+        throw new Error(response.message || response.msg || t('dynamics.delete.dynamicFailed'))
       }
-      alertService.success('动态已删除')
+      alertService.success(t('dynamics.delete.dynamicSuccess'))
       const account = session.value?.user.account
       await navigateTo(account ? publicProfilePath(account) : '/')
       return
     }
     if (!target.comment) {
-      throw new Error('评论数据无效')
+      throw new Error(t('dynamics.errors.invalidData'))
     }
     const response = await deleteDynamicComment(
       $api,
@@ -350,13 +375,15 @@ const confirmDelete = async () => {
       target.comment.id
     )
     if (!['0', '200'].includes(String(response.code))) {
-      throw new Error(response.message || response.msg || '评论删除失败')
+      throw new Error(response.message || response.msg || t('dynamics.delete.commentFailed'))
     }
-    alertService.success('评论已删除')
+    alertService.success(t('dynamics.delete.commentSuccess'))
     await refreshComments()
   } catch {
     alertService.error(
-      target.kind === 'dynamic' ? '动态删除失败，请稍后重试' : '评论删除失败，请稍后重试'
+      target.kind === 'dynamic'
+        ? t('dynamics.delete.dynamicFailed')
+        : t('dynamics.delete.commentFailed')
     )
   } finally {
     deleting.value = false
@@ -379,11 +406,11 @@ const toggleInteraction = async (action: DynamicInteractionAction) => {
       action
     )
     if (!['0', '200'].includes(String(response.code)) || !response.data) {
-      throw new Error(response.message || response.msg || '操作失败')
+      throw new Error(response.message || response.msg || t('dynamics.interaction.failed'))
     }
     interactionState.value = response.data
   } catch {
-    alertService.error('操作失败，请稍后重试')
+    alertService.error(t('dynamics.interaction.failed'))
   } finally {
     interactionBusy.value = null
   }
@@ -411,10 +438,6 @@ const closeRepostDialog = () => {
   repostDialogOpen.value = false
 }
 
-const interactionLabel = (active: boolean, activeLabel: string, idleLabel: string) => (
-  active ? activeLabel : idleLabel
-)
-
 /* 点击后把焦点留在按钮上，弹窗关闭时才能正确把焦点还给触发按钮。 */
 const handleRepost = (event: MouseEvent) => {
   const target = event.currentTarget
@@ -426,7 +449,7 @@ const submitRepost = async () => {
   if (!isLoggedIn.value || !accessToken.value || repostSubmitting.value) return
   const content = repostDraft.value.trim()
   if (content.length > 1000) {
-    alertService.warning('转发想法不能超过 1000 个字符')
+    alertService.warning(t('dynamics.repost.tooLong'))
     return
   }
   repostSubmitting.value = true
@@ -435,13 +458,17 @@ const submitRepost = async () => {
       $api, accessToken.value, rawId, content
     )
     if (!['0', '200'].includes(String(response.code)) || !response.data) {
-      throw new Error(response.message || response.msg || '转发失败')
+      throw new Error(response.message || response.msg || t('dynamics.repost.failed'))
     }
     interactionState.value = response.data
     repostDialogOpen.value = false
-    alertService.success(interactionState.value.reposted ? '已转发动态' : '转发失败')
+    alertService.success(
+      interactionState.value.reposted
+        ? t('dynamics.repost.success')
+        : t('dynamics.repost.failed')
+    )
   } catch {
-    alertService.error('转发失败，请稍后重试')
+    alertService.error(t('dynamics.repost.failed'))
   } finally {
     repostSubmitting.value = false
   }
@@ -453,14 +480,14 @@ const removeRepost = async () => {
   try {
     const response = await removeDynamicRepost($api, accessToken.value, rawId)
     if (!['0', '200'].includes(String(response.code)) || !response.data) {
-      throw new Error(response.message || response.msg || '撤销转发失败')
+      throw new Error(response.message || response.msg || t('dynamics.repost.removeFailed'))
     }
     interactionState.value = response.data
     repostDraft.value = ''
     repostDialogOpen.value = false
-    alertService.success('已撤销转发')
+    alertService.success(t('dynamics.repost.removed'))
   } catch {
-    alertService.error('撤销转发失败，请稍后重试')
+    alertService.error(t('dynamics.repost.removeFailed'))
   } finally {
     repostSubmitting.value = false
   }
@@ -482,20 +509,31 @@ const truncateSeoText = (value: string, maxLength: number) => {
     : value
 }
 const contentExcerpt = computed(() => (
-  truncateSeoText(plainContent.value, 28) || '分享了一条新动态'
+  truncateSeoText(plainContent.value, 28) || t('dynamics.seo.sharedPost')
 ))
 const seoHeading = computed(() => (
-  `${authorName.value}的动态：${truncateSeoText(plainContent.value, 48) || '分享了一条新动态'}`
+  t('dynamics.seo.postHeading', {
+    author: authorName.value,
+    content: truncateSeoText(plainContent.value, 48) || t('dynamics.seo.sharedPost')
+  })
 ))
 const seoTitle = computed(() => (
-  `${authorName.value}的动态：${contentExcerpt.value}｜${SITE_NAME}`
+  t('dynamics.seo.postTitle', {
+    author: authorName.value,
+    content: contentExcerpt.value,
+    site: SITE_NAME
+  })
 ))
 const seoDescription = computed(() => {
   const parts = [
-    `${authorName.value}在男娘社区发布的动态：`
-    + (truncateSeoText(plainContent.value, 110) || '分享了一条新动态')
+    t('dynamics.seo.postDescription', {
+      author: authorName.value,
+      content: truncateSeoText(plainContent.value, 110) || t('dynamics.seo.sharedPost')
+    })
   ]
-  if (locationText.value) parts.push(`位置：${locationText.value}`)
+  if (locationText.value) {
+    parts.push(t('dynamics.seo.postLocation', { location: locationText.value }))
+  }
   return truncateSeoText(parts.join(' '), 160)
 })
 const canonicalUrl = computed(() => (
@@ -545,7 +583,7 @@ const structuredData = computed(() => {
     'headline': seoHeading.value,
     'articleBody': plainContent.value,
     'datePublished': publishedAt.value,
-    'inLanguage': 'zh-CN',
+    'inLanguage': contentLocale.value,
     'isAccessibleForFree': true,
     'author': {
       '@type': 'Person',
@@ -592,7 +630,7 @@ const structuredData = computed(() => {
     .filter(media => media.mediaType === 'VIDEO')
     .map(media => ({
       '@type': 'VideoObject',
-      'name': `${authorName.value}发布的动态视频`,
+      'name': t('dynamics.seo.videoName', { author: authorName.value }),
       'description': contentExcerpt.value,
       'contentUrl': toAbsoluteUrl(media.url),
       'thumbnailUrl': [toAbsoluteUrl(dynamicVideoThumbnailUrl(media.id))],
@@ -610,7 +648,7 @@ useSeoMeta({
   ogDescription: seoDescription,
   ogType: 'article',
   ogUrl: canonicalUrl,
-  ogLocale: 'zh_CN',
+  ogLocale: () => OG_LOCALE_MAP[contentLocale.value],
   ogSiteName: SITE_NAME,
   ogImage: socialImage,
   ogImageAlt: seoHeading,
@@ -656,7 +694,7 @@ useHead(() => ({
             :size="16"
             aria-hidden="true"
           />
-          返回动态
+          {{ t('dynamics.detail.back') }}
         </NuxtLink>
 
         <Transition name="to-top">
@@ -664,8 +702,8 @@ useHead(() => ({
             v-if="showToTop"
             type="button"
             class="detail-to-top"
-            aria-label="返回顶部"
-            title="返回顶部"
+            :aria-label="t('dynamics.detail.toTop')"
+            :title="t('dynamics.detail.toTop')"
             @click="scrollToTop"
           >
             <ArrowUp
@@ -712,7 +750,7 @@ useHead(() => ({
         target="_blank"
         rel="noopener noreferrer"
         class="detail-location detail-location--link"
-        :aria-label="`在地图中查看动态位置：${locationText}`"
+        :aria-label="t('dynamics.detail.locationAria', { location: locationText })"
       >
         <span class="location-icon">
           <MapPin
@@ -721,7 +759,7 @@ useHead(() => ({
           />
         </span>
         <span class="location-copy">
-          <small>动态位置</small>
+          <small>{{ t('dynamics.detail.locationLabel') }}</small>
           <strong>{{ locationText }}</strong>
         </span>
         <ArrowUpRight
@@ -742,7 +780,7 @@ useHead(() => ({
           />
         </span>
         <span class="location-copy">
-          <small>动态位置</small>
+          <small>{{ t('dynamics.detail.locationLabel') }}</small>
           <strong>{{ locationText }}</strong>
         </span>
       </div>
@@ -750,7 +788,7 @@ useHead(() => ({
       <div
         class="detail-interactions"
         role="group"
-        aria-label="动态互动"
+        :aria-label="t('dynamics.detail.interactionsAria')"
       >
         <button
           type="button"
@@ -759,15 +797,19 @@ useHead(() => ({
           :disabled="interactionBusy === 'like'"
           :aria-pressed="interactionState.liked"
           :aria-label="interactionState.liked
-            ? `取消点赞，当前 ${interactionState.likeCount} 个赞`
-            : `点赞，当前 ${interactionState.likeCount} 个赞`"
+            ? t('dynamics.interaction.likeAriaActive', { count: formatNumber(interactionState.likeCount) })
+            : t('dynamics.interaction.likeAria', { count: formatNumber(interactionState.likeCount) })"
           @click="toggleInteraction('like')"
         >
           <ThumbsUp
             :size="18"
             aria-hidden="true"
           />
-          <span class="interaction-label">{{ interactionLabel(interactionState.liked, '已点赞', '点赞') }}</span>
+          <span class="interaction-label">
+            {{ interactionState.liked
+              ? t('dynamics.interaction.liked')
+              : t('dynamics.interaction.like') }}
+          </span>
           <strong class="interaction-count">{{ formatInteractionCount(interactionState.likeCount) }}</strong>
         </button>
 
@@ -778,15 +820,19 @@ useHead(() => ({
           :disabled="interactionBusy === 'favorite'"
           :aria-pressed="interactionState.favorited"
           :aria-label="interactionState.favorited
-            ? `取消收藏，当前 ${interactionState.favoriteCount} 个收藏`
-            : `收藏，当前 ${interactionState.favoriteCount} 个收藏`"
+            ? t('dynamics.interaction.favoriteAriaActive', { count: formatNumber(interactionState.favoriteCount) })
+            : t('dynamics.interaction.favoriteAria', { count: formatNumber(interactionState.favoriteCount) })"
           @click="toggleInteraction('favorite')"
         >
           <Bookmark
             :size="18"
             aria-hidden="true"
           />
-          <span class="interaction-label">{{ interactionLabel(interactionState.favorited, '已收藏', '收藏') }}</span>
+          <span class="interaction-label">
+            {{ interactionState.favorited
+              ? t('dynamics.interaction.favorited')
+              : t('dynamics.interaction.favorite') }}
+          </span>
           <strong class="interaction-count">{{ formatInteractionCount(interactionState.favoriteCount) }}</strong>
         </button>
 
@@ -797,15 +843,19 @@ useHead(() => ({
           :disabled="repostSubmitting"
           :aria-pressed="interactionState.reposted"
           :aria-label="interactionState.reposted
-            ? `转发，已转发，当前 ${interactionState.repostCount} 次转发`
-            : `转发，当前 ${interactionState.repostCount} 次转发`"
+            ? t('dynamics.interaction.repostAriaActive', { count: formatNumber(interactionState.repostCount) })
+            : t('dynamics.interaction.repostAria', { count: formatNumber(interactionState.repostCount) })"
           @click="handleRepost"
         >
           <Repeat2
             :size="19"
             aria-hidden="true"
           />
-          <span class="interaction-label">{{ interactionLabel(interactionState.reposted, '已转发', '转发') }}</span>
+          <span class="interaction-label">
+            {{ interactionState.reposted
+              ? t('dynamics.interaction.reposted')
+              : t('dynamics.interaction.repost') }}
+          </span>
           <strong class="interaction-count">{{ formatInteractionCount(interactionState.repostCount) }}</strong>
         </button>
       </div>
@@ -848,8 +898,8 @@ useHead(() => ({
       v-model:show="deleteDialogOpen"
       :title="deleteDialogTitle"
       :message="deleteDialogMessage"
-      confirm-text="确认删除"
-      cancel-text="取消"
+      :confirm-text="t('dynamics.delete.confirm')"
+      :cancel-text="t('common.cancel')"
       danger
       @confirm="confirmDelete"
       @cancel="pendingDelete = null"
@@ -857,10 +907,10 @@ useHead(() => ({
 
     <ConfirmDialog
       v-model:show="unfollowDialogOpen"
-      title="取消关注"
-      :message="`确定要取消关注 @${dynamic.userAccount} 吗？`"
-      confirm-text="确认取关"
-      cancel-text="继续关注"
+      :title="t('dynamics.follow.unfollowTitle')"
+      :message="t('dynamics.follow.unfollowMessage', { account: `@${dynamic.userAccount}` })"
+      :confirm-text="t('dynamics.follow.unfollowConfirm')"
+      :cancel-text="t('dynamics.follow.unfollowCancel')"
       danger
       @confirm="toggleInteraction('follow')"
     />

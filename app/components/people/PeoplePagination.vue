@@ -18,6 +18,8 @@ const emit = defineEmits<{
   change: [page: number]
 }>()
 
+const { t } = useI18n()
+
 const items = computed<Array<number | 'gap'>>(() => {
   const last = props.totalPages
   if (last <= 1) return []
@@ -44,13 +46,13 @@ const go = (page: number) => {
   <nav
     v-if="items.length"
     class="people-pagination"
-    aria-label="人物列表分页"
+    :aria-label="t('category.pagination.aria')"
   >
     <button
       type="button"
       class="people-pagination-step"
       :disabled="!hasPrevious"
-      aria-label="上一页"
+      :aria-label="t('category.pagination.previous')"
       @click="go(page - 1)"
     >
       <ChevronLeft :size="16" />
@@ -70,6 +72,7 @@ const go = (page: number) => {
         type="button"
         class="people-pagination-page"
         :class="{ 'is-current': item === page }"
+        :aria-label="t('category.pagination.page', { page: item })"
         :aria-current="item === page ? 'page' : undefined"
         @click="go(item)"
       >
@@ -81,7 +84,7 @@ const go = (page: number) => {
       type="button"
       class="people-pagination-step"
       :disabled="!hasNext"
-      aria-label="下一页"
+      :aria-label="t('category.pagination.next')"
       @click="go(page + 1)"
     >
       <ChevronRight :size="16" />

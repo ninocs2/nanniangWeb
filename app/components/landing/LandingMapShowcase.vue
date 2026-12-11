@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { ArrowUpRight } from 'lucide-vue-next'
 import type { HeatDot } from '@/types/landing'
-import { formatCount } from '@/utils/landing'
 
 const props = defineProps<{
   dots: HeatDot[]
   publicUserCount: number | null
 }>()
+
+const { t } = useI18n()
+const { formatNumber } = useLocaleIntl()
 
 const hasCount = computed(() => (
   typeof props.publicUserCount === 'number' && props.publicUserCount > 0
@@ -28,27 +30,27 @@ const hasCount = computed(() => (
           <p class="atlas__eyebrow">
             <span class="atlas__index">05</span>
             <span class="atlas__eyebrow-line" />
-            <span>社区聚集地 · ATLAS</span>
+            <span>{{ t('landing.atlas.eyebrow') }}</span>
           </p>
 
           <h2 id="home-atlas-title">
-            让兴趣连接更近一点。
+            {{ t('landing.atlas.title') }}
           </h2>
 
           <p class="atlas__desc">
-            公开位置会汇成一片片区域。看到的是社区的大致分布，而不是某一个人的坐标。
+            {{ t('landing.atlas.description') }}
           </p>
 
           <p class="atlas__stat">
             <template v-if="hasCount">
-              <strong>{{ formatCount(publicUserCount ?? 0) }}</strong>
-              <span>位同好公开了位置</span>
+              <strong>{{ formatNumber(publicUserCount ?? 0) }}</strong>
+              <span>{{ t('landing.stats.peopleSharedLabel') }}</span>
             </template>
             <template v-else-if="publicUserCount === 0">
-              <span>还没有人公开位置</span>
+              <span>{{ t('landing.stats.none') }}</span>
             </template>
             <template v-else>
-              <span>公开位置只以聚合网格展示</span>
+              <span>{{ t('landing.stats.aggregatedOnly') }}</span>
             </template>
           </p>
 
@@ -56,7 +58,7 @@ const hasCount = computed(() => (
             to="/map"
             class="atlas__cta"
           >
-            打开聚集地
+            {{ t('landing.atlas.cta') }}
             <ArrowUpRight
               :size="16"
               aria-hidden="true"
@@ -112,10 +114,10 @@ const hasCount = computed(() => (
               v-if="!dots.length"
               class="atlas__empty"
             >
-              还没有公开的聚合位置
+              {{ t('landing.atlas.empty') }}
             </p>
 
-            <span class="atlas__label">聚合视图 / AGGREGATED</span>
+            <span class="atlas__label">{{ t('landing.atlas.viewLabel') }}</span>
           </div>
 
           <div class="atlas__legend">
@@ -124,10 +126,10 @@ const hasCount = computed(() => (
                 class="atlas__legend-dot"
                 aria-hidden="true"
               />
-              每个亮点是一个公开网格
+              {{ t('landing.atlas.legend') }}
             </span>
             <span class="atlas__legend-item atlas__legend-item--muted">
-              不含具体坐标
+              {{ t('landing.atlas.legendMuted') }}
             </span>
           </div>
         </div>

@@ -34,6 +34,8 @@ const emit = defineEmits<{
 
 const { $api } = useNuxtApp()
 const { accessToken } = useAuthSession()
+const { t } = useI18n()
+const { formatNumber } = useLocaleIntl()
 const title = ref('')
 const content = ref('')
 const fileInput = ref<HTMLInputElement | null>(null)
@@ -55,26 +57,26 @@ const meta = computed(() => {
   switch (props.type) {
     case 'DISCOVERY':
       return {
-        title: '发布发现',
-        description: '整理攻略、技巧和值得尝试的新玩法。',
+        titleKey: 'circles.composer.titles.discovery',
+        descriptionKey: 'circles.composer.descriptions.discovery',
         icon: Compass
       }
     case 'RECOMMENDATION':
       return {
-        title: '发布种草',
-        description: '分享装备、商品或一个值得去的地方。',
+        titleKey: 'circles.composer.titles.recommendation',
+        descriptionKey: 'circles.composer.descriptions.recommendation',
         icon: ShoppingBag
       }
     case 'MEETUP':
       return {
-        title: '发起约玩',
-        description: '把时间、地点和人数说清楚，等同好来报名。',
+        titleKey: 'circles.composer.titles.meetup',
+        descriptionKey: 'circles.composer.descriptions.meetup',
         icon: CalendarHeart
       }
     default:
       return {
-        title: '发布说说',
-        description: '记录此刻，或者和新认识的人打个招呼。',
+        titleKey: 'circles.composer.titles.talk',
+        descriptionKey: 'circles.composer.descriptions.talk',
         icon: MessageCircle
       }
   }
@@ -133,20 +135,22 @@ const uploadFiles = async (event: Event) => {
   if (!files.length || !accessToken.value) return
   const remaining = 9 - attachments.value.length
   if (remaining <= 0) {
-    alertService.warning('最多上传 9 张图片')
+    alertService.warning(t('circles.composer.warnMaxImages'))
     return
   }
   if (files.length > remaining) {
-    alertService.warning(`还可以上传 ${remaining} 张图片`)
+    alertService.warning(
+      t('circles.composer.warnRemainingImages', { count: formatNumber(remaining) })
+    )
   }
 
   for (const file of files.slice(0, remaining)) {
     if (!file.type.startsWith('image/')) {
-      alertService.warning(`${file.name} 不是图片文件`)
+      alertService.warning(t('circles.composer.warnNotImage', { name: file.name }))
       continue
     }
     if (file.size > 10 * 1024 * 1024) {
-      alertService.warning(`${file.name} 超过 10MB`)
+      alertService.warning(t('circles.composer.warnTooLarge', { name: file.name }))
       continue
     }
     uploadingCount.value++
@@ -156,7 +160,7 @@ const uploadFiles = async (event: Event) => {
         accessToken.value,
         file
       )
-      if (!response.data) throw new Error('图片上传失败')
+      if (!response.data) throw new Error(t('circles.composer.warnUploadFailed'))
       attachments.value.push({
         assetId: response.data.assetId,
         url: response.data.url,
@@ -181,20 +185,26 @@ const removeAttachment = async (index: number) => {
 const submit = async () => {
   if (submitting.value || uploadingCount.value > 0) return
   if (!accessToken.value) {
-    alertService.warning('登录后才能发布')
+    alertService.warning(t('circles.composer.warnLoginRequired'))
     return
   }
   const body = content.value.trim()
   if (!body) {
-    alertService.warning(isMeetup.value ? '请填写活动描述' : '请填写正文')
+    alertService.warning(
+      isMeetup.value
+        ? t('circles.composer.warnDescriptionRequired')
+        : t('circles.composer.warnContentRequired')
+    )
     return
   }
   if (body.length > maxContentLength.value) {
-    alertService.warning(`正文不能超过 ${maxContentLength.value} 个字符`)
+    alertService.warning(
+      t('circles.composer.warnContentTooLong', { count: formatNumber(maxContentLength.value) })
+    )
     return
   }
   if (attachments.value.length > 9) {
-    alertService.warning('最多添加 9 张图片')
+    alertService.warning(t('circles.composer.warnMaxAttachments'))
     return
   }
 
@@ -204,15 +214,15 @@ const submit = async () => {
     if (isMeetup.value) {
       const start = new Date(startAt.value)
       if (!title.value.trim() || !location.value.trim()) {
-        alertService.warning('请填写活动标题和地点')
+        alertService.warning(t('circles.composer.warnMeetupMetaRequired'))
         return
       }
       if (!Number.isFinite(start.getTime()) || start.getTime() <= Date.now()) {
-        alertService.warning('活动开始时间必须晚于当前时间')
+        alertService.warning(t('circles.composer.warnStartAtInvalid'))
         return
       }
       if (!Number.isInteger(capacity.value) || capacity.value < 1 || capacity.value > 1000) {
-        alertService.warning('人数上限必须在 1 到 1000 之间')
+        alertService.warning(t('circles.composer.warnCapacityRange'))
         return
       }
       post = await createInterestCircleMeetup(
@@ -241,7 +251,11 @@ const submit = async () => {
         }
       )
     }
-    alertService.success(isMeetup.value ? '约玩已发起' : '内容已发布')
+    alertService.success(
+      isMeetup.value
+        ? t('circles.composer.successMeetup')
+        : t('circles.composer.success')
+    )
     attachments.value.forEach(item => URL.revokeObjectURL(item.previewUrl))
     attachments.value = []
     bodyScroll.unlock()
@@ -291,14 +305,14 @@ onBeforeUnmount(() => {
             </span>
             <div>
               <h2 id="circle-composer-title">
-                {{ meta.title }}
+                {{ t(meta.titleKey) }}
               </h2>
-              <p>{{ meta.description }}</p>
+              <p>{{ t(meta.descriptionKey) }}</p>
             </div>
             <button
               type="button"
               class="composer-close"
-              aria-label="关闭"
+              :aria-label="t('circles.composer.close')"
               @click="close"
             >
               <X :size="18" />
@@ -310,24 +324,36 @@ onBeforeUnmount(() => {
             @submit.prevent="submit"
           >
             <label>
-              <span>{{ isMeetup ? '活动标题' : '标题（可选）' }}</span>
+              <span>{{
+                isMeetup
+                  ? t('circles.composer.titleMeetup')
+                  : t('circles.composer.titleOptional')
+              }}</span>
               <input
                 v-model="title"
                 maxlength="120"
                 autocomplete="off"
-                :placeholder="isMeetup ? '例如：周末一起去拍照' : '给这段内容一个标题'"
+                :placeholder="isMeetup
+                  ? t('circles.composer.titleMeetupPlaceholder')
+                  : t('circles.composer.titlePlaceholder')"
               >
             </label>
 
             <label>
-              <span>{{ isMeetup ? '活动描述' : '正文' }}</span>
+              <span>{{
+                isMeetup
+                  ? t('circles.composer.bodyMeetup')
+                  : t('circles.composer.body')
+              }}</span>
               <textarea
                 v-model="content"
                 :maxlength="maxContentLength"
                 rows="6"
-                :placeholder="isMeetup ? '准备做什么、适合谁参加、需要带什么……' : '写下想分享的内容……'"
+                :placeholder="isMeetup
+                  ? t('circles.composer.bodyMeetupPlaceholder')
+                  : t('circles.composer.bodyPlaceholder')"
               />
-              <small>{{ content.length }} / {{ maxContentLength }}</small>
+              <small>{{ formatNumber(content.length) }} / {{ formatNumber(maxContentLength) }}</small>
             </label>
 
             <div
@@ -335,7 +361,7 @@ onBeforeUnmount(() => {
               class="composer-grid"
             >
               <label>
-                <span>开始时间</span>
+                <span>{{ t('circles.composer.startAt') }}</span>
                 <input
                   v-model="startAt"
                   type="datetime-local"
@@ -343,7 +369,7 @@ onBeforeUnmount(() => {
                 >
               </label>
               <label>
-                <span>人数上限</span>
+                <span>{{ t('circles.composer.capacity') }}</span>
                 <input
                   v-model.number="capacity"
                   type="number"
@@ -355,12 +381,12 @@ onBeforeUnmount(() => {
             </div>
 
             <label v-if="isMeetup">
-              <span>活动地点</span>
+              <span>{{ t('circles.composer.location') }}</span>
               <input
                 v-model="location"
                 maxlength="255"
                 autocomplete="off"
-                placeholder="写清楚集合地点"
+                :placeholder="t('circles.composer.locationPlaceholder')"
                 required
               >
             </label>
@@ -371,8 +397,10 @@ onBeforeUnmount(() => {
             >
               <header>
                 <div>
-                  <span id="composer-media-title">图片</span>
-                  <small>{{ attachments.length }} / 9 · 单张不超过 10MB</small>
+                  <span id="composer-media-title">{{ t('circles.composer.mediaTitle') }}</span>
+                  <small>{{
+                    t('circles.composer.mediaHint', { count: formatNumber(attachments.length) })
+                  }}</small>
                 </div>
                 <button
                   type="button"
@@ -380,7 +408,11 @@ onBeforeUnmount(() => {
                   @click="openFilePicker"
                 >
                   <Plus :size="15" />
-                  {{ uploadingCount > 0 ? `上传中 ${uploadingCount}` : '选择图片' }}
+                  {{
+                    uploadingCount > 0
+                      ? t('circles.composer.uploading', { count: formatNumber(uploadingCount) })
+                      : t('circles.composer.chooseImages')
+                  }}
                 </button>
                 <input
                   ref="fileInput"
@@ -406,7 +438,7 @@ onBeforeUnmount(() => {
                   >
                   <button
                     type="button"
-                    :aria-label="`移除 ${image.name}`"
+                    :aria-label="t('circles.composer.removeImage', { name: image.name })"
                     @click="removeAttachment(index)"
                   >
                     <Trash2 :size="13" />
@@ -422,7 +454,7 @@ onBeforeUnmount(() => {
                 @click="openFilePicker"
               >
                 <ImagePlus :size="22" />
-                选择图片上传
+                {{ t('circles.composer.chooseImagesEmpty') }}
               </button>
             </section>
 
@@ -433,14 +465,20 @@ onBeforeUnmount(() => {
                 :disabled="submitting"
                 @click="close"
               >
-                取消
+                {{ t('circles.composer.cancel') }}
               </button>
               <button
                 type="submit"
                 class="composer-submit"
                 :disabled="submitting"
               >
-                {{ submitting ? '正在发布' : isMeetup ? '发起约玩' : '发布内容' }}
+                {{
+                  submitting
+                    ? t('circles.composer.submitting')
+                    : isMeetup
+                      ? t('circles.composer.submitMeetup')
+                      : t('circles.composer.submit')
+                }}
               </button>
             </footer>
           </form>

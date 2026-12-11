@@ -1,0 +1,80 @@
+{
+  "pageTitle": "人物誌分類",
+  "loadError": "人物列表載入失敗",
+  "breadcrumb": {
+    "aria": "麵包屑導覽",
+    "root": "人物誌"
+  },
+  "coverAlt": "{name}分類封面",
+  "coverFallbackGlyph": "檔",
+  "avatarAlt": "{name}的大頭貼",
+  "avatarFallbackGlyph": "人",
+  "card": {
+    "openAria": "進入分類：{name}",
+    "personCount": "人收錄",
+    "emptySummary": "暫無分類介紹。",
+    "tagsAria": "分類標籤"
+  },
+  "hero": {
+    "stats": {
+      "persons": "收錄人物",
+      "events": "檔案紀錄",
+      "tags": "相關標籤"
+    },
+    "tagsAria": "分類標籤"
+  },
+  "tags": {
+    "all": "全部"
+  },
+  "sort": {
+    "aria": "人物排序",
+    "recommended": "推薦",
+    "newest": "最新收錄",
+    "name": "依名稱"
+  },
+  "search": {
+    "placeholder": "搜尋人物名稱、別名或簡介",
+    "label": "搜尋人物",
+    "placeholderInCategory": "搜尋本分類的人物名稱、別名或簡介",
+    "labelInCategory": "搜尋本分類人物",
+    "clear": "清除搜尋關鍵字"
+  },
+  "filters": {
+    "aria": "依標籤篩選人物",
+    "reset": "重設篩選"
+  },
+  "results": {
+    "countPrefix": "共",
+    "countSuffix": "位人物",
+    "keywordSuffix": "，關鍵字「{keyword}」",
+    "page": "第 {page} / {total} 頁",
+    "refreshing": "更新中…",
+    "loadingAria": "正在載入人物"
+  },
+  "empty": {
+    "errorTitle": "人物列表未能載入",
+    "errorDescription": "後端介面暫時沒有回應，檢查網路後可以重試，已選的篩選條件不會遺失。",
+    "errorAction": "重新載入",
+    "noResultTitle": "沒有符合條件的人物",
+    "noResultDescriptionWithFilters": "換個關鍵字或標籤試試，也可以清除全部篩選條件。",
+    "noResultDescription": "這個分類還沒有收錄人物。",
+    "noResultAction": "清除篩選條件"
+  },
+  "pagination": {
+    "aria": "人物列表分頁",
+    "previous": "上一頁",
+    "next": "下一頁",
+    "page": "第 {page} 頁"
+  },
+  "sidebar": {
+    "tocAria": "頁面目錄",
+    "tocTitle": "目錄",
+    "relatedAria": "相關人物",
+    "relatedTitle": "相關人物",
+    "referencesAria": "參考資料",
+    "referencesTitle": "參考資料",
+    "referencesPrefix": "本頁整理了",
+    "referencesSuffix": "條公開來源，",
+    "referencesAction": "查看全部 ↓"
+  }
+}

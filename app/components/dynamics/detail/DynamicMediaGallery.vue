@@ -11,12 +11,19 @@ const props = withDefaults(defineProps<{
   media: DynamicMedia[]
   authorName?: string
 }>(), {
-  authorName: '用户'
+  authorName: ''
 })
 
 const emit = defineEmits<{
   open: [media: DynamicMedia]
 }>()
+
+const { t } = useI18n()
+const { formatNumber } = useLocaleIntl()
+
+const authorLabel = computed(() => (
+  props.authorName?.trim() || t('dynamics.user.defaultName')
+))
 
 const FALLBACK_IMAGE_RATIO = 4 / 3
 const FALLBACK_VIDEO_RATIO = 16 / 9
@@ -66,8 +73,11 @@ const mediaSrc = (media: DynamicMedia): string => (
 
 const altFor = (media: DynamicMedia, index: number): string => (
   media.mediaType === 'VIDEO'
-    ? `${props.authorName}动态里的视频封面`
-    : `${props.authorName}动态里的第 ${index + 1} 张图片`
+    ? t('dynamics.media.videoCoverAlt', { name: authorLabel.value })
+    : t('dynamics.media.imageIndexAlt', {
+        name: authorLabel.value,
+        index: formatNumber(index + 1)
+      })
 )
 
 const ratioFor = (media: DynamicMedia, index: number): number => {
@@ -124,9 +134,14 @@ const groupLabel = computed(() => {
   const videos = items.value.filter(media => media.mediaType === 'VIDEO').length
   const images = items.value.length - videos
   const parts: string[] = []
-  if (images > 0) parts.push(`${images} 张图片`)
-  if (videos > 0) parts.push(`${videos} 个视频`)
-  return `${props.authorName}这条动态包含${parts.join('和') || '媒体'}`
+  if (images > 0) {
+    parts.push(t('dynamics.media.groupImages', { count: formatNumber(images) }, images))
+  }
+  if (videos > 0) {
+    parts.push(t('dynamics.media.groupVideos', { count: formatNumber(videos) }, videos))
+  }
+  const summary = parts.join(t('dynamics.media.groupJoin')) || t('dynamics.media.groupMedia')
+  return t('dynamics.media.groupLabel', { name: authorLabel.value, summary })
 })
 
 onMounted(() => {
@@ -159,8 +174,8 @@ onMounted(() => {
       :class="{ 'is-video': mediaItem.mediaType === 'VIDEO' }"
       :style="count === 1 ? singleStyle : undefined"
       :aria-label="mediaItem.mediaType === 'VIDEO'
-        ? '播放这条动态的视频'
-        : `放大查看第 ${index + 1} 张图片`"
+        ? t('dynamics.media.openVideoAria')
+        : t('dynamics.media.zoomImageAria', { index: formatNumber(index + 1) })"
       @click="emit('open', mediaItem)"
     >
       <img
@@ -198,7 +213,7 @@ onMounted(() => {
             fill="currentColor"
           />
         </span>
-        <span class="media-play-label">视频</span>
+        <span class="media-play-label">{{ t('dynamics.media.videoLabel') }}</span>
       </span>
 
       <span
@@ -207,7 +222,7 @@ onMounted(() => {
         aria-hidden="true"
       >
         <Maximize2 :size="14" />
-        放大
+        {{ t('dynamics.media.zoomLabel') }}
       </span>
     </button>
   </div>

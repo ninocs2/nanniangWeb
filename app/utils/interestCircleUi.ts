@@ -2,20 +2,20 @@ import type { InterestCirclePost } from '@/api/interestCircles'
 
 export type CircleContentKind = 'share' | 'discovery' | 'recommendation' | 'meetup'
 
-export function safeCircleAccent(value: string | null | undefined): string {
-  return /^#[0-9a-f]{6}$/i.test(value || '') ? value as string : '#a88f79'
+/**
+ * 圈内时间统一格式。
+ * 具体格式化交给 useLocaleIntl().formatDateTime(value, circleTimeFormat)，
+ * 这样跟随界面语言，不再写死 'zh-CN'。
+ */
+export const circleTimeFormat: Intl.DateTimeFormatOptions = {
+  month: 'numeric',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit'
 }
 
-export function formatCircleTime(value: string | null | undefined): string {
-  if (!value) return ''
-  const date = new Date(value)
-  if (!Number.isFinite(date.getTime())) return ''
-  return new Intl.DateTimeFormat('zh-CN', {
-    month: 'numeric',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  }).format(date)
+export function safeCircleAccent(value: string | null | undefined): string {
+  return /^#[0-9a-f]{6}$/i.test(value || '') ? value as string : '#a88f79'
 }
 
 export function circleContentKind(
@@ -36,24 +36,30 @@ export function circlePostImages(post: InterestCirclePost): string[] {
     : []
 }
 
-export const circleKindLabels: Record<CircleContentKind, string> = {
-  share: '分享',
-  discovery: '发现',
-  recommendation: '种草',
-  meetup: '约玩'
+/**
+ * 内容类型 → i18n 键。
+ * 组件里用 t(circleKindLabelKeys[kind]) 渲染，这里不再保存中文文案。
+ */
+export const circleKindLabelKeys: Record<CircleContentKind, string> = {
+  share: 'circles.kind.share',
+  discovery: 'circles.kind.discovery',
+  recommendation: 'circles.kind.recommendation',
+  meetup: 'circles.kind.meetup'
 }
 
-export function circleRecruitStatusLabel(value: string | null | undefined): string {
+/**
+ * 招募状态 → i18n 键。
+ * 后端返回新状态时不翻译枚举原文（原文不是界面文案），统一回退到通用占位键。
+ */
+export function circleRecruitStatusLabelKey(value: string | null | undefined): string {
   switch (String(value || '').trim().toUpperCase()) {
     case 'OPEN':
-      return '招募中'
+      return 'circles.status.open'
     case 'FULL':
-      return '已满'
+      return 'circles.status.full'
     case 'ENDED':
-      return '已结束'
-    case 'UNKNOWN':
-      return '状态待补充'
+      return 'circles.status.ended'
     default:
-      return value || '状态待补充'
+      return 'circles.status.unknown'
   }
 }

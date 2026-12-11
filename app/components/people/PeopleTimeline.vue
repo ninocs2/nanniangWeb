@@ -25,9 +25,11 @@ const props = withDefaults(defineProps<{
 }>(), {
   layout: 'timeline',
   showVerification: false,
-  tone: 'default',
-  emptyText: '暂无收录内容。'
+  tone: 'default'
 })
+
+const { t, te } = useI18n()
+const { formatDate, formatNumber } = useLocaleIntl()
 
 const TONES: Record<string, 'fact' | 'statement' | 'unverified'> = {
   FACT: 'fact',
@@ -39,6 +41,22 @@ const TYPE_ICONS: Record<string, unknown> = {
   CONTROVERSY: TriangleAlert,
   STATEMENT: MessageSquareQuote,
   WORK: Quote
+}
+
+/** 事件类型码 → 语言包键名，仅在接口没有返回 eventTypeLabel 时兜底。 */
+const EVENT_TYPE_KEYS: Record<string, string> = {
+  EXPERIENCE: 'experience',
+  MILESTONE: 'milestone',
+  STATEMENT: 'statement',
+  WORK: 'work',
+  CONTROVERSY: 'controversy'
+}
+
+/** 枚举标签：后端已按当前语言返回 eventTypeLabel，缺失时才回退到语言包。 */
+const labelOrFallback = (value: string | undefined, key: string) => {
+  const label = value?.trim()
+  if (label) return label
+  return te(key) ? t(key) : ''
 }
 
 const VIDEO_EXTENSIONS = new Set([
@@ -72,32 +90,53 @@ const openMedia = (src: string, alt: string) => {
   mediaLightboxOpen.value = true
 }
 
-function formatDate(entry: PeopleEvent) {
+/** 发生时间按当前语言渲染；没有精确日期时沿用后端给的可读标签。 */
+function resolveDateLabel(entry: PeopleEvent) {
   if (entry.occurredOn) {
     const date = new Date(`${entry.occurredOn}T00:00:00+08:00`)
     if (!Number.isNaN(date.getTime())) {
-      return new Intl.DateTimeFormat('zh-CN', {
+      return formatDate(date, {
         year: 'numeric',
         month: 'long',
         day: 'numeric',
         timeZone: 'Asia/Shanghai'
-      }).format(date)
+      })
     }
   }
   return entry.occurredLabel || ''
 }
 
-const items = computed(() => props.entries.map(entry => ({
-  ...entry,
-  media: (entry.images ?? []).map((src, index) => ({
-    src,
-    mediaType: mediaTypeOf(src),
-    alt: `${entry.title} 媒体 ${index + 1}`
-  })),
-  dateLabel: formatDate(entry),
-  tone: TONES[entry.verificationStatus] ?? 'unverified',
-  typeIcon: TYPE_ICONS[entry.eventType] ?? null
-})))
+const items = computed(() => props.entries.map((entry) => {
+  const typeLabel = labelOrFallback(
+    entry.eventTypeLabel,
+    `profile.eventType.${EVENT_TYPE_KEYS[entry.eventType] ?? 'unknown'}`
+  )
+  const media = (entry.images ?? []).map((src, index) => {
+    const mediaType = mediaTypeOf(src)
+    return {
+      src,
+      mediaType,
+      alt: t('profile.timeline.mediaAlt', { title: entry.title, index: index + 1 }),
+      openAria: t(
+        mediaType === 'VIDEO'
+          ? 'profile.timeline.mediaOpenAria.video'
+          : 'profile.timeline.mediaOpenAria.image',
+        { title: entry.title, index: index + 1 }
+      )
+    }
+  })
+  return {
+    ...entry,
+    media,
+    dateLabel: resolveDateLabel(entry),
+    tone: TONES[entry.verificationStatus] ?? 'unverified',
+    typeIcon: TYPE_ICONS[entry.eventType] ?? null,
+    typeLabel,
+    sourcesLabel: t('profile.timeline.sourcesCount', {
+      count: formatNumber(entry.sources.length)
+    })
+  }
+}))
 </script>
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes, better-tailwindcss/no-concatenated-classes -->
@@ -137,7 +176,7 @@ const items = computed(() => props.entries.map(entry => ({
               :size="12"
               aria-hidden="true"
             />
-            {{ entry.eventTypeLabel }}
+            {{ entry.typeLabel }}
           </span>
         </div>
 
@@ -169,7 +208,7 @@ const items = computed(() => props.entries.map(entry => ({
             :key="`${media.src}-${index}`"
             type="button"
             class="people-event-figure"
-            :aria-label="`${entry.title} ${media.mediaType === 'VIDEO' ? '视频' : '配图'} ${index + 1}，打开媒体预览`"
+            :aria-label="media.openAria"
             @click="openMedia(media.src, media.alt)"
           >
             <img
@@ -225,7 +264,7 @@ const items = computed(() => props.entries.map(entry => ({
           v-if="entry.responseNote"
           class="people-event-response"
         >
-          <span class="people-event-response-label">当事方回应</span>
+          <span class="people-event-response-label">{{ t('profile.timeline.responseLabel') }}</span>
           <p>{{ entry.responseNote }}</p>
         </div>
 
@@ -234,7 +273,7 @@ const items = computed(() => props.entries.map(entry => ({
           class="people-event-sources"
           :open="tone === 'controversy' && entry.tone !== 'fact'"
         >
-          <summary>来源 {{ entry.sources.length }} 条</summary>
+          <summary>{{ entry.sourcesLabel }}</summary>
           <PeopleSourceList :sources="entry.sources" />
         </details>
       </div>
@@ -245,7 +284,7 @@ const items = computed(() => props.entries.map(entry => ({
     v-else
     class="people-note"
   >
-    {{ emptyText }}
+    {{ emptyText || t('profile.timeline.empty') }}
   </p>
 
   <MediaLightbox

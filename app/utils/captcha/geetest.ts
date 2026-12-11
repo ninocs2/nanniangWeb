@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { alertService } from '../alertService'
+import { globalT } from '../i18n-global'
 
 export interface GeetestResult {
   lot_number: string
@@ -74,7 +75,7 @@ const loadGeetestScript = (): Promise<void> => {
       script.remove()
       const error = new Error('Geetest 脚本加载失败')
       console.error('加载 Geetest 脚本失败', error)
-      alertService.error('加载 Geetest 人机验证失败，请检查网络连接或稍后重试。')
+      alertService.error(globalT('misc.captcha.loadFailed'))
       reject(error)
     }, { once: true })
     document.head.appendChild(script)

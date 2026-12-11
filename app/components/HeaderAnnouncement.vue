@@ -7,6 +7,7 @@ import {
 } from '@/api/notifications'
 
 const DISMISSED_STORAGE_KEY = 'nanniang:header-announcements:dismissed'
+const { t } = useI18n()
 const { $api } = useNuxtApp()
 const announcements = ref<HeaderAnnouncement[]>([])
 const dismissedIds = ref(new Set<string>())
@@ -115,8 +116,8 @@ if (import.meta.client) {
     <button
       type="button"
       class="header-announcement__close"
-      aria-label="关闭页头公告"
-      title="关闭公告"
+      :aria-label="t('misc.headerAnnouncement.closeAria')"
+      :title="t('misc.headerAnnouncement.closeTitle')"
       @click="dismiss"
     >
       <X :size="17" />

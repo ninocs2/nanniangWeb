@@ -24,7 +24,7 @@
         v-if="!isLoading"
         type="button"
         class="close-btn"
-        aria-label="关闭登录弹窗"
+        :aria-label="t('auth.login.close')"
         @click="handleClose"
       >
         <X :size="20" />
@@ -38,10 +38,10 @@
           <LogIn :size="24" />
         </div>
         <h2 id="login-title">
-          欢迎回来
+          {{ t('auth.login.title') }}
         </h2>
         <p id="login-description">
-          登录以继续使用男娘网
+          {{ t('auth.login.description', { site: t('common.siteName') }) }}
         </p>
       </header>
 
@@ -53,8 +53,8 @@
         <div class="totp-challenge-icon">
           <ShieldCheck :size="26" />
         </div>
-        <h2>输入验证器代码</h2>
-        <p>打开 TOTP 验证器 App，输入当前显示的 6 位数字。验证挑战 5 分钟内有效。</p>
+        <h2>{{ t('auth.totp.challengeTitle') }}</h2>
+        <p>{{ t('auth.totp.challengeDescription') }}</p>
         <input
           v-model="totpCode"
           type="text"
@@ -70,7 +70,7 @@
           class="submit-btn"
           :disabled="totpLoading || !/^\d{6}$/.test(totpCode.trim())"
         >
-          {{ totpLoading ? '验证中…' : '验证并登录' }}
+          {{ totpLoading ? t('auth.totp.verifying') : t('auth.totp.submit') }}
         </button>
         <button
           type="button"
@@ -78,7 +78,7 @@
           :disabled="totpLoading"
           @click="cancelTotpChallenge"
         >
-          返回重新登录
+          {{ t('auth.totp.back') }}
         </button>
       </form>
 
@@ -86,7 +86,7 @@
         v-if="!totpChallenge"
         class="auth-mode-tabs"
         role="tablist"
-        aria-label="登录方式"
+        :aria-label="t('auth.login.modes')"
       >
         <button
           type="button"
@@ -97,7 +97,7 @@
           :disabled="isLoading"
           @click="switchLoginMode('password')"
         >
-          密码登录
+          {{ t('auth.login.modePassword') }}
         </button>
         <button
           type="button"
@@ -108,7 +108,7 @@
           :disabled="isLoading"
           @click="switchLoginMode('code')"
         >
-          验证码登录
+          {{ t('auth.login.modeCode') }}
         </button>
       </div>
 
@@ -135,7 +135,7 @@
               <label
                 for="login-username"
                 :class="{ float: form.IdNbr || isFocused.username }"
-              >账号或邮箱</label>
+              >{{ t('auth.login.account') }}</label>
             </div>
           </div>
 
@@ -154,12 +154,12 @@
               <label
                 for="login-password"
                 :class="{ float: form.password || isFocused.password }"
-              >密码</label>
+              >{{ t('auth.login.password') }}</label>
               <button
                 type="button"
                 class="password-toggle"
-                :aria-label="showPassword ? '隐藏密码' : '显示密码'"
-                :title="showPassword ? '隐藏密码' : '显示密码'"
+                :aria-label="showPassword ? t('auth.password.hide') : t('auth.password.show')"
+                :title="showPassword ? t('auth.password.hide') : t('auth.password.show')"
                 :disabled="isLoading"
                 @click="showPassword = !showPassword"
               >
@@ -193,7 +193,7 @@
               <label
                 for="login-email"
                 :class="{ float: form.email || isFocused.email }"
-              >邮箱</label>
+              >{{ t('auth.login.email') }}</label>
             </div>
           </div>
 
@@ -214,7 +214,7 @@
               <label
                 for="login-code"
                 :class="{ float: form.code || isFocused.code }"
-              >验证码</label>
+              >{{ t('auth.login.code') }}</label>
               <button
                 type="button"
                 class="send-code-btn"
@@ -223,12 +223,12 @@
               >
                 {{
                   sendCodeLoading
-                    ? '发送中…'
+                    ? t('auth.login.sending')
                     : captchaLoading || captchaVisible
-                      ? '验证中…'
+                      ? t('auth.login.verifying')
                       : codeCountdown > 0
                         ? `${codeCountdown}s`
-                        : '获取验证码'
+                        : t('auth.login.sendCode')
                 }}
               </button>
             </div>
@@ -252,20 +252,21 @@
               />
             </span>
             <span class="checkbox-text">
-              我已阅读并同意
+              {{ t('auth.agreement.prefix') }}
               <a
                 href="/protocal/agreement.html"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="agreement-link"
-              >用户协议</a>
-              和
+              >{{ t('auth.agreement.terms') }}</a>
+              {{ t('auth.agreement.and') }}
               <a
                 href="/protocal/privacyPolicy.html"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="agreement-link"
-              >隐私政策</a>
+              >{{ t('auth.agreement.privacy') }}</a>
+              {{ t('auth.agreement.suffix') }}
             </span>
           </label>
           <NuxtLink
@@ -275,7 +276,7 @@
             :class="{ disabled: isLoading }"
             :tabindex="isLoading ? -1 : undefined"
           >
-            忘记密码？
+            {{ t('auth.login.forgot') }}
           </NuxtLink>
         </div>
 
@@ -292,14 +293,14 @@
         v-if="registrationEnabled && !totpChallenge"
         class="bottom-options"
       >
-        还没有账号？
+        {{ t('auth.login.noAccount') }}
         <button
           type="button"
           class="register-link"
           :disabled="isLoading"
           @click="handleRegister"
         >
-          立即注册
+          {{ t('auth.login.registerNow') }}
         </button>
       </p>
     </section>
@@ -344,6 +345,7 @@ const emit = defineEmits<{
 type LoginMode = 'password' | 'code'
 type CaptchaPurpose = 'password' | 'send-code'
 
+const { t } = useI18n()
 const form = reactive({
   IdNbr: props.initialAccount,
   password: '',
@@ -380,10 +382,10 @@ const submitDisabled = computed(() => (
   || captchaVisible.value
 ))
 const submitText = computed(() => {
-  if (isLoading.value) return '登录中…'
-  if (loginMode.value === 'password' && captchaLoading.value) return '正在加载验证…'
-  if (loginMode.value === 'password' && passwordCaptchaRequired.value) return '验证并登录'
-  return loginMode.value === 'code' ? '验证码登录' : '登录'
+  if (isLoading.value) return t('auth.login.submitting')
+  if (loginMode.value === 'password' && captchaLoading.value) return t('auth.login.loadingCaptcha')
+  if (loginMode.value === 'password' && passwordCaptchaRequired.value) return t('auth.login.verifyAndLogin')
+  return loginMode.value === 'code' ? t('auth.login.modeCode') : t('auth.login.submit')
 })
 const runtimeConfig = useRuntimeConfig()
 const { $api } = useNuxtApp()
@@ -439,7 +441,9 @@ const isValidEmail = (value: string) => (
 )
 
 const loginSuccessMessage = (result: LoginResult) => (
-  result.pendingDeletionCancelled ? '登录成功，注销申请已撤销' : '登录成功'
+  result.pendingDeletionCancelled
+    ? t('auth.messages.loginSuccessCancellationRevoked')
+    : t('auth.messages.loginSuccess')
 )
 
 const finishLogin = (result: LoginResult) => {
@@ -467,7 +471,7 @@ const cancelTotpChallenge = () => {
 const submitTotpCode = async () => {
   if (totpLoading.value || !totpChallenge.value) return
   if (!/^\d{6}$/.test(totpCode.value.trim())) {
-    alertService.warning('请输入 6 位验证器代码')
+    alertService.warning(t('auth.validation.totpCodeInvalid'))
     return
   }
   totpLoading.value = true
@@ -478,10 +482,10 @@ const submitTotpCode = async () => {
       totpCode.value.trim()
     )
     if (!isAuthSuccess(response) || !response.data) {
-      throw new Error(response.message || response.msg || '验证器验证失败')
+      throw new Error(response.message || response.msg || t('auth.errors.totpFailed'))
     }
     if (!handleFirstFactor(response.data)) {
-      throw new Error('登录验证状态异常')
+      throw new Error(t('auth.errors.loginStateAbnormal'))
     }
     cancelTotpChallenge()
   } catch {
@@ -529,7 +533,7 @@ onUnmounted(() => {
 const handleLoginSubmit = () => {
   if (isLoading.value || captchaLoading.value || captchaVisible.value) return
   if (!agreementChecked.value) {
-    alertService.warning('请阅读并同意用户协议和隐私政策')
+    alertService.warning(t('auth.validation.agreementRequired'))
     return
   }
   if (loginMode.value === 'code') {
@@ -537,11 +541,11 @@ const handleLoginSubmit = () => {
     return
   }
   if (!form.IdNbr.trim()) {
-    alertService.warning('请输入账号或邮箱')
+    alertService.warning(t('auth.login.accountRequired'))
     return
   }
   if (!form.password) {
-    alertService.warning('请输入密码')
+    alertService.warning(t('auth.login.passwordRequired'))
     return
   }
   if (passwordCaptchaRequired.value) {
@@ -564,7 +568,7 @@ const handlePasswordLoginWithoutCaptcha = async () => {
       gen_time: ''
     })
     if (!isAuthSuccess(response) || !response.data) {
-      throw new Error(response.message || response.msg || '登录失败')
+      throw new Error(response.message || response.msg || t('auth.errors.loginFailed'))
     }
     passwordCaptchaRequired.value = false
     handleFirstFactor(response.data)
@@ -583,11 +587,11 @@ const handleSendLoginCode = () => {
   const email = form.email.trim()
   if (sendCodeLoading.value || codeCountdown.value > 0 || isLoading.value) return
   if (!isValidEmail(email)) {
-    alertService.warning('请输入正确的邮箱地址')
+    alertService.warning(t('auth.validation.emailInvalid'))
     return
   }
   if (!agreementChecked.value) {
-    alertService.warning('请阅读并同意用户协议和隐私政策')
+    alertService.warning(t('auth.validation.agreementRequired'))
     return
   }
   void openCaptcha('send-code')
@@ -599,10 +603,10 @@ const handleCodeSendVerify = async (attempt: number, validation: GeetestResult) 
   try {
     const response = await sendLoginCodeRequest($api, form.email.trim(), validation)
     if (!isAuthSuccess(response) || !response.data) {
-      throw new Error(response.message || response.msg || '验证码发送失败')
+      throw new Error(response.message || response.msg || t('auth.errors.codeSendFailed'))
     }
     startCodeCountdown(Number(response.data.resendAfter) || 60)
-    alertService.success('验证码已发送，请检查邮箱')
+    alertService.success(t('auth.messages.codeSent'))
   } catch {
     // 全局 $api 已展示服务端错误。
   } finally {
@@ -619,15 +623,15 @@ const handleCodeLogin = async () => {
   const email = form.email.trim()
   const code = form.code.trim()
   if (!isValidEmail(email)) {
-    alertService.warning('请输入正确的邮箱地址')
+    alertService.warning(t('auth.validation.emailInvalid'))
     return
   }
   if (!/^\d{6}$/.test(code)) {
-    alertService.warning('请输入 6 位数字验证码')
+    alertService.warning(t('auth.validation.codeInvalid'))
     return
   }
   if (!agreementChecked.value) {
-    alertService.warning('请阅读并同意用户协议和隐私政策')
+    alertService.warning(t('auth.validation.agreementRequired'))
     return
   }
   if (isLoading.value) return
@@ -636,7 +640,7 @@ const handleCodeLogin = async () => {
   try {
     const response = await loginByCodeRequest($api, { email, code })
     if (!isAuthSuccess(response) || !response.data) {
-      throw new Error(response.message || response.msg || '验证码登录失败')
+      throw new Error(response.message || response.msg || t('auth.errors.codeLoginFailed'))
     }
 
     isLoading.value = false
@@ -656,7 +660,7 @@ const openCaptcha = async (purpose: CaptchaPurpose) => {
   if (!captchaId) {
     captchaLoading.value = false
     captchaPurpose = null
-    alertService.error('人机验证尚未配置，请稍后再试')
+    alertService.error(t('auth.captcha.notConfigured'))
     return
   }
 
@@ -682,7 +686,7 @@ const openCaptcha = async (purpose: CaptchaPurpose) => {
         captchaLoading.value = false
         captchaVisible.value = false
         destroyGeetestGlobal()
-        alertService.error('人机验证加载失败，请重新点击登录')
+        alertService.error(t('auth.captcha.loadFailedLogin'))
       })
       captcha.onClose(() => {
         if (isLoading.value || sendCodeLoading.value) return
@@ -699,7 +703,7 @@ const openCaptcha = async (purpose: CaptchaPurpose) => {
     console.error('初始化 Geetest 失败:', error)
     captchaVisible.value = false
     captchaPurpose = null
-    alertService.error('人机验证加载失败，请检查网络后重试')
+    alertService.error(t('auth.captcha.networkError'))
   } finally {
     if (attempt === captchaAttempt) captchaLoading.value = false
   }
@@ -716,7 +720,7 @@ const handleCaptchaVerify = async (attempt: number, validation: GeetestResult) =
       ...validation
     })
     if (!isAuthSuccess(response) || !response.data) {
-      throw new Error(response.message || response.msg || '登录失败')
+      throw new Error(response.message || response.msg || t('auth.errors.loginFailed'))
     }
 
     captchaAttempt += 1

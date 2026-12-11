@@ -14,7 +14,7 @@
           <div class="alert-icon">
             <img
               :src="alertIcons[alert.type]"
-              :alt="alert.type"
+              :alt="typeLabel(alert.type)"
               width="24"
               height="24"
               class="size-6"
@@ -29,7 +29,7 @@
           <!-- 关闭按钮 -->
           <button
             type="button"
-            aria-label="关闭提示"
+            :aria-label="translate('misc.alert.close')"
             class="close-button"
             @click="handleClose(alert.id)"
           >
@@ -62,7 +62,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onUnmounted, watch } from 'vue'
+import { ref, onUnmounted, watch, type PropType } from 'vue'
 
 interface Alert {
   id: number
@@ -88,8 +88,19 @@ const props = defineProps({
     validator: (value: string) => ['error', 'warning', 'success', 'info'].includes(value)
   },
   message: { type: String, default: '' },
-  duration: { type: Number, default: 5000 }
+  duration: { type: Number, default: 5000 },
+  /**
+   * 翻译函数：提示条由 alertService 挂在独立的 Vue 应用上，取不到 Nuxt 的 i18n 注入，
+   * 所以由调用方把当前语言的 t() 传进来（语言切换时会随渲染重新求值）。
+   */
+  translate: {
+    type: Function as PropType<(key: string) => string>,
+    default: (key: string) => key
+  }
 })
+
+// 图标替代文字跟随提示类型：错误 / 警告 / 成功 / 提示
+const typeLabel = (value: string) => props.translate(`misc.alert.type.${value}`)
 
 const emit = defineEmits(['update:show'])
 

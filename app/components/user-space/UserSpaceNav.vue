@@ -19,30 +19,33 @@ const emit = defineEmits<{
   select: [section: UserSpaceSection]
 }>()
 
-const sections = [
-  { id: 'activity' as const, label: '动态', icon: Activity },
-  { id: 'photos' as const, label: '照片墙', icon: Images },
-  { id: 'likes' as const, label: '喜欢', icon: Heart },
-  { id: 'favorites' as const, label: '收藏', icon: Star },
-  { id: 'reposts' as const, label: '转发', icon: Repeat2 }
-]
-const visibleSections = computed(() => sections.filter(section => (
+const { t } = useI18n()
+
+const sections = computed(() => [
+  { id: 'activity' as const, label: t('space.sections.activity'), icon: Activity },
+  { id: 'photos' as const, label: t('space.sections.photos'), icon: Images },
+  { id: 'likes' as const, label: t('space.sections.likes'), icon: Heart },
+  { id: 'favorites' as const, label: t('space.sections.favorites'), icon: Star },
+  { id: 'reposts' as const, label: t('space.sections.reposts'), icon: Repeat2 }
+])
+const visibleSections = computed(() => sections.value.filter(section => (
   (section.id !== 'likes' || props.showLikes)
   && (section.id !== 'favorites' || props.showFavorites)
 )))
+const navLabel = computed(() => t('space.nav.label', { handle: `@${props.account}` }))
 </script>
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
   <nav
     class="space-nav"
-    :aria-label="`@${account}的空间导航`"
+    :aria-label="navLabel"
   >
     <div class="space-nav-inner">
       <div
         class="space-nav-links"
         role="tablist"
-        aria-label="空间内容"
+        :aria-label="t('space.nav.tabsLabel')"
       >
         <button
           v-for="section in visibleSections"
@@ -66,11 +69,11 @@ const visibleSections = computed(() => sections.filter(section => (
         v-if="isOwner"
         to="/settings/public-profile"
         class="space-edit-link"
-        aria-label="编辑公开资料"
-        title="编辑公开资料"
+        :aria-label="t('space.nav.editProfile')"
+        :title="t('space.nav.editProfile')"
       >
         <PencilLine :size="16" />
-        编辑公开资料
+        {{ t('space.nav.editProfile') }}
       </NuxtLink>
     </div>
   </nav>

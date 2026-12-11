@@ -3,7 +3,7 @@
 import { Reply, Trash2 } from 'lucide-vue-next'
 import type { DynamicComment } from '@/api/dynamics'
 import { publicProfilePath } from '@/api/users'
-import { formatDateTimeShort } from '@/utils/api-time'
+import { parseApiDate } from '@/utils/api-time'
 
 const props = withDefaults(defineProps<{
   comment: DynamicComment
@@ -22,12 +22,27 @@ const emit = defineEmits<{
   delete: [comment: DynamicComment]
 }>()
 
+const { t } = useI18n()
+const { formatDateTime } = useLocaleIntl()
+
 const canDelete = computed(() => (
   props.canManageDynamic
   || (Boolean(props.currentUserAccount)
     && props.currentUserAccount === props.comment.userAccount)
 ))
-const formatTime = formatDateTimeShort
+
+/* 后端返回的是不带时区的 UTC 时间，先解析再按当前语言格式化。 */
+const TIME_OPTIONS: Intl.DateTimeFormatOptions = {
+  month: 'numeric',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Asia/Shanghai'
+}
+const formatTime = (value: string) => {
+  const date = parseApiDate(value)
+  return date ? formatDateTime(date, TIME_OPTIONS) : t('dynamics.time.unknown')
+}
 </script>
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
@@ -40,11 +55,11 @@ const formatTime = formatDateTimeShort
       <NuxtLink
         :to="publicProfilePath(comment.userAccount)"
         class="comment-avatar"
-        :aria-label="`查看 ${comment.userName || comment.userAccount} 的用户空间`"
+        :aria-label="t('dynamics.user.profileAria', { name: comment.userName || comment.userAccount })"
       >
         <img
           :src="comment.avatarUrl || defaultAvatarUrl"
-          :alt="`${comment.userName || comment.userAccount}的头像`"
+          :alt="t('dynamics.user.avatarAlt', { name: comment.userName || comment.userAccount })"
           width="36"
           height="36"
           loading="lazy"
@@ -68,7 +83,7 @@ const formatTime = formatDateTimeShort
           <span
             v-if="comment.replyToUserName"
             class="comment-reply-to"
-          >回复 @{{ comment.replyToUserName }}：</span>
+          >{{ t('dynamics.comment.replyTo', { name: `@${comment.replyToUserName}` }) }}</span>
           {{ comment.content }}
         </p>
 
@@ -82,7 +97,7 @@ const formatTime = formatDateTimeShort
               :size="13"
               aria-hidden="true"
             />
-            回复
+            {{ t('dynamics.comment.reply') }}
           </button>
           <button
             v-if="canDelete"
@@ -94,7 +109,7 @@ const formatTime = formatDateTimeShort
               :size="13"
               aria-hidden="true"
             />
-            删除
+            {{ t('common.delete') }}
           </button>
         </div>
       </div>

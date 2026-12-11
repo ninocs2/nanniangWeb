@@ -1,0 +1,27 @@
+{
+  "logoutConfirmTitle": "Log out",
+  "logoutConfirmMessage": "Log out of this account? You will need to sign in again.",
+  "logoutSuccess": "Logged out",
+  "requestFailed": "Request failed. Please try again later",
+  "networkError": "Network error. Check your connection and try again",
+  "saved": "Saved",
+  "deleted": "Deleted",
+  "copied": "Copied to clipboard",
+  "loginRequired": "Please log in to continue",
+  "permissionDenied": "You do not have permission to do that",
+  "notFound": "This content does not exist or has been removed",
+  "serverError": "The service is temporarily unavailable. Please try again later",
+  "verificationRequired": "This feature requires community verification. Please submit your participation proof first.",
+  "http": {
+    "unauthorized": "Your session has expired or you do not have access",
+    "notFound": "The requested resource does not exist",
+    "tooManyRequests": "Too many requests. Please try again later",
+    "serverError": "The service is temporarily unavailable. Please try again later",
+    "requestFailed": "Request failed. Please try again later"
+  },
+  "auth": {
+    "sessionExpired": "Your session has expired. Please log in again",
+    "refreshFailed": "Could not refresh your session right now",
+    "captchaRequired": "Please complete the human verification"
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "pageTitle": "Community gathering spots",
+  "description": "See the exact gathering spots and how many people are there, based on the coordinates users choose to publish.",
+  "mapLoading": "Loading Amap…",
+  "mapLoadingAria": "Loading Amap",
+  "heatmap": {
+    "title": "Gathering heatmap",
+    "description": "The brighter the color, the more users have shared their location in that area",
+    "descriptionWithGrid": "The brighter the color, the more users have shared their location in that area. The server first aggregates them into roughly {meters} m grids.",
+    "stats": {
+      "users": "Users with a public location",
+      "usersShort": "Users",
+      "grids": "Anonymous heat grids",
+      "gridsShort": "Grids",
+      "truncated": "Too many grids, showing only the first {count}"
+    },
+    "locate": {
+      "action": "Center on my city",
+      "locating": "Locating…",
+      "showCountry": "Show whole country",
+      "located": "Located",
+      "currentCity": "Current city",
+      "sourceBrowser": "Browser location",
+      "sourceIp": "IP location",
+      "failed": "Couldn't identify your city, showing the nationwide heatmap"
+    },
+    "refresh": "Refresh heatmap",
+    "refreshing": "Refreshing…",
+    "reload": "Reload",
+    "legend": {
+      "label": "Number of users, from few to many",
+      "low": "Few",
+      "high": "Many"
+    },
+    "canvasLabel": "Amap heatmap showing how many users with a public location are in each anonymous grid",
+    "loading": "Loading the heatmap…",
+    "loadFailed": "Couldn't load the heatmap counts. Please try again later.",
+    "missingKey": "No Amap key is configured. Set amap_key in the system settings.",
+    "mapLoadFailed": "Couldn't load Amap. Check the key, security code and domain allowlist.",
+    "empty": {
+      "title": "Nobody has shared a location yet",
+      "hint": "Turn on “Show my location on the community map” in settings, and your location will count toward the heatmap as an anonymous grid."
+    },
+    "note": "Opening this page requests your location once, only to move the map to your city. The heatmap never shows individual users or transfers real coordinates, and it only counts healthy accounts with “Show my location on the community map” turned on."
+  },
+  "picker": {
+    "search": "Search nearby",
+    "searching": "Searching…",
+    "searchPlaceholder": "Search places near your current location",
+    "searchLabel": "Search nearby places",
+    "locate": "Current location",
+    "locating": "Locating…",
+    "distanceMeters": "{distance} m",
+    "untitled": "Untitled place",
+    "geolocationFailed": "Couldn't get your current location. Search for a place or tap the map instead.",
+    "invalidLocation": "The current location data isn't valid",
+    "locateFailed": "Couldn't locate you. Please try again later.",
+    "searchFailed": "Searching nearby places failed. Please try again later.",
+    "searchEmpty": "No nearby places found",
+    "missingKey": "No Amap key is configured",
+    "mapLoadFailed": "Couldn't load Amap. Check the key, security code and domain allowlist.",
+    "mapLabel": "Amap, drag the marker to fine-tune the post location",
+    "hint": "Search for a nearby place, or tap the map and drag the marker to pick a location"
+  },
+  "region": {
+    "eyebrow": "Region filter",
+    "title": "Choose a province, city and district",
+    "closeLabel": "Close the region picker",
+    "summaryPlaceholder": "Pick a region. The province is required; the city and district are optional.",
+    "province": "Province",
+    "city": "City",
+    "district": "District",
+    "cityEmpty": "This province has no finer city options",
+    "cityHint": "Choose a province first",
+    "districtEmpty": "This city has no finer district options",
+    "districtHint": "Choose a city first",
+    "loading": "Loading administrative divisions…",
+    "clear": "Clear region",
+    "confirm": "Use this region",
+    "loadFailed": "Couldn't load the administrative divisions. Please try again later."
+  }
+}

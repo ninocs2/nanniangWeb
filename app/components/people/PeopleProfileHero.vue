@@ -22,15 +22,17 @@ const props = defineProps<{
   profile: PeopleProfileDetail
 }>()
 
+const { t } = useI18n()
+
 const accent = computed(() => props.profile.categoryAccentColor?.trim() || '')
-const initial = computed(() => props.profile.name?.trim().slice(0, 1) || '人')
+const initial = computed(() => props.profile.name?.trim().slice(0, 1) || t('profile.avatarFallbackGlyph'))
 const categoryPath = computed(() => `/people/${encodeURIComponent(props.profile.categorySlug)}`)
 
 const facts = computed(() => [
-  { key: 'category', icon: Link2, label: '分类', value: props.profile.categoryName },
-  { key: 'occupation', icon: Users, label: '身份', value: props.profile.occupation },
-  { key: 'origin', icon: MapPin, label: '地区', value: props.profile.originPlace },
-  { key: 'active', icon: CalendarDays, label: '活跃', value: props.profile.activePeriod }
+  { key: 'category', icon: Link2, label: t('profile.hero.facts.category'), value: props.profile.categoryName },
+  { key: 'occupation', icon: Users, label: t('profile.hero.facts.occupation'), value: props.profile.occupation },
+  { key: 'origin', icon: MapPin, label: t('profile.hero.facts.origin'), value: props.profile.originPlace },
+  { key: 'active', icon: CalendarDays, label: t('profile.hero.facts.active'), value: props.profile.activePeriod }
 ].filter(item => Boolean(item.value?.trim())))
 
 /** 社交链接：X 用品牌图形，其他平台沿用 lucide 图标。 */
@@ -73,7 +75,7 @@ const copyValue = async (value: string) => {
     <PeopleCover
       variant="hero"
       :src="profile.coverImageUrl"
-      :alt="`${profile.name}的横幅封面`"
+      :alt="t('profile.hero.coverAlt', { name: profile.name })"
       :initial="initial"
       :accent="accent"
       :scrim="false"
@@ -92,9 +94,9 @@ const copyValue = async (value: string) => {
       <div class="people-profile-hero-copy">
         <nav
           class="people-crumb"
-          aria-label="面包屑导航"
+          :aria-label="t('profile.hero.crumbAria')"
         >
-          <NuxtLink to="/people">人物志</NuxtLink>
+          <NuxtLink to="/people">{{ t('profile.hero.crumbRoot') }}</NuxtLink>
           <span aria-hidden="true">/</span>
           <NuxtLink :to="categoryPath">{{ profile.categoryName }}</NuxtLink>
           <span aria-hidden="true">/</span>
@@ -124,7 +126,7 @@ const copyValue = async (value: string) => {
         class="people-profile-hero-back"
       >
         <ChevronLeft :size="14" />
-        返回分类
+        {{ t('profile.hero.backToCategory') }}
       </NuxtLink>
     </div>
 
@@ -151,7 +153,7 @@ const copyValue = async (value: string) => {
     <ul
       v-if="profile.tags.length"
       class="people-profile-hero-tags"
-      aria-label="人物标签"
+      :aria-label="t('profile.hero.tagsAria')"
     >
       <li
         v-for="tag in profile.tags"
@@ -167,7 +169,7 @@ const copyValue = async (value: string) => {
     <ul
       v-if="socialLinks.length"
       class="people-profile-hero-social"
-      aria-label="社交账号"
+      :aria-label="t('profile.hero.socialAria')"
     >
       <li
         v-for="link in socialLinks"
@@ -179,8 +181,8 @@ const copyValue = async (value: string) => {
           :href="link.url"
           target="_blank"
           rel="noopener noreferrer nofollow"
-          :title="`${link.labelText}：${link.value}`"
-          :aria-label="`${link.labelText}：${link.value}`"
+          :title="t('profile.hero.socialLabel', { label: link.labelText, value: link.value })"
+          :aria-label="t('profile.hero.socialLabel', { label: link.labelText, value: link.value })"
         >
           <svg
             v-if="link.type === 'X'"
@@ -203,8 +205,8 @@ const copyValue = async (value: string) => {
           v-else
           type="button"
           class="people-social-chip"
-          :title="`点击复制 ${link.labelText}：${link.value}`"
-          :aria-label="`复制 ${link.labelText}：${link.value}`"
+          :title="t('profile.hero.socialCopyTitle', { label: link.labelText, value: link.value })"
+          :aria-label="t('profile.hero.socialCopyAria', { label: link.labelText, value: link.value })"
           @click="copyValue(link.value)"
         >
           <svg
@@ -226,7 +228,7 @@ const copyValue = async (value: string) => {
           <span
             v-if="copiedValue === link.value"
             class="people-social-chip-hint"
-          >已复制</span>
+          >{{ t('profile.hero.copied') }}</span>
         </button>
       </li>
     </ul>

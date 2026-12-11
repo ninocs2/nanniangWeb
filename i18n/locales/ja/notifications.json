@@ -1,0 +1,121 @@
+{
+  "pageTitle": "メッセージ",
+  "timeUnknown": "日時不明",
+  "list": {
+    "title": "メッセージセンター",
+    "description": "フォロー、コメント、いいね、お知らせがここにまとまって表示されます。",
+    "unreadCount": "{count} 件の未読",
+    "allRead": "すべて既読",
+    "markAllRead": "すべて既読にする",
+    "markAllReadBusy": "処理中…",
+    "markRead": "既読にする",
+    "loadMore": "以前のメッセージを読み込む",
+    "filtersLabel": "メッセージの分類",
+    "filters": {
+      "all": "すべて",
+      "follow": "フォロー",
+      "comment": "コメント",
+      "like": "いいね",
+      "repost": "リポスト",
+      "favorite": "お気に入り",
+      "announcement": "お知らせ",
+      "system": "システム通知"
+    },
+    "empty": {
+      "title": "メッセージはまだありません",
+      "description": "新しいリアクション、お知らせ、システム通知がここに表示されます。"
+    },
+    "errors": {
+      "load": "メッセージを読み込めませんでした。しばらくしてからもう一度お試しください。",
+      "markRead": "既読にできませんでした。しばらくしてからもう一度お試しください。",
+      "markAllRead": "すべて既読にできませんでした。しばらくしてからもう一度お試しください。",
+      "action": "操作に失敗しました"
+    },
+    "detail": {
+      "close": "閉じる",
+      "closeLabel": "メッセージの詳細を閉じる",
+      "participants": "{count} 人がこの通知に参加しました",
+      "latestActor": "最新：{name}",
+      "viewSpace": "プロフィールを見る",
+      "openDynamic": "このリアクションが付いた投稿を見る：{title}",
+      "openDetail": "メッセージの詳細を見る：{title}",
+      "moreActors": "ほか {count} 人",
+      "avatarAlt": "{name} のアイコン",
+      "openUserSpace": "新しいタブで {name} のプロフィールを開く",
+      "unknownUser": "ユーザー"
+    }
+  },
+  "chat": {
+    "title": "ダイレクトメッセージ",
+    "me": "自分",
+    "conversationsEmpty": "ダイレクトメッセージはまだありません",
+    "userMissing": "このユーザーは存在しません",
+    "avatarAlt": "{name} のアイコン",
+    "viewSpace": "プロフィールを見る",
+    "viewUserSpace": "{name} のプロフィールを見る",
+    "loadingPeer": "トーク相手を読み込み中",
+    "backToList": "トーク一覧に戻る",
+    "emptyMessages": "まだメッセージがありません。あいさつしてみましょう。",
+    "emptySelection": "相手を選んでチャットを始めましょう",
+    "emptySelectionHint": "左側に最近のトーク相手が並んでいます。",
+    "startVerification": "認証に進む",
+    "composer": {
+      "placeholder": "メッセージを入力（Enter で送信、Shift + Enter で改行）",
+      "label": "メッセージ本文",
+      "send": "送信",
+      "sending": "送信中",
+      "sendLabel": "メッセージを送信",
+      "sendImage": "画像を送信",
+      "sendVideo": "動画を送信",
+      "shareLocation": "位置情報を共有",
+      "removeMedia": "添付ファイルを削除",
+      "removeLocation": "位置情報を削除",
+      "pendingImageAlt": "送信待ちの画像",
+      "uploadProgress": "アップロード中 {progress}%"
+    },
+    "message": {
+      "uploadingImage": "画像をアップロード中",
+      "zoomImage": "画像を拡大表示",
+      "uploadingVideo": "動画をアップロード中",
+      "zoomVideo": "動画を再生",
+      "uploadingImageAlt": "アップロード中の画像",
+      "imageAlt": "ダイレクトメッセージの画像",
+      "videoAlt": "ダイレクトメッセージの動画",
+      "zoom": "拡大",
+      "play": "再生",
+      "sending": "送信中…",
+      "sendFailed": "送信に失敗しました。タップで削除",
+      "locationShared": "共有された位置情報",
+      "viewLocation": "地図で位置を確認"
+    },
+    "errors": {
+      "conversationList": "トーク一覧を読み込めませんでした。しばらくしてからもう一度お試しください。",
+      "conversation": "トークを読み込めませんでした。しばらくしてからもう一度お試しください。",
+      "send": "メッセージを送信できませんでした。しばらくしてからもう一度お試しください。",
+      "contentTooLong": "メッセージは {max} 文字以内で入力してください",
+      "loginExpired": "ログインの有効期限が切れました。もう一度ログインしてください。",
+      "mediaUpload": "ファイルをアップロードできませんでした。もう一度お試しください。",
+      "imageType": "PNG、JPEG、WebP、GIF 画像のみ対応しています",
+      "imageSize": "画像は {size}MB 以内にしてください",
+      "videoType": "MP4、WebM 動画のみ対応しています",
+      "videoSize": "動画は {size}MB 以内にしてください"
+    },
+    "location": {
+      "title": "位置情報を共有",
+      "description": "場所を検索するか、地図上のマーカーを調整してください。",
+      "close": "位置情報の画面を閉じる",
+      "loading": "位置情報コンポーネントを読み込み中…",
+      "clear": "位置情報をクリア",
+      "share": "この位置情報を共有",
+      "noShare": "位置情報を共有しない"
+    }
+  },
+  "skeletons": {
+    "conversationsLabel": "トークを読み込み中",
+    "conversationsText": "トークを読み込み中…",
+    "messagesLabel": "メッセージを読み込み中",
+    "messagesText": "メッセージを読み込み中…",
+    "notificationsLabel": "メッセージを読み込み中",
+    "notificationsText": "メッセージを読み込み中…"
+  }
+}

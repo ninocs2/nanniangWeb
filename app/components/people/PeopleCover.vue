@@ -31,13 +31,15 @@ const props = withDefaults(defineProps<{
 const failed = ref(false)
 const previewOpen = ref(false)
 
+const { t } = useI18n()
+
 watch(() => props.src, () => {
   failed.value = false
 })
 
 const showImage = computed(() => Boolean(props.src?.trim()) && !failed.value)
 const previewSrc = computed(() => props.src?.trim() || '')
-const glyph = computed(() => props.initial?.trim().slice(0, 1) || '档')
+const glyph = computed(() => props.initial?.trim().slice(0, 1) || t('category.coverFallbackGlyph'))
 const accentStyle = computed(() => (
   props.accent?.trim() ? { '--cover-accent': props.accent.trim() } : undefined
 ))

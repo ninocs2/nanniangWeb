@@ -16,6 +16,8 @@ const props = defineProps<{
 }>()
 
 const activeId = ref(props.sections[0]?.id ?? '')
+const { t } = useI18n()
+const { formatNumber } = useLocaleIntl()
 let observer: IntersectionObserver | null = null
 
 const watchSection = () => {
@@ -54,14 +56,14 @@ watch(() => props.sections.map(section => section.id).join(','), watchSection)
     <nav
       v-if="sections.length > 2"
       class="people-sidebar-block people-toc"
-      aria-label="页面目录"
+      :aria-label="t('category.sidebar.tocAria')"
     >
       <h2 class="people-sidebar-title">
         <ListTree
           :size="14"
           aria-hidden="true"
         />
-        目录
+        {{ t('category.sidebar.tocTitle') }}
       </h2>
       <ul>
         <li
@@ -80,10 +82,10 @@ watch(() => props.sections.map(section => section.id).join(','), watchSection)
     <section
       v-if="related.length"
       class="people-sidebar-block"
-      aria-label="相关人物"
+      :aria-label="t('category.sidebar.relatedAria')"
     >
       <h2 class="people-sidebar-title">
-        相关人物
+        {{ t('category.sidebar.relatedTitle') }}
       </h2>
       <ul class="people-sidebar-related">
         <li
@@ -124,16 +126,16 @@ watch(() => props.sections.map(section => section.id).join(','), watchSection)
     <section
       v-if="referenceCount > 0"
       class="people-sidebar-block"
-      aria-label="参考资料"
+      :aria-label="t('category.sidebar.referencesAria')"
     >
       <h2 class="people-sidebar-title">
-        参考资料
+        {{ t('category.sidebar.referencesTitle') }}
       </h2>
       <p class="people-sidebar-references">
-        本页整理了
-        <strong>{{ referenceCount }}</strong>
-        条公开来源，
-        <a href="#references">查看全部 ↓</a>
+        {{ t('category.sidebar.referencesPrefix') }}
+        <strong>{{ formatNumber(referenceCount) }}</strong>
+        {{ t('category.sidebar.referencesSuffix') }}
+        <a href="#references">{{ t('category.sidebar.referencesAction') }}</a>
       </p>
     </section>
   </aside>

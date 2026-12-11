@@ -4,7 +4,7 @@ import { ArrowRight, Sparkles } from 'lucide-vue-next'
 import type { InterestCirclePost } from '@/api/interestCircles'
 import {
   circlePostImages,
-  formatCircleTime,
+  circleTimeFormat,
   safeCircleAccent
 } from '@/utils/interestCircleUi'
 
@@ -17,7 +17,11 @@ const emit = defineEmits<{
   compose: []
 }>()
 
+const { t } = useI18n()
+const { formatDateTime } = useLocaleIntl()
+
 const accent = computed(() => safeCircleAccent(props.accentColor))
+const circleTime = (value: string | null | undefined) => formatDateTime(value, circleTimeFormat)
 const lead = computed(() => props.posts[0] || null)
 const supporting = computed(() => props.posts.slice(1, 3))
 const leadImage = computed(() => lead.value ? circlePostImages(lead.value)[0] || '' : '')
@@ -37,12 +41,12 @@ const excerpt = (post: InterestCirclePost) => {
   >
     <header class="section-heading">
       <div>
-        <p><Sparkles :size="14" /> 圈内精选</p>
+        <p><Sparkles :size="14" /> {{ t('circles.featured.kicker') }}</p>
         <h2 id="featured-title">
-          最近值得停下来看看的内容
+          {{ t('circles.featured.title') }}
         </h2>
       </div>
-      <span>按最新分享呈现</span>
+      <span>{{ t('circles.featured.note') }}</span>
     </header>
 
     <div
@@ -57,12 +61,12 @@ const excerpt = (post: InterestCirclePost) => {
         >
           <img
             :src="lead.avatarUrl || '/yuban.png'"
-            :alt="`${lead.userName}的头像`"
+            :alt="t('circles.feed.avatarAlt', { name: lead.userName })"
             loading="lazy"
           >
           <span>
             <strong>{{ lead.userName }}</strong>
-            <time :datetime="lead.createdAt">{{ formatCircleTime(lead.createdAt) }}</time>
+            <time :datetime="lead.createdAt">{{ circleTime(lead.createdAt) }}</time>
           </span>
         </NuxtLink>
 
@@ -85,7 +89,7 @@ const excerpt = (post: InterestCirclePost) => {
           :key="post.id"
           class="featured-small"
         >
-          <span class="small-label">圈内分享</span>
+          <span class="small-label">{{ t('circles.featured.smallLabel') }}</span>
           <p>{{ excerpt(post) }}</p>
           <NuxtLink :to="`/@${post.userAccount}`">
             {{ post.userName }}
@@ -96,12 +100,12 @@ const excerpt = (post: InterestCirclePost) => {
           v-if="!supporting.length"
           class="featured-empty"
         >
-          <p>精选区会随着圈内分享逐渐丰富。</p>
+          <p>{{ t('circles.featured.emptySupporting') }}</p>
           <button
             type="button"
             @click="emit('compose')"
           >
-            写下第一条
+            {{ t('circles.featured.firstPost') }}
             <ArrowRight :size="15" />
           </button>
         </article>
@@ -112,12 +116,12 @@ const excerpt = (post: InterestCirclePost) => {
       v-else
       class="featured-empty featured-empty--lead"
     >
-      <p>还没有圈内精选。第一份作品或经验可以从这里开始。</p>
+      <p>{{ t('circles.featured.emptyLead') }}</p>
       <button
         type="button"
         @click="emit('compose')"
       >
-        开始分享
+        {{ t('circles.featured.startSharing') }}
         <ArrowRight :size="15" />
       </button>
     </div>

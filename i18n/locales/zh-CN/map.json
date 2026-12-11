@@ -1,0 +1,82 @@
+{
+  "pageTitle": "社区-聚集地",
+  "description": "按用户主动公开的经纬度查看聚集地精确点位和人数。",
+  "mapLoading": "正在加载高德地图…",
+  "mapLoadingAria": "正在加载高德地图",
+  "heatmap": {
+    "title": "聚集地热力图",
+    "description": "颜色越亮表示该区域公开位置的用户越多",
+    "descriptionWithGrid": "颜色越亮表示该区域公开位置的用户越多，服务端先按约 {meters} 米网格聚合",
+    "stats": {
+      "users": "公开位置用户",
+      "usersShort": "用户",
+      "grids": "匿名热力网格",
+      "gridsShort": "网格",
+      "truncated": "网格较多，仅显示前 {count} 个"
+    },
+    "locate": {
+      "action": "定位到我的城市",
+      "locating": "定位中…",
+      "showCountry": "显示全国",
+      "located": "已定位",
+      "currentCity": "当前城市",
+      "sourceBrowser": "浏览器定位",
+      "sourceIp": "IP 定位",
+      "failed": "没能识别所在城市，先看全国热力图"
+    },
+    "refresh": "刷新热力图",
+    "refreshing": "刷新中…",
+    "reload": "重新加载",
+    "legend": {
+      "label": "人数从少到多",
+      "low": "少",
+      "high": "多"
+    },
+    "canvasLabel": "高德热力图，显示匿名网格内的公开位置用户密度",
+    "loading": "正在加载热力图…",
+    "loadFailed": "热力图人数加载失败，请稍后重试",
+    "missingKey": "未配置高德地图 Key，请在系统配置中设置 amap_key",
+    "mapLoadFailed": "高德地图加载失败，请检查 Key、安全密钥和域名白名单",
+    "empty": {
+      "title": "还没有人公开位置",
+      "hint": "在设置里打开「在聚集地地图显示我的位置」，你的位置会以匿名网格计入热力图。"
+    },
+    "note": "进入页面时会请求一次定位，只用于把地图移到你所在的城市；热力图不显示单个用户点位，也不传输真实经纬度。仅统计已开启“在聚集地地图显示我的位置”的正常账户。"
+  },
+  "picker": {
+    "search": "搜索附近",
+    "searching": "搜索中…",
+    "searchPlaceholder": "搜索当前位置附近的地点",
+    "searchLabel": "搜索附近地点",
+    "locate": "当前位置",
+    "locating": "定位中…",
+    "distanceMeters": "{distance} 米",
+    "untitled": "未命名地点",
+    "geolocationFailed": "无法获取当前位置，可以搜索地点或点击地图选择",
+    "invalidLocation": "当前位置数据无效",
+    "locateFailed": "定位失败，请稍后重试",
+    "searchFailed": "附近地点搜索失败，请稍后重试",
+    "searchEmpty": "附近没有找到相关地点",
+    "missingKey": "未配置高德地图 Key",
+    "mapLoadFailed": "高德地图加载失败，请检查 Key、安全密钥和域名白名单",
+    "mapLabel": "高德地图，可拖动标记微调动态位置",
+    "hint": "搜索附近地点，或点击地图和拖动标记选择位置"
+  },
+  "region": {
+    "eyebrow": "地区筛选",
+    "title": "选择省、市、区县",
+    "closeLabel": "关闭地区选择",
+    "summaryPlaceholder": "请选择地区，省为必选，市区可不选",
+    "province": "省份",
+    "city": "城市",
+    "district": "区县",
+    "cityEmpty": "该省没有更细的城市选项",
+    "cityHint": "请先选择省份",
+    "districtEmpty": "该市没有更细的区县选项",
+    "districtHint": "请先选择城市",
+    "loading": "正在加载行政区…",
+    "clear": "清除地区",
+    "confirm": "使用此地区",
+    "loadFailed": "行政区列表加载失败，请稍后重试"
+  }
+}

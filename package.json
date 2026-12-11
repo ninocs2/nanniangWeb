@@ -1,6 +1,6 @@
 {
   "name": "@ninocs2/nanniang",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Nanniang Nuxt web application",
   "private": false,
   "repository": {
@@ -44,6 +44,7 @@
     "@iconify-json/lucide": "^1.2.142",
     "@iconify-json/simple-icons": "^1.2.99",
     "@nuxt/ui": "^4.11.3",
+    "@nuxtjs/i18n": "10.8.0",
     "lucide-vue-next": "^1.0.0",
     "nprogress": "^0.2.0",
     "nuxt": "^4.7",

@@ -7,10 +7,32 @@ import {
 } from '@/api/interestCircles'
 import InterestCircleCard from '@/components/circles/InterestCircleCard.vue'
 
+const { t } = useI18n()
+const { localeTag } = useLocaleIntl()
+
 definePageMeta({
-  title: '兴趣圈'
+  titleKey: 'circles.pageTitle'
 })
 
+/** 「全部」筛选项的内部值，不参与任何分类比较。 */
+const ALL_FILTER = '__all__'
+/** 后端没有分类、也匹配不到 slug 映射时的兜底分类值。 */
+const OTHER_CATEGORY = '__other__'
+
+/**
+ * 分类值 → i18n 键。
+ * 键名（左侧）是后端返回的分类原文，属于业务数据，不参与翻译；
+ * 只有展示用的标签走 i18n，未收录的分类直接显示后端原文。
+ */
+const CATEGORY_LABEL_KEYS: Record<string, string> = {
+  变娃: 'circles.index.categories.dressUp',
+  夜聊: 'circles.index.categories.nightChat',
+  出片: 'circles.index.categories.photoShoot',
+  开黑: 'circles.index.categories.squad',
+  听歌: 'circles.index.categories.music'
+}
+
+/** 种子分类的排序优先级（这些值同样是后端分类原文）。 */
 const PREFERRED_FILTERS = ['变娃', '夜聊', '出片', '开黑', '听歌']
 const FILTER_BY_SLUG: Record<string, string> = {
   kigurumi: '变娃',
@@ -44,24 +66,36 @@ const {
 )
 
 const categoryOf = (circle: InterestCircle) => (
-  circle.category?.trim() || FILTER_BY_SLUG[circle.slug] || '其他'
+  circle.category?.trim() || FILTER_BY_SLUG[circle.slug] || OTHER_CATEGORY
 )
 const filters = computed(() => {
   const categories = new Set(circles.value.map(categoryOf))
   return [
-    '全部',
+    ALL_FILTER,
     ...PREFERRED_FILTERS.filter(category => categories.has(category)),
     ...Array.from(categories).filter(category => (
       !PREFERRED_FILTERS.includes(category)
-    )).sort((left, right) => left.localeCompare(right, 'zh-CN'))
+    )).sort((left, right) => {
+      // 兜底分类固定排在最后，其余按当前语言排序。
+      if (left === OTHER_CATEGORY) return 1
+      if (right === OTHER_CATEGORY) return -1
+      return left.localeCompare(right, localeTag.value)
+    })
   ]
 })
-const activeFilter = ref('全部')
+/** 筛选标签：内部值不变，只把展示文案换成 i18n 键。 */
+const filterLabel = (value: string) => {
+  if (value === ALL_FILTER) return t('circles.index.filterAll')
+  if (value === OTHER_CATEGORY) return t('circles.index.categories.other')
+  const key = CATEGORY_LABEL_KEYS[value]
+  return key ? t(key) : value
+}
+const activeFilter = ref(ALL_FILTER)
 const loading = computed(() => (
   (status.value === 'idle' || status.value === 'pending') && !circles.value.length
 ))
 const visibleCircles = computed(() => (
-  activeFilter.value === '全部'
+  activeFilter.value === ALL_FILTER
     ? circles.value
     : circles.value.filter(circle => categoryOf(circle) === activeFilter.value)
 ))
@@ -71,12 +105,11 @@ const roomClass = (circle: InterestCircle) => (
 )
 
 watch(filters, (options) => {
-  if (!options.includes(activeFilter.value)) activeFilter.value = '全部'
+  if (!options.includes(activeFilter.value)) activeFilter.value = ALL_FILTER
 })
 
 useSeoMeta({
-  title: '兴趣圈',
-  description: '今晚去哪？先挑一个 Kigurumi、VRChat、漫展、出片、开黑或听歌的圈子。'
+  description: () => t('circles.index.seoDescription')
 })
 </script>
 
@@ -85,13 +118,13 @@ useSeoMeta({
   <div class="circles-night">
     <div class="circles-inner">
       <header class="room-header">
-        <p>今晚去哪</p>
-        <h1>先挑一个圈子</h1>
+        <p>{{ t('circles.index.kicker') }}</p>
+        <h1>{{ t('circles.index.title') }}</h1>
       </header>
 
       <nav
         class="room-filters"
-        aria-label="筛选兴趣圈"
+        :aria-label="t('circles.index.filterNavLabel')"
       >
         <button
           v-for="filter in filters"
@@ -102,14 +135,14 @@ useSeoMeta({
           :aria-pressed="activeFilter === filter"
           @click="activeFilter = filter"
         >
-          {{ filter }}
+          {{ filterLabel(filter) }}
         </button>
       </nav>
 
       <div
         v-if="loading"
         class="room-grid"
-        aria-label="正在进入"
+        :aria-label="t('circles.index.loadingLabel')"
       >
         <div class="room-skeleton-card room-skeleton-card--feature">
           <span class="nn-skeleton room-skeleton-title" />
@@ -132,13 +165,13 @@ useSeoMeta({
         role="alert"
       >
         <RefreshCw :size="24" />
-        <strong>今晚的门还没打开</strong>
-        <p>稍等一下，再试一次。</p>
+        <strong>{{ t('circles.index.errorTitle') }}</strong>
+        <p>{{ t('circles.index.errorText') }}</p>
         <button
           type="button"
           @click="refresh()"
         >
-          再敲一次门
+          {{ t('circles.index.errorRetry') }}
         </button>
       </div>
 
@@ -146,8 +179,8 @@ useSeoMeta({
         v-else-if="!visibleCircles.length"
         class="room-state"
       >
-        <strong>这间屋子还没亮灯</strong>
-        <p>换一个去处看看。</p>
+        <strong>{{ t('circles.index.emptyTitle') }}</strong>
+        <p>{{ t('circles.index.emptyText') }}</p>
       </div>
 
       <TransitionGroup

@@ -15,22 +15,26 @@ const props = withDefaults(defineProps<{
   priority: false
 })
 
+const { t } = useI18n()
+const { formatDate } = useLocaleIntl()
+
 const accent = computed(() => props.person.categoryAccentColor?.trim() || '')
-const initial = computed(() => props.person.name?.trim().slice(0, 1) || '人')
+const initial = computed(() => props.person.name?.trim().slice(0, 1) || t('profile.avatarFallbackGlyph'))
 const to = computed(() => (
   `/people/${encodeURIComponent(props.person.categorySlug)}/${encodeURIComponent(props.person.slug)}`
 ))
 const tags = computed(() => props.person.tags.slice(0, 2))
+/** 收录日期按当前语言渲染，后端只给 ISO 日期，不参与翻译。 */
 const publishedLabel = computed(() => {
   const value = props.person.publishedAt
   if (!value) return ''
   const date = new Date(value.length === 10 ? `${value}T00:00:00+08:00` : value)
   if (Number.isNaN(date.getTime())) return ''
-  return new Intl.DateTimeFormat('zh-CN', {
+  return formatDate(date, {
     year: 'numeric',
     month: '2-digit',
     timeZone: 'Asia/Shanghai'
-  }).format(date)
+  })
 })
 </script>
 
@@ -40,12 +44,12 @@ const publishedLabel = computed(() => {
     :to="to"
     class="people-card"
     :style="accent ? { '--people-accent': accent } : undefined"
-    :aria-label="`查看人物档案：${person.name}`"
+    :aria-label="t('profile.card.openAria', { name: person.name })"
   >
     <PeopleCover
       variant="card"
       :src="person.coverImageUrl"
-      :alt="`${person.name}的档案封面`"
+      :alt="t('profile.card.coverAlt', { name: person.name })"
       :initial="initial"
       :accent="accent"
       :scrim="false"
@@ -53,7 +57,7 @@ const publishedLabel = computed(() => {
       <span
         v-if="person.featured"
         class="people-card-flag"
-      >推荐</span>
+      >{{ t('profile.card.featured') }}</span>
     </PeopleCover>
 
     <div class="people-card-body">
@@ -85,7 +89,7 @@ const publishedLabel = computed(() => {
       <ul
         v-if="tags.length"
         class="people-card-tags"
-        aria-label="人物标签"
+        :aria-label="t('profile.card.tagsAria')"
       >
         <li
           v-for="tag in tags"
@@ -103,7 +107,7 @@ const publishedLabel = computed(() => {
         <span
           v-if="publishedLabel"
           class="people-card-date"
-        >收录 {{ publishedLabel }}</span>
+        >{{ t('profile.card.collectedOn', { date: publishedLabel }) }}</span>
       </footer>
     </div>
   </NuxtLink>

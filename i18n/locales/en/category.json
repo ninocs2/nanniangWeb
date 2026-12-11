@@ -1,0 +1,80 @@
+{
+  "pageTitle": "People category",
+  "loadError": "Couldn't load the people list",
+  "breadcrumb": {
+    "aria": "Breadcrumb",
+    "root": "People Archive"
+  },
+  "coverAlt": "{name} category cover",
+  "coverFallbackGlyph": "A",
+  "avatarAlt": "{name} avatar",
+  "avatarFallbackGlyph": "P",
+  "card": {
+    "openAria": "Open category: {name}",
+    "personCount": "people listed",
+    "emptySummary": "No category description yet.",
+    "tagsAria": "Category tags"
+  },
+  "hero": {
+    "stats": {
+      "persons": "People",
+      "events": "Records",
+      "tags": "Tags"
+    },
+    "tagsAria": "Category tags"
+  },
+  "tags": {
+    "all": "All"
+  },
+  "sort": {
+    "aria": "Sort people",
+    "recommended": "Recommended",
+    "newest": "Recently added",
+    "name": "By name"
+  },
+  "search": {
+    "placeholder": "Search names, aliases or bios",
+    "label": "Search people",
+    "placeholderInCategory": "Search names, aliases or bios in this category",
+    "labelInCategory": "Search people in this category",
+    "clear": "Clear search keyword"
+  },
+  "filters": {
+    "aria": "Filter people by tag",
+    "reset": "Reset filters"
+  },
+  "results": {
+    "countPrefix": "Total",
+    "countSuffix": "people",
+    "keywordSuffix": ", keyword “{keyword}”",
+    "page": "Page {page} of {total}",
+    "refreshing": "Updating…",
+    "loadingAria": "Loading people"
+  },
+  "empty": {
+    "errorTitle": "Couldn't load the people list",
+    "errorDescription": "The backend didn't respond. Check your connection and try again — your filters are kept.",
+    "errorAction": "Reload",
+    "noResultTitle": "No people match these filters",
+    "noResultDescriptionWithFilters": "Try another keyword or tag, or clear all filters.",
+    "noResultDescription": "This category has no people yet.",
+    "noResultAction": "Clear filters"
+  },
+  "pagination": {
+    "aria": "People list pagination",
+    "previous": "Previous page",
+    "next": "Next page",
+    "page": "Page {page}"
+  },
+  "sidebar": {
+    "tocAria": "Page contents",
+    "tocTitle": "Contents",
+    "relatedAria": "Related people",
+    "relatedTitle": "Related people",
+    "referencesAria": "References",
+    "referencesTitle": "References",
+    "referencesPrefix": "This page lists",
+    "referencesSuffix": "public sources.",
+    "referencesAction": "View all ↓"
+  }
+}

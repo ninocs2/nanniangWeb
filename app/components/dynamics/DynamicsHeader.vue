@@ -11,6 +11,8 @@ import {
 type ViewMode = 'grid' | 'list'
 type PublishState = 'ready' | 'checking' | 'blocked'
 
+const { t } = useI18n()
+
 const props = withDefaults(defineProps<{
   viewMode: ViewMode
   publishState?: PublishState
@@ -38,10 +40,10 @@ const select = (mode: ViewMode) => {
         COMMUNITY FEED
       </p>
       <h1 class="feed-title">
-        动态广场
+        {{ t('dynamics.header.title') }}
       </h1>
       <p class="feed-subtitle">
-        看看社区里的大家正在分享什么。
+        {{ t('dynamics.header.subtitle') }}
       </p>
     </div>
 
@@ -49,35 +51,35 @@ const select = (mode: ViewMode) => {
       <div
         class="view-switch"
         role="group"
-        aria-label="动态展示方式"
+        :aria-label="t('dynamics.header.viewGroupAria')"
       >
         <button
           type="button"
           :class="{ 'is-active': viewMode === 'grid' }"
           :aria-pressed="viewMode === 'grid'"
-          aria-label="瀑布流展示"
-          title="瀑布流展示"
+          :aria-label="t('dynamics.header.gridAria')"
+          :title="t('dynamics.header.gridAria')"
           @click="select('grid')"
         >
           <LayoutGrid
             :size="16"
             aria-hidden="true"
           />
-          <span>瀑布流</span>
+          <span>{{ t('dynamics.header.gridLabel') }}</span>
         </button>
         <button
           type="button"
           :class="{ 'is-active': viewMode === 'list' }"
           :aria-pressed="viewMode === 'list'"
-          aria-label="列表展示"
-          title="列表展示"
+          :aria-label="t('dynamics.header.listAria')"
+          :title="t('dynamics.header.listAria')"
           @click="select('list')"
         >
           <Rows3
             :size="16"
             aria-hidden="true"
           />
-          <span>列表</span>
+          <span>{{ t('dynamics.header.listLabel') }}</span>
         </button>
       </div>
 
@@ -90,7 +92,7 @@ const select = (mode: ViewMode) => {
           :size="16"
           aria-hidden="true"
         />
-        发动态
+        {{ t('dynamics.header.publish') }}
       </NuxtLink>
 
       <button
@@ -105,7 +107,7 @@ const select = (mode: ViewMode) => {
           class="publish-spinner"
           aria-hidden="true"
         />
-        权限确认中
+        {{ t('dynamics.header.checking') }}
       </button>
 
       <button
@@ -113,13 +115,13 @@ const select = (mode: ViewMode) => {
         type="button"
         class="publish-button publish-button--blocked"
         disabled
-        :title="blockedReason || '当前账号暂不可发布动态'"
+        :title="blockedReason || t('dynamics.header.blockedTitle')"
       >
         <LockKeyhole
           :size="16"
           aria-hidden="true"
         />
-        暂不可发布
+        {{ t('dynamics.header.blocked') }}
       </button>
     </div>
   </header>

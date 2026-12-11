@@ -1,0 +1,65 @@
+{
+  "home": {
+    "kicker": "PEOPLE ARCHIVE",
+    "title": "人物誌",
+    "lede": "人物をアーカイブとして残します。カテゴリは手がかり、各項目は年表、そして記録にはできるだけ出典を添え、「確認済みの事実」「公開コメント」「未確認」を書き分けます。",
+    "stats": {
+      "categories": "カテゴリ",
+      "persons": "収録人物",
+      "records": "アーカイブ記録",
+      "tags": "タグ"
+    },
+    "sectionTitle": "カテゴリ一覧",
+    "loadingAside": "カテゴリを読み込んでいます…",
+    "countAside": "全 {count} カテゴリ。クリックすると収録人物を表示します",
+    "loadingAria": "カテゴリを読み込み中",
+    "errorTitle": "カテゴリ一覧を表示できませんでした",
+    "errorDescription": "バックエンドが一時的に応答していません。しばらくしてから再度お試しください。",
+    "reload": "再読み込み",
+    "emptyTitle": "表示できるカテゴリがまだありません",
+    "emptyDescription": "最初のアーカイブ整理が終わると、ここにカテゴリ一覧が表示されます。",
+    "footNote": "アーカイブ内の論争的な内容は三区分で信頼度を明記します：{fact}は検証可能な出典が必要、{statement}は公表された発言にすぎず、{unverified}は未確認の手がかりとしてのみ残し、事実としては提示しません。"
+  },
+  "verification": {
+    "fact": "確認済みの事実",
+    "statement": "公開コメント",
+    "unverified": "未確認"
+  },
+  "counts": {
+    "records": "{count} 件の記録",
+    "sources": "{count} 件の出典",
+    "persons": "{count} 名の人物",
+    "events": "{count} 件のアーカイブ記録"
+  },
+  "sections": {
+    "introduction": "人物紹介",
+    "experiences": "人物の経歴",
+    "milestones": "主な出来事",
+    "statements": "公表された発言",
+    "works": "作品",
+    "controversies": "公開された論争",
+    "references": "参考資料"
+  },
+  "notes": {
+    "introductionEmpty": "このアーカイブにはまだ紹介文がありません。",
+    "statements": "以下は本人が公表した発言であり、本人の立場を示すものであって、事実認定ではありません。",
+    "controversies": "論争は信頼度別に表示します：{fact}は検証可能な出典が必要、{statement}は公表された発言にすぎず、{unverified}は未確認の手がかりとしてのみ扱い、事実ではありません。"
+  },
+  "loading": {
+    "categoryTitle": "カテゴリを読み込み中",
+    "categoryDescription": "カテゴリのデータを読み込んでいます…",
+    "categoryErrorDescription": "カテゴリを読み込めませんでした。しばらくしてから再度お試しいただくか、ページを再読み込みしてください。",
+    "personTitle": "人物アーカイブを読み込み中",
+    "personDescription": "人物アーカイブを読み込んでいます…",
+    "personErrorDescription": "このアーカイブを読み込めませんでした。しばらくしてから再度お試しいただくか、ページを再読み込みしてください。",
+    "reload": "再読み込み"
+  },
+  "error": {
+    "categoryNotFound": "カテゴリが見つかりません",
+    "categoryLoadFailed": "人物誌カテゴリの読み込みに失敗しました",
+    "categoryInvalid": "人物誌カテゴリのデータが不正です",
+    "personNotFound": "人物が見つからないか、このカテゴリに属していません",
+    "personLoadFailed": "人物アーカイブの読み込みに失敗しました",
+    "personInvalid": "人物アーカイブのデータが不正です"
+  }
+}

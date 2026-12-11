@@ -4,21 +4,24 @@ import type {
   PeopleEventSource,
   PeopleProfileDetail
 } from '@/api/people'
+import type { ContentLocale } from '@/composables/i18n/useContentLocale'
+import { absoluteUrl } from '@/utils/site-url'
 
 /**
  * 人物志 SEO 文案与结构化数据的生成规则。
  *
  * 所有标题、描述、图片与 JSON-LD 都从接口返回的真实字段推导：
  * 没有的字段就不输出，不用固定文案冒充，也不编造人物身份、生日或社交账号。
+ *
+ * 多语言：文案模板来自 i18n 资源（`seo.people.*`），通过传入的 `t` 渲染，
+ * 因此四种语言各自有对应的标题与描述；`inLanguage` 使用当前内容语言。
+ * 这里不翻译人物姓名等专有名词，接口给什么就用什么。
  */
 
-/** 站点名称，用于 title 后缀与 og:site_name。 */
-export const PEOPLE_SITE_NAME = '男娘网'
-
-/** 描述文本的长度上限（中文约 150 字以内，避免被搜索结果截断）。 */
+/** 描述文本的长度上限（约 150 字，避免被搜索结果截断）。 */
 const MAX_DESCRIPTION = 150
 
-/** 一个分类页最多在 ItemList 里列出的条目数（与首屏人物卡数量一致）。 */
+/** 一个列表页最多在 ItemList 里列出的条目数（与首屏人物卡数量一致）。 */
 const MAX_LIST_ITEMS = 48
 
 export interface PeopleSeoPayload {
@@ -31,31 +34,15 @@ export interface PeopleSeoPayload {
   indexable: boolean
 }
 
-export interface PeopleSeoOptions {
+export interface PeopleSeoContext {
+  /** 当前内容语言，用于 JSON-LD 的 inLanguage 与文案选择。 */
+  locale: ContentLocale
+  /** vue-i18n 的翻译函数。 */
+  t: (key: string, named?: Record<string, unknown>) => string
   /** 站点根地址，例如 https://example.com，末尾不带斜杠。 */
   baseUrl: string
   /** 站点默认分享图（通常是首页运营横幅），可为空。 */
   fallbackImage?: string
-}
-
-/** 归一化站点根地址：只保留协议与主机，去掉路径与末尾斜杠。 */
-export function normalizeSiteBase(value?: string | null): string {
-  const raw = typeof value === 'string' ? value.trim() : ''
-  if (!raw) return ''
-  try {
-    const url = new URL(raw)
-    if (url.protocol !== 'https:' && url.protocol !== 'http:') return ''
-    return `${url.protocol}//${url.host}`
-  } catch {
-    return ''
-  }
-}
-
-/** 拼接绝对地址，base 为空时返回空字符串（避免输出相对 canonical）。 */
-export function absoluteUrl(baseUrl: string, path: string): string {
-  if (!baseUrl) return ''
-  const cleanPath = path.startsWith('/') ? path : `/${path}`
-  return `${baseUrl.replace(/\/+$/, '')}${cleanPath}`
 }
 
 /** 只接受 http(s) 绝对地址，其余（空串、相对路径、data:）一律丢弃。 */
@@ -85,8 +72,9 @@ export function clampDescription(value: string | null | undefined, max = MAX_DES
   return `${text.slice(0, max - 1).trimEnd()}…`
 }
 
+/** 去掉句末标点，避免和后面拼接的句号重复（中英日文标点都覆盖）。 */
 function trimSentenceEnd(value: string): string {
-  return value.replace(/[。．.！!？?；;、,\s]+$/, '')
+  return value.replace(/[。．.！!？?；;、,，\s]+$/, '')
 }
 
 function firstSentence(value: string | null | undefined): string {
@@ -96,32 +84,46 @@ function firstSentence(value: string | null | undefined): string {
   return (match?.[0] ?? text).trim()
 }
 
-function joinNames(values: string[], limit: number): string {
+/**
+ * 拼接名称列表。
+ * 语言间连接符不同（中文用「、」，英文用逗号 + and），因此连接符由语言包提供。
+ */
+function joinNames(t: PeopleSeoContext['t'], values: string[], limit: number): string {
   const unique = Array.from(new Set(values.map(item => item.trim()).filter(Boolean)))
-  return unique.slice(0, limit).join('、')
+  const sliced = unique.slice(0, limit)
+  if (!sliced.length) return ''
+  const lastJoiner = t('seo.people.nameListLast')
+  const separator = t('seo.people.nameListSeparator')
+  if (sliced.length === 1) return sliced[0] as string
+  const head = sliced.slice(0, -1).join(separator)
+  return `${head}${lastJoiner}${sliced[sliced.length - 1]}`
 }
 
 /* ---------------------------------------------------------------- 首页 */
 
 export function buildPeopleHomeSeo(
   categories: PeopleCategory[],
-  options: PeopleSeoOptions
+  context: PeopleSeoContext
 ): PeopleSeoPayload {
+  const { t, baseUrl, fallbackImage } = context
   const count = categories.length
-  const names = joinNames(categories.map(category => category.name), 4)
-  const title = '人物志 · 网络圈层人物档案与公开事件记录 - 男娘网'
-  const tail = '每份档案包含人物简介、经历、重要事件、公开言论与作品，并对争议内容标注已证实事实、公开评论与未经证实信息。'
+  const names = joinNames(t, categories.map(category => category.name), 4)
+  const title = t('seo.people.homeTitle')
+  const tail = t('seo.people.homeTail')
 
-  const head = count > 0
-    ? `人物志收录网络圈层的人物档案，按 ${count} 个分类整理${names ? `：${names}${count > 4 ? '等' : ''}` : ''}。`
-    : '男娘网人物志：按分类整理的人物档案，收录人物简介、经历、重要事件、公开言论与作品，'
+  const head = count > 0 && names
+    ? t('seo.people.homeLead', {
+        count,
+        names: `${names}${count > 4 ? t('seo.people.homeNamesSuffix') : ''}`
+      })
+    : t('seo.people.homeLeadEmpty')
   const description = clampDescription(`${head}${tail}`)
 
   return {
     title,
     description,
-    image: pickShareImage(options.baseUrl, [options.fallbackImage]),
-    imageAlt: '人物志 · 网络圈层人物档案',
+    image: pickShareImage(baseUrl, [fallbackImage]),
+    imageAlt: t('seo.people.homeImageAlt'),
     indexable: true
   }
 }
@@ -130,78 +132,96 @@ export function buildPeopleHomeSeo(
 
 export function buildPeopleCategorySeo(
   category: PeopleCategory,
-  options: PeopleSeoOptions & { indexable?: boolean }
+  context: PeopleSeoContext & { indexable?: boolean }
 ): PeopleSeoPayload {
-  const name = category.name?.trim() || '人物志分类'
-  const title = `${name}人物志 · ${category.personCount} 位人物档案与公开事件 - 男娘网`
+  const { t, baseUrl, fallbackImage } = context
+  const name = category.name?.trim() || t('seo.people.categoryFallbackName')
+  const title = t('seo.people.categoryTitle', { name, count: category.personCount })
 
   const lead = trimSentenceEnd(
     clampDescription(category.summary || category.description || '', 90)
   )
-  const tagNames = joinNames(category.tags.map(tag => tag.name), 4)
-  const facts = `已收录 ${category.personCount} 位人物、${category.eventCount} 条档案记录`
-    + (tagNames ? `，涉及${tagNames}等方向` : '')
+  const tagNames = joinNames(t, category.tags.map(tag => tag.name), 4)
+  const facts = `${t('seo.people.categoryFacts', { persons: category.personCount, events: category.eventCount })}`
+    + (tagNames ? t('seo.people.categoryTagged', { names: tagNames }) : '')
 
   const description = clampDescription(
-    lead ? `${lead}。${facts}。` : `${name}分类的${facts}。`
+    lead
+      ? t('seo.people.categoryDescription', { lead, facts })
+      : t('seo.people.categoryDescriptionNoLead', { name, facts })
   )
 
   // 只有分类自己配了封面才把分享图描述成「分类封面」，
   // 回退到站点默认横幅时改用不承诺具体画面的描述，避免图片与 alt 不符。
-  const ownImage = pickShareImage(options.baseUrl, [category.coverImageUrl, category.avatarImageUrl])
+  const ownImage = pickShareImage(baseUrl, [category.coverImageUrl, category.avatarImageUrl])
 
   return {
     title,
     description,
-    image: ownImage || pickShareImage(options.baseUrl, [options.fallbackImage]),
-    imageAlt: ownImage ? `${name}分类封面` : `男娘网人物志 · ${name}分类`,
-    indexable: options.indexable !== false
+    image: ownImage || pickShareImage(baseUrl, [fallbackImage]),
+    imageAlt: ownImage
+      ? t('seo.people.categoryImageAlt', { name })
+      : t('seo.people.categoryImageAltFallback', { name }),
+    indexable: context.indexable !== false
   }
 }
 
 /* ---------------------------------------------------------------- 人物页 */
 
-function eventKinds(profile: PeopleProfileDetail): string[] {
+function eventKinds(profile: PeopleProfileDetail, t: PeopleSeoContext['t']): string[] {
   const kinds: string[] = []
-  if (profile.experiences.length) kinds.push('经历')
-  if (profile.milestones.length) kinds.push('重要事件')
-  if (profile.statements.length) kinds.push('公开言论')
-  if (profile.works.length) kinds.push('作品')
-  if (profile.controversies.length) kinds.push('公开争议')
+  if (profile.experiences.length) kinds.push(t('seo.people.kinds.experiences'))
+  if (profile.milestones.length) kinds.push(t('seo.people.kinds.milestones'))
+  if (profile.statements.length) kinds.push(t('seo.people.kinds.statements'))
+  if (profile.works.length) kinds.push(t('seo.people.kinds.works'))
+  if (profile.controversies.length) kinds.push(t('seo.people.kinds.controversies'))
   return kinds
 }
 
 export function buildPeoplePersonSeo(
   profile: PeopleProfileDetail,
-  options: PeopleSeoOptions
+  context: PeopleSeoContext
 ): PeopleSeoPayload {
-  const name = profile.name?.trim() || '人物档案'
-  const title = `${name}人物档案 · 经历、公开事件与资料来源 - 男娘网`
+  const { t, baseUrl, fallbackImage } = context
+  const name = profile.name?.trim() || t('seo.people.personFallbackName')
+  const title = t('seo.people.personTitle', { name })
 
   const lead = clampDescription(
     profile.headline || profile.summary || firstSentence(profile.introduction),
     80
   )
-  const kinds = eventKinds(profile)
+  const kinds = eventKinds(profile, t)
   const facts = [
-    kinds.length ? `档案收录其${kinds.join('、')}` : '',
-    profile.references.length ? `另附 ${profile.references.length} 条公开来源` : ''
-  ].filter(Boolean).join('，')
-  const factsSentence = facts ? `${facts}。` : ''
-  const categorySentence = profile.categoryName ? `所属分类「${profile.categoryName}」。` : ''
+    kinds.length ? t('seo.people.personKinds', { kinds: kinds.join(t('seo.people.kindSeparator')) }) : '',
+    profile.references.length ? t('seo.people.personReferences', { count: profile.references.length }) : ''
+  ].filter(Boolean).join(t('seo.people.factSeparator'))
+  const factsSentence = facts ? `${facts}${t('seo.people.sentenceEnd')}` : ''
+  const categorySentence = profile.categoryName
+    ? t('seo.people.personCategory', { name: profile.categoryName })
+    : ''
 
   const description = lead
-    ? `${trimSentenceEnd(lead)}。${factsSentence}${categorySentence}`
-    : `${name}的人物档案。${factsSentence}${categorySentence}`
+    ? t('seo.people.personDescription', {
+        lead: trimSentenceEnd(lead),
+        facts: factsSentence,
+        category: categorySentence
+      })
+    : t('seo.people.personDescriptionNoLead', {
+        name,
+        facts: factsSentence,
+        category: categorySentence
+      })
 
   // 人物自己有封面/头像时才描述成「人物档案封面」，回退到站点默认横幅时用中性描述。
-  const ownImage = pickShareImage(options.baseUrl, [profile.coverImageUrl, profile.avatarUrl])
+  const ownImage = pickShareImage(baseUrl, [profile.coverImageUrl, profile.avatarUrl])
 
   return {
     title,
     description: clampDescription(description),
-    image: ownImage || pickShareImage(options.baseUrl, [options.fallbackImage]),
-    imageAlt: ownImage ? `${name}的人物档案封面` : `男娘网人物志 · ${name}人物档案`,
+    image: ownImage || pickShareImage(baseUrl, [fallbackImage]),
+    imageAlt: ownImage
+      ? t('seo.people.personImageAlt', { name })
+      : t('seo.people.personImageAltFallback', { name }),
     indexable: true
   }
 }
@@ -210,13 +230,13 @@ export function buildPeoplePersonSeo(
 
 type JsonLdNode = Record<string, unknown>
 
-function websiteNode(baseUrl: string): JsonLdNode {
+function websiteNode(baseUrl: string, context: PeopleSeoContext): JsonLdNode {
   return {
     '@type': 'WebSite',
     '@id': `${baseUrl}/#website`,
-    name: PEOPLE_SITE_NAME,
+    name: context.t('seo.people.siteName'),
     url: `${baseUrl}/`,
-    inLanguage: 'zh-CN'
+    inLanguage: context.locale
   }
 }
 
@@ -259,34 +279,36 @@ function itemListNode(
 /** 人物志首页：WebSite + CollectionPage + 分类 ItemList。 */
 export function buildPeopleHomeJsonLd(
   categories: PeopleCategory[],
-  baseUrl: string,
+  context: PeopleSeoContext,
   seo: Pick<PeopleSeoPayload, 'title' | 'description'>
 ): JsonLdNode {
-  if (!baseUrl) return {}
-  const pageUrl = absoluteUrl(baseUrl, '/people')
+  if (!context.baseUrl) return {}
+  const pageUrl = absoluteUrl(context.baseUrl, '/people')
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      websiteNode(baseUrl),
+      websiteNode(context.baseUrl, context),
       {
         '@type': 'CollectionPage',
         '@id': `${pageUrl}#webpage`,
         url: pageUrl,
         name: seo.title,
         description: seo.description,
-        inLanguage: 'zh-CN',
-        isPartOf: { '@id': `${baseUrl}/#website` }
+        inLanguage: context.locale,
+        isPartOf: { '@id': `${context.baseUrl}/#website` }
       },
       itemListNode(
-        baseUrl,
+        context.baseUrl,
         `${pageUrl}#categories`,
-        '人物志分类',
+        context.t('seo.people.breadcrumbCategories'),
         categories.map(category => ({
           name: category.name,
           path: `/people/${encodeURIComponent(category.slug)}`
         }))
       ),
-      breadcrumbNode(baseUrl, [{ name: '人物志', path: '/people' }])
+      breadcrumbNode(context.baseUrl, [
+        { name: context.t('seo.people.breadcrumbPeople'), path: '/people' }
+      ])
     ]
   }
 }
@@ -295,34 +317,34 @@ export function buildPeopleHomeJsonLd(
 export function buildPeopleCategoryJsonLd(
   category: PeopleCategory,
   persons: Array<{ name: string, slug: string }>,
-  baseUrl: string,
+  context: PeopleSeoContext,
   seo: Pick<PeopleSeoPayload, 'title' | 'description'>
 ): JsonLdNode {
-  if (!baseUrl) return {}
+  if (!context.baseUrl) return {}
   const categoryPath = `/people/${encodeURIComponent(category.slug)}`
-  const pageUrl = absoluteUrl(baseUrl, categoryPath)
+  const pageUrl = absoluteUrl(context.baseUrl, categoryPath)
   const graph: JsonLdNode[] = [
-    websiteNode(baseUrl),
+    websiteNode(context.baseUrl, context),
     {
       '@type': 'CollectionPage',
       '@id': `${pageUrl}#webpage`,
       url: pageUrl,
       name: seo.title,
       description: seo.description,
-      inLanguage: 'zh-CN',
-      isPartOf: { '@id': `${baseUrl}/#website` }
+      inLanguage: context.locale,
+      isPartOf: { '@id': `${context.baseUrl}/#website` }
     },
-    breadcrumbNode(baseUrl, [
-      { name: '人物志', path: '/people' },
+    breadcrumbNode(context.baseUrl, [
+      { name: context.t('seo.people.breadcrumbPeople'), path: '/people' },
       { name: category.name, path: categoryPath }
     ])
   ]
 
   if (persons.length) {
     graph.push(itemListNode(
-      baseUrl,
+      context.baseUrl,
       `${pageUrl}#persons`,
-      `${category.name}收录人物`,
+      context.t('seo.people.breadcrumbPersons', { name: category.name }),
       persons.map(person => ({
         name: person.name,
         path: `${categoryPath}/${encodeURIComponent(person.slug)}`
@@ -350,13 +372,13 @@ function collectCitationUrls(sources: PeopleEventSource[], baseUrl: string): str
  */
 export function buildPeoplePersonJsonLd(
   profile: PeopleProfileDetail,
-  baseUrl: string,
+  context: PeopleSeoContext,
   seo: Pick<PeopleSeoPayload, 'title' | 'description' | 'image'>
 ): JsonLdNode {
-  if (!baseUrl) return {}
+  if (!context.baseUrl) return {}
   const categoryPath = `/people/${encodeURIComponent(profile.categorySlug)}`
   const personPath = `${categoryPath}/${encodeURIComponent(profile.slug)}`
-  const pageUrl = absoluteUrl(baseUrl, personPath)
+  const pageUrl = absoluteUrl(context.baseUrl, personPath)
   const description = clampDescription(
     profile.summary || profile.headline || firstSentence(profile.introduction),
     300
@@ -374,7 +396,7 @@ export function buildPeoplePersonJsonLd(
 
   // Person.image 必须真的是这个人物的图片；没有人物图时留空，
   // 不用站点默认横幅冒充，避免结构化数据与页面内容不一致。
-  const ownImage = pickShareImage(baseUrl, [profile.coverImageUrl, profile.avatarUrl])
+  const ownImage = pickShareImage(context.baseUrl, [profile.coverImageUrl, profile.avatarUrl])
   if (ownImage) personNode.image = ownImage
 
   const pageNode: JsonLdNode = {
@@ -383,8 +405,8 @@ export function buildPeoplePersonJsonLd(
     url: pageUrl,
     name: seo.title,
     description: seo.description,
-    inLanguage: 'zh-CN',
-    isPartOf: { '@id': `${baseUrl}/#website` },
+    inLanguage: context.locale,
+    isPartOf: { '@id': `${context.baseUrl}/#website` },
     mainEntity: { '@id': `${pageUrl}#person` },
     breadcrumb: { '@id': `${pageUrl}#breadcrumb` }
   }
@@ -395,17 +417,17 @@ export function buildPeoplePersonJsonLd(
     const published = new Date(profile.publishedAt)
     if (!Number.isNaN(published.getTime())) pageNode.datePublished = published.toISOString()
   }
-  const citations = collectCitationUrls(profile.references, baseUrl)
+  const citations = collectCitationUrls(profile.references, context.baseUrl)
   if (citations.length) pageNode.citation = citations
 
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      websiteNode(baseUrl),
+      websiteNode(context.baseUrl, context),
       pageNode,
       personNode,
-      breadcrumbNode(baseUrl, [
-        { name: '人物志', path: '/people' },
+      breadcrumbNode(context.baseUrl, [
+        { name: context.t('seo.people.breadcrumbPeople'), path: '/people' },
         { name: profile.categoryName, path: categoryPath },
         { name: profile.name, path: personPath }
       ])

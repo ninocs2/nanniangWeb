@@ -28,10 +28,11 @@ import { alertService } from '@/utils/alertService'
 import SettingsNav from '@/components/settings/SettingsNav.vue'
 
 definePageMeta({
-  title: '账户-隐私设置',
+  titleKey: 'settings.privacy.pageTitle',
   middleware: 'require-auth'
 })
 
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const { $api } = useNuxtApp()
@@ -65,8 +66,8 @@ const form = reactive<PrivacySettingsRequest>({
 })
 
 const locationSummary = computed(() => {
-  if (!location.value) return '尚未设置地图位置'
-  return form.ipLocation || '已获取当前位置'
+  if (!location.value) return t('settings.privacy.locationPanel.empty')
+  return form.ipLocation || t('settings.privacy.locationPanel.resolved')
 })
 
 /** 表单当前值快照：用来区分「用户已经改过」和「后台同步回来的用户信息」。 */
@@ -160,16 +161,18 @@ watch(verificationEnabled, (enabled) => {
 }, { immediate: true })
 
 const cityIpHint = computed(() => {
-  if (!verificationEnabled.value) return '同好认证当前未开启，此项不会生效。'
-  if (!cityIpReady.value) return '正在读取当前认证状态…'
-  if (verificationStatus.value === 'APPROVED') return '你已通过同好认证，开关修改后立即生效。'
-  return `认证通过后生效；当前状态：${verificationStatusLabel.value || '尚未申请'}。`
+  if (!verificationEnabled.value) return t('settings.privacy.cityIp.disabled')
+  if (!cityIpReady.value) return t('settings.privacy.cityIp.loading')
+  if (verificationStatus.value === 'APPROVED') return t('settings.privacy.cityIp.approved')
+  return t('settings.privacy.cityIp.pending', {
+    status: verificationStatusLabel.value || t('settings.privacy.cityIp.statusFallback')
+  })
 })
 
 const toggleCityIp = async () => {
   if (!verificationEnabled.value || cityIpSaving.value) return
   if (!accessToken.value) {
-    alertService.error('登录状态已失效，请重新登录')
+    alertService.error(t('settings.privacy.toast.sessionExpired'))
     return
   }
   const next = !cityIpEnabled.value
@@ -180,10 +183,12 @@ const toggleCityIp = async () => {
       showCityIpLocation: next
     })
     if (!isVerificationSuccess(response) || !response.data) {
-      throw new Error(response.message || response.msg || '属地展示设置保存失败')
+      throw new Error(response.message || response.msg || t('settings.privacy.cityIp.errorSave'))
     }
     cityIpEnabled.value = response.data.showCityIpLocation === true
-    alertService.success(cityIpEnabled.value ? '已开启市级属地展示' : '已关闭市级属地展示')
+    alertService.success(cityIpEnabled.value
+      ? t('settings.privacy.cityIp.toastEnabled')
+      : t('settings.privacy.cityIp.toastDisabled'))
   } catch {
     cityIpEnabled.value = !next
   } finally {
@@ -194,7 +199,7 @@ const toggleCityIp = async () => {
 const handleSave = async () => {
   if (saving.value || !session.value || !accessToken.value) return
   if (form.showLocation && (form.latitude === null || form.longitude === null)) {
-    alertService.warning('请先获取当前位置')
+    alertService.warning(t('settings.privacy.locationPanel.toastNeedLocation'))
     return
   }
   saving.value = true
@@ -206,7 +211,7 @@ const handleSave = async () => {
         form.longitude
       )
       if (!resolved) {
-        alertService.error('无法查询当前位置，请检查地图配置后重试')
+        alertService.error(t('settings.privacy.locationPanel.errorResolve'))
         return
       }
     }
@@ -222,14 +227,14 @@ const handleSave = async () => {
       ipLocation: form.ipLocation
     })
     if (!isAuthSuccess(response) || !response.data) {
-      throw new Error(response.message || response.msg || '隐私设置保存失败')
+      throw new Error(response.message || response.msg || t('settings.privacy.toast.errorSave'))
     }
     setSession({
       ...session.value,
       user: response.data
     })
     fillForm()
-    alertService.success('隐私设置已保存')
+    alertService.success(t('settings.privacy.toast.saved'))
   } catch {
     // 全局 $api 已展示服务端错误。
   } finally {
@@ -279,11 +284,11 @@ const resolveAdministrativeLocation = async (latitude: number, longitude: number
 const locateCurrentPosition = () => {
   if (locating.value) return
   if (!import.meta.client || !navigator.geolocation) {
-    alertService.error('当前浏览器不支持获取位置')
+    alertService.error(t('settings.privacy.locationPanel.errorUnsupported'))
     return
   }
   if (!window.isSecureContext) {
-    alertService.error('获取位置需要 HTTPS 安全连接')
+    alertService.error(t('settings.privacy.locationPanel.errorInsecure'))
     return
   }
 
@@ -297,15 +302,15 @@ const locateCurrentPosition = () => {
       form.longitude = longitude
       void resolveAdministrativeLocation(latitude, longitude)
       locating.value = false
-      alertService.success('当前位置已获取，保存后生效')
+      alertService.success(t('settings.privacy.locationPanel.toastLocated'))
     },
     (error) => {
       locating.value = false
       const message = error.code === error.PERMISSION_DENIED
-        ? '定位权限被拒绝，请在浏览器设置中允许定位'
+        ? t('settings.privacy.locationPanel.errorDenied')
         : error.code === error.TIMEOUT
-          ? '定位超时，请稍后重试'
-          : '无法获取当前位置，请稍后重试'
+          ? t('settings.privacy.locationPanel.errorTimeout')
+          : t('settings.privacy.locationPanel.errorUnknown')
       alertService.error(message)
     },
     {
@@ -325,8 +330,8 @@ const locateCurrentPosition = () => {
       <section class="privacy-card settings-shell-content">
         <header class="privacy-header">
           <p>Privacy</p>
-          <h1>隐私设置</h1>
-          <span>分别决定其他用户能否查看你的关系列表、公开内容和地图位置</span>
+          <h1>{{ t('settings.privacy.title') }}</h1>
+          <span>{{ t('settings.privacy.lead') }}</span>
         </header>
 
         <div class="privacy-options">
@@ -337,8 +342,8 @@ const locateCurrentPosition = () => {
               <Heart :size="20" />
             </span>
             <div class="option-copy">
-              <h2>允许查看我的喜欢</h2>
-              <p>开启后，其他用户可以查看你公开喜欢的动态；关闭后仅你自己可见。</p>
+              <h2>{{ t('settings.privacy.likes.title') }}</h2>
+              <p>{{ t('settings.privacy.likes.lead') }}</p>
             </div>
             <button
               type="button"
@@ -346,7 +351,7 @@ const locateCurrentPosition = () => {
               :class="{ active: form.showLikes }"
               role="switch"
               :aria-checked="form.showLikes"
-              aria-label="允许查看我的喜欢"
+              :aria-label="t('settings.privacy.likes.title')"
               :disabled="saving"
               @click="form.showLikes = !form.showLikes"
             >
@@ -361,8 +366,8 @@ const locateCurrentPosition = () => {
               <Star :size="20" />
             </span>
             <div class="option-copy">
-              <h2>允许查看我的收藏</h2>
-              <p>开启后，其他用户可以查看你公开收藏的动态；关闭后仅你自己可见。</p>
+              <h2>{{ t('settings.privacy.favorites.title') }}</h2>
+              <p>{{ t('settings.privacy.favorites.lead') }}</p>
             </div>
             <button
               type="button"
@@ -370,7 +375,7 @@ const locateCurrentPosition = () => {
               :class="{ active: form.showFavorites }"
               role="switch"
               :aria-checked="form.showFavorites"
-              aria-label="允许查看我的收藏"
+              :aria-label="t('settings.privacy.favorites.title')"
               :disabled="saving"
               @click="form.showFavorites = !form.showFavorites"
             >
@@ -385,8 +390,8 @@ const locateCurrentPosition = () => {
               <UserPlus :size="20" />
             </span>
             <div class="option-copy">
-              <h2>允许查看我的关注列表</h2>
-              <p>关闭后，其他用户无法查看你关注了哪些用户，仅你自己可见。</p>
+              <h2>{{ t('settings.privacy.following.title') }}</h2>
+              <p>{{ t('settings.privacy.following.lead') }}</p>
             </div>
             <button
               type="button"
@@ -394,7 +399,7 @@ const locateCurrentPosition = () => {
               :class="{ active: form.showFollowing }"
               role="switch"
               :aria-checked="form.showFollowing"
-              aria-label="允许查看我的关注列表"
+              :aria-label="t('settings.privacy.following.title')"
               :disabled="saving"
               @click="form.showFollowing = !form.showFollowing"
             >
@@ -409,8 +414,8 @@ const locateCurrentPosition = () => {
               <Users :size="20" />
             </span>
             <div class="option-copy">
-              <h2>允许查看我的粉丝列表</h2>
-              <p>关闭后，其他用户无法查看关注你的用户列表，仅你自己可见。</p>
+              <h2>{{ t('settings.privacy.followers.title') }}</h2>
+              <p>{{ t('settings.privacy.followers.lead') }}</p>
             </div>
             <button
               type="button"
@@ -418,7 +423,7 @@ const locateCurrentPosition = () => {
               :class="{ active: form.showFollowers }"
               role="switch"
               :aria-checked="form.showFollowers"
-              aria-label="允许查看我的粉丝列表"
+              :aria-label="t('settings.privacy.followers.title')"
               :disabled="saving"
               @click="form.showFollowers = !form.showFollowers"
             >
@@ -433,8 +438,8 @@ const locateCurrentPosition = () => {
               <MapPin :size="20" />
             </span>
             <div class="option-copy">
-              <h2>在聚集地地图显示我的位置</h2>
-              <p>开启后，后续接入的聚集地地图可以根据你保存的经纬度显示位置；关闭后坐标保留但不会对外展示。</p>
+              <h2>{{ t('settings.privacy.location.title') }}</h2>
+              <p>{{ t('settings.privacy.location.lead') }}</p>
             </div>
             <button
               type="button"
@@ -442,7 +447,7 @@ const locateCurrentPosition = () => {
               :class="{ active: form.showLocation }"
               role="switch"
               :aria-checked="form.showLocation"
-              aria-label="在聚集地地图显示我的位置"
+              :aria-label="t('settings.privacy.location.title')"
               :disabled="saving"
               @click="toggleLocationPrivacy"
             >
@@ -457,8 +462,8 @@ const locateCurrentPosition = () => {
               <Share2 :size="20" />
             </span>
             <div class="option-copy">
-              <h2>公开我的 GitHub 与 X 主页</h2>
-              <p>开启后，其他用户可以在你的空间看到已绑定的 GitHub/X 主页链接；关闭后不会公开展示第三方主页。</p>
+              <h2>{{ t('settings.privacy.social.title') }}</h2>
+              <p>{{ t('settings.privacy.social.lead') }}</p>
             </div>
             <button
               type="button"
@@ -466,7 +471,7 @@ const locateCurrentPosition = () => {
               :class="{ active: form.showSocialLinks }"
               role="switch"
               :aria-checked="form.showSocialLinks"
-              aria-label="公开我的 GitHub 与 X 主页"
+              :aria-label="t('settings.privacy.social.title')"
               :disabled="saving"
               @click="form.showSocialLinks = !form.showSocialLinks"
             >
@@ -482,8 +487,8 @@ const locateCurrentPosition = () => {
               <MapPin :size="20" />
             </span>
             <div class="option-copy">
-              <h2>市级 IP 属地展示</h2>
-              <p>即使完成同好认证，未开启此项时其他用户仍只能看到省级属地；开启后属地展示精确到城市。</p>
+              <h2>{{ t('settings.privacy.cityIp.title') }}</h2>
+              <p>{{ t('settings.privacy.cityIp.lead') }}</p>
               <small class="option-note">{{ cityIpHint }}</small>
             </div>
             <button
@@ -492,7 +497,7 @@ const locateCurrentPosition = () => {
               :class="{ active: cityIpEnabled }"
               role="switch"
               :aria-checked="cityIpEnabled"
-              aria-label="市级 IP 属地展示"
+              :aria-label="t('settings.privacy.cityIp.title')"
               :disabled="cityIpSaving"
               @click="toggleCityIp"
             >
@@ -506,10 +511,10 @@ const locateCurrentPosition = () => {
             <div>
               <span class="location-panel-label">
                 <LocateFixed :size="16" />
-                地图位置
+                {{ t('settings.privacy.locationPanel.label') }}
               </span>
               <strong>{{ locationSummary }}</strong>
-              <p>需要获取定位权限,公开您的定位我们会在此定位上加模糊定位</p>
+              <p>{{ t('settings.privacy.locationPanel.hint') }}</p>
             </div>
             <div class="location-panel-actions">
               <button
@@ -519,7 +524,11 @@ const locateCurrentPosition = () => {
                 @click="locateCurrentPosition"
               >
                 <LocateFixed :size="15" />
-                {{ locating ? '定位中…' : location ? '重新获取位置' : '获取当前位置' }}
+                {{ locating
+                  ? t('settings.privacy.locationPanel.locating')
+                  : location
+                    ? t('settings.privacy.locationPanel.relocate')
+                    : t('settings.privacy.locationPanel.locate') }}
               </button>
               <button
                 v-if="location"
@@ -529,7 +538,7 @@ const locateCurrentPosition = () => {
                 @click="clearLocation"
               >
                 <Trash2 :size="15" />
-                清除
+                {{ t('settings.privacy.locationPanel.clear') }}
               </button>
             </div>
           </div>
@@ -543,7 +552,7 @@ const locateCurrentPosition = () => {
             @click="handleSave"
           >
             <Save :size="17" />
-            {{ saving ? '保存中…' : '保存隐私设置' }}
+            {{ saving ? t('common.saving') : t('settings.privacy.save') }}
           </button>
         </footer>
       </section>

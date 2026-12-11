@@ -1,0 +1,411 @@
+{
+  "pageTitle": "帳號-設定",
+  "title": "設定",
+  "lead": "管理你的公開資料、登入帳號和安全設定",
+  "entries": {
+    "publicProfile": "修改大頭貼、暱稱、簡介和其他公開資料。",
+    "account": "管理第三方綁定、電子郵件和登入密碼。",
+    "privacy": "控制關係清單、公開內容以及地圖位置的可見性。",
+    "verification": "提交社群參與證明，解鎖私訊與更精確的地區顯示。"
+  },
+  "nav": {
+    "ariaLabel": "設定導覽",
+    "publicProfile": "公開資料",
+    "account": "帳號",
+    "privacy": "隱私設定",
+    "verification": "同好認證"
+  },
+  "preview": {
+    "ariaLabel": "個人資料預覽",
+    "bannerAlt": "使用者橫幅",
+    "bannerEmpty": "未設定預設橫幅",
+    "avatarAlt": "使用者大頭貼",
+    "nameEmpty": "尚未設定暱稱",
+    "bioEmpty": "還沒有填寫個人簡介",
+    "email": "綁定電子郵件",
+    "birthday": "生日",
+    "orientation": "性傾向",
+    "notSet": "未設定"
+  },
+  "profile": {
+    "pageTitle": "帳號-公開資料",
+    "title": "公開資料",
+    "lead": "編輯你在網站上公開展示的個人資料",
+    "formTitle": "編輯資料",
+    "formLead": "大頭貼和橫幅上傳後會自動儲存，其他文字資料需點擊儲存後才會更新",
+    "avatarTitle": "大頭貼",
+    "avatarLead": "拖曳或縮放圖片，確認裁切後立即儲存。匯出為 1:1，不超過 2MB。",
+    "avatarChange": "更換大頭貼",
+    "bannerTitle": "橫幅",
+    "bannerLead": "選擇圖片後自動上傳並儲存。",
+    "bannerChange": "更換橫幅",
+    "nickname": "暱稱",
+    "birthday": "生日",
+    "orientation": "性傾向",
+    "orientationPlaceholder": "請輸入",
+    "bio": "個人簡介",
+    "bioPlaceholder": "介紹一下自己吧",
+    "bioCounter": "{count}/500",
+    "accountLocked": "帳號不支援修改",
+    "submit": "儲存資料",
+    "errors": {
+      "sessionExpired": "登入狀態已失效",
+      "imageSave": "圖片儲存失敗",
+      "imageUpload": "圖片上傳失敗",
+      "profileSave": "帳號資料儲存失敗"
+    },
+    "toast": {
+      "imageType": "僅支援 PNG、JPEG、WebP、GIF 圖片",
+      "imageSize": "圖片不能超過 20MB",
+      "avatarSaved": "大頭貼已儲存",
+      "bannerSaved": "橫幅已儲存",
+      "imageFailed": "圖片上傳或儲存失敗，請稍後再試",
+      "nicknameRequired": "暱稱不能為空",
+      "nicknameTooLong": "暱稱不能超過 64 個字元",
+      "bioTooLong": "個人簡介不能超過 500 個字元",
+      "saved": "帳號資料已儲存"
+    }
+  },
+  "account": {
+    "pageTitle": "帳號-帳號資訊",
+    "title": "帳號",
+    "lead": "管理登入帳號、第三方綁定和安全設定",
+    "info": {
+      "title": "帳號資訊",
+      "lead": "以下資訊用於登入和帳號識別",
+      "account": "登入帳號",
+      "email": "綁定電子郵件",
+      "status": "帳號狀態",
+      "createdAt": "註冊時間"
+    },
+    "status": {
+      "active": "正常",
+      "inactive": "未啟用",
+      "coolingDown": "註銷冷靜期",
+      "deleted": "已註銷",
+      "disabled": "已停用"
+    },
+    "binding": {
+      "title": "第三方帳號",
+      "lead": "綁定後可使用對應平台登入目前帳號",
+      "loading": "正在讀取綁定狀態…",
+      "loadFailed": "綁定狀態讀取失敗",
+      "reading": "讀取中…",
+      "unbound": "未綁定",
+      "bound": "已綁定",
+      "boundWith": "已綁定 {provider}",
+      "unbind": "解除綁定",
+      "bindNow": "立即綁定",
+      "confirmTitle": "解除第三方綁定",
+      "confirmMessage": "確定要解除 {provider} 綁定嗎？",
+      "errorLoad": "綁定狀態載入失敗",
+      "errorStart": "無法發起綁定",
+      "errorInvalidUrl": "第三方綁定網址無效",
+      "toastStartFailed": "無法發起第三方帳號綁定，請稍後再試",
+      "toastInvalid": "第三方帳號綁定請求已失效，請重新發起綁定",
+      "toastInvalidResponse": "第三方帳號綁定回應無效，請重新發起綁定",
+      "toastBound": "{provider} 綁定成功",
+      "toastUnbound": "{provider} 已解除綁定",
+      "toastUnbindFailed": "解除綁定失敗"
+    },
+    "email": {
+      "title": "更換電子郵件",
+      "lead": "新電子郵件需要驗證碼確認，修改時需要輸入目前密碼",
+      "action": "更換電子郵件",
+      "field": "新電子郵件",
+      "password": "目前密碼",
+      "code": "電子郵件驗證碼",
+      "send": "傳送驗證碼",
+      "sending": "傳送中…",
+      "submit": "確認更換",
+      "errorCode": "驗證碼傳送失敗",
+      "errorChange": "電子郵件更換失敗",
+      "toastInvalid": "請輸入正確的新電子郵件",
+      "toastPasswordRequired": "請輸入目前密碼",
+      "toastCodeInvalid": "請輸入 6 位數字驗證碼",
+      "toastCodeSent": "驗證碼已傳送到新電子郵件",
+      "toastChanged": "電子郵件已更換"
+    },
+    "password": {
+      "title": "修改密碼",
+      "lead": "密碼至少 8 碼，僅限英文字母和數字，且兩者都需包含",
+      "action": "修改密碼",
+      "current": "目前密碼",
+      "new": "新密碼",
+      "confirm": "確認新密碼",
+      "submit": "修改密碼",
+      "errorChange": "密碼修改失敗",
+      "toastPasswordRequired": "請輸入目前密碼",
+      "toastWeak": "新密碼至少 8 碼，只能包含英文字母和數字，且兩者都需包含",
+      "toastMismatch": "兩次輸入的新密碼不一致",
+      "toastChanged": "密碼已修改"
+    },
+    "deletion": {
+      "title": "註銷帳號",
+      "lead": "驗證目前密碼和綁定電子郵件後，帳號將進入 7 天註銷冷靜期",
+      "action": "申請註銷",
+      "warningTitle": "送出後帳號將無法正常使用",
+      "warningLine1": "7 天內使用正確密碼、電子郵件驗證碼或已綁定的第三方帳號成功登入，會立即撤銷註銷申請並還原帳號。錯誤密碼或無效驗證碼不會撤銷申請。",
+      "warningLine2": "7 天後帳號將自動註銷：登入資訊、電子郵件、暱稱、大頭貼和個人資料會被清除，已發布內容將以「已註銷使用者」保留，避免破壞其他使用者的關聯紀錄。",
+      "target": "驗證碼將傳送至",
+      "password": "目前密碼",
+      "code": "電子郵件驗證碼",
+      "send": "傳送驗證碼",
+      "sending": "傳送中…",
+      "acknowledge": "我已了解註銷冷靜期規則，並確認需要註銷目前帳號",
+      "submit": "確認送出註銷申請",
+      "submitting": "送出中…",
+      "errorCode": "驗證碼傳送失敗",
+      "errorSubmit": "註銷申請送出失敗",
+      "toastPasswordRequired": "請輸入目前密碼",
+      "toastCodeInvalid": "請輸入 6 位數字驗證碼",
+      "toastAcknowledge": "請確認已了解註銷冷靜期規則",
+      "toastCodeSent": "驗證碼已傳送至 {email}",
+      "toastCodeSentFallback": "驗證碼已傳送至目前綁定的電子郵件",
+      "toastSubmitted": "註銷申請已送出，預計於 {time} 註銷。冷靜期內使用正確憑證登入將撤銷申請。",
+      "toastSubmittedNoTime": "註銷申請已送出。冷靜期內使用正確憑證登入將撤銷申請。"
+    }
+  },
+  "privacy": {
+    "pageTitle": "帳號-隱私設定",
+    "title": "隱私設定",
+    "lead": "分別決定其他使用者能否查看你的關係清單、公開內容和地圖位置",
+    "likes": {
+      "title": "允許查看我的讚",
+      "lead": "開啟後，其他使用者可以查看你公開按讚的動態；關閉後僅你自己可見。"
+    },
+    "favorites": {
+      "title": "允許查看我的收藏",
+      "lead": "開啟後，其他使用者可以查看你公開收藏的動態；關閉後僅你自己可見。"
+    },
+    "following": {
+      "title": "允許查看我的追蹤清單",
+      "lead": "關閉後，其他使用者無法查看你追蹤了哪些使用者，僅你自己可見。"
+    },
+    "followers": {
+      "title": "允許查看我的粉絲清單",
+      "lead": "關閉後，其他使用者無法查看追蹤你的使用者清單，僅你自己可見。"
+    },
+    "location": {
+      "title": "在聚集地地圖顯示我的位置",
+      "lead": "開啟後，後續接上的聚集地地圖可以根據你儲存的經緯度顯示位置；關閉後座標會保留但不會對外顯示。"
+    },
+    "social": {
+      "title": "公開我的 GitHub 與 X 主頁",
+      "lead": "開啟後，其他使用者可以在你的空間看到已綁定的 GitHub/X 主頁連結；關閉後不會公開展示第三方主頁。"
+    },
+    "cityIp": {
+      "title": "市級 IP 地區顯示",
+      "lead": "即使完成同好認證，未開啟此項時其他使用者仍只能看到省級地區；開啟後地區顯示精確到城市。",
+      "disabled": "同好認證目前未開啟，此項不會生效。",
+      "loading": "正在讀取目前認證狀態…",
+      "approved": "你已通過同好認證，開關修改後立即生效。",
+      "pending": "認證通過後生效；目前狀態：{status}。",
+      "statusFallback": "尚未申請",
+      "errorSave": "地區顯示設定儲存失敗",
+      "toastEnabled": "已開啟市級地區顯示",
+      "toastDisabled": "已關閉市級地區顯示"
+    },
+    "locationPanel": {
+      "label": "地圖位置",
+      "empty": "尚未設定地圖位置",
+      "resolved": "已取得目前位置",
+      "hint": "需要取得定位權限。公開你的位置時，我們會在這個座標上做模糊處理。",
+      "locating": "定位中…",
+      "locate": "取得目前位置",
+      "relocate": "重新取得位置",
+      "clear": "清除",
+      "toastLocated": "目前位置已取得，儲存後生效",
+      "toastNeedLocation": "請先取得目前位置",
+      "errorUnsupported": "目前瀏覽器不支援取得位置",
+      "errorInsecure": "取得位置需要 HTTPS 安全連線",
+      "errorDenied": "定位權限被拒絕，請在瀏覽器設定中允許定位",
+      "errorTimeout": "定位逾時，請稍後再試",
+      "errorUnknown": "無法取得目前位置，請稍後再試",
+      "errorResolve": "無法查詢目前位置，請檢查地圖設定後再試"
+    },
+    "save": "儲存隱私設定",
+    "toast": {
+      "saved": "隱私設定已儲存",
+      "sessionExpired": "登入狀態已失效，請重新登入",
+      "errorSave": "隱私設定儲存失敗"
+    }
+  },
+  "verification": {
+    "pageTitle": "同好認證",
+    "title": "同好認證",
+    "lead": "提交社群參與證明，申請成為認證同好。",
+    "disabled": {
+      "title": "同好認證目前未開啟",
+      "lead": "本站暫未開啟同好認證。",
+      "note": "開啟前不會蒐集任何社群參與證明。"
+    },
+    "loadFailed": {
+      "title": "同好認證狀態載入失敗"
+    },
+    "intro": {
+      "title": "關於同好認證",
+      "lead": "用於確認你參與相關興趣社群，不核驗真實身分。",
+      "interest": "選擇社群類型並填寫參與情況。",
+      "proof": "提交至少一份可核驗的證明資料。",
+      "noIdentity": "無需身分證、自拍或醫療資料。",
+      "reviewOnly": "認證資料僅供審核人員查看。"
+    },
+    "status": {
+      "unknown": "未知狀態",
+      "pendingTitle": "審核中",
+      "pendingLead": "申請已提交，請等待審核結果。",
+      "approvedTitle": "認證成功",
+      "approvedLead": "你已取得同好認證，可以使用認證成員功能。",
+      "approvedBadge": "已認證同好",
+      "approvedBadgeHint": "徽章將顯示在個人空間。",
+      "reviewerOnly": "資料僅對審核員可見。",
+      "edit": "修改資料",
+      "collapse": "收起表單",
+      "approvedNote": "重新提交後會回到審核中，徽章暫時失效。",
+      "unsupportedTitle": "同好認證狀態：{status}",
+      "unsupportedLead": "目前狀態暫不支援頁面操作，請重新整理或聯絡管理員。"
+    },
+    "facts": {
+      "submittedAt": "提交時間",
+      "reviewedAt": "通過時間",
+      "reviewer": "審核人",
+      "interestTypes": "社群類型",
+      "proofs": "證明資料",
+      "submissionCount": "提交次數",
+      "proofCount": "{count} 份",
+      "submissionTimes": "{count} 次"
+    },
+    "form": {
+      "editTitle": "修改資料",
+      "submitTitle": "提交認證",
+      "rejectedLead": "請依審核意見修改資料後重新提交。",
+      "lead": "提交後進入審核，審核期間無法修改。",
+      "submitting": "提交中…",
+      "resubmit": "重新提交",
+      "submit": "提交認證",
+      "busy": "資料處理中，請稍候",
+      "interestTypes": "社群類型",
+      "interestHint": "可選擇 1–3 項，已選 {count} 項。",
+      "statement": "興趣介紹與參與情況",
+      "statementPlaceholder": "介紹你參與的相關社群、活動或討論。",
+      "statementHint": "{length} / 1000 字，至少 20 字。",
+      "motivation": "申請原因",
+      "motivationPlaceholder": "簡要說明申請同好認證的原因。",
+      "motivationHint": "{length} / 500 字，至少 10 字。",
+      "imageTitle": "圖片證明",
+      "imageTip": "請遮蔽手機號碼、他人資訊及無關聊天內容。",
+      "linkTitle": "外部連結證明",
+      "linkLabel": "連結證明",
+      "proofType": "證明類型",
+      "proofTypePlaceholder": "請選擇類型",
+      "uploadImage": "上傳圖片",
+      "uploading": "上傳中…",
+      "addLink": "新增連結",
+      "adding": "新增中…",
+      "limitReached": "已達上限",
+      "imageAlt": "證明資料本機預覽",
+      "uploaded": "已上傳",
+      "localPreview": "本機預覽",
+      "linkAria": "證明資料連結網址",
+      "emptyImages": "尚無圖片證明。",
+      "emptyLinks": "尚無連結證明，可新增公開主頁、作品或活動連結。",
+      "proofsHint": "至少提交一份圖片或連結證明，目前 {count} 份。",
+      "consent": "我已閱讀並同意將資料用於同好認證審核。",
+      "rejectFallbackTitle": "審核未通過",
+      "rejectResubmitLead": "請依審核意見補充相關證明。",
+      "rejectLead": "請查看審核意見，修改資料後重新提交。"
+    },
+    "errors": {
+      "sessionExpired": "登入狀態已失效，請重新登入",
+      "loadFailed": "同好認證狀態載入失敗",
+      "loadFailedRetry": "同好認證狀態載入失敗，請稍後再試",
+      "imageType": "僅支援 PNG、JPEG、WebP 格式的圖片",
+      "imageSize": "單張圖片不能超過 8MB",
+      "imageLimit": "最多上傳 {count} 張圖片",
+      "imageTypeRequired": "請選擇圖片類型",
+      "uploadFailed": "上傳失敗",
+      "badImage": "證明資料回傳格式異常",
+      "deleteFailed": "刪除失敗",
+      "linkLimit": "最多新增 {count} 個連結",
+      "linkInvalid": "請填寫以 http:// 或 https:// 開頭的連結",
+      "linkTypeRequired": "請選擇連結類型",
+      "addFailed": "新增失敗",
+      "interestLimit": "最多選擇 3 個社群類型",
+      "interestRequired": "請選擇 1–3 個社群類型",
+      "statementLength": "興趣介紹與參與情況需要 20-1000 字",
+      "motivationLength": "申請原因需要 10-500 字",
+      "proofRequired": "請至少提交一份圖片或連結證明",
+      "consentRequired": "請先閱讀並勾選隱私授權",
+      "formInvalid": "請檢查表單內容",
+      "submitFailed": "提交失敗"
+    },
+    "toast": {
+      "imageUploaded": "圖片已上傳",
+      "deleted": "已刪除",
+      "linkAdded": "連結已新增",
+      "submitted": "已提交，請等待審核"
+    },
+    "privacy": {
+      "title": "隱私保護",
+      "reviewerOnly": "認證資料僅供有審核權限的管理員查看，不會公開展示。",
+      "noSensitive": "請勿提交身分證、醫療資料或他人的私人資訊。",
+      "purposeOnly": "資料僅用於同好認證審核。"
+    }
+  },
+  "totp": {
+    "title": "TOTP 驗證器",
+    "lead": "使用驗證器 App 為密碼、電子郵件驗證碼和第三方登入加上第二道驗證。",
+    "enabled": "已啟用",
+    "disabled": "未啟用",
+    "summaryEnabled": "登入時還需要輸入驗證器中每 30 秒變動的 6 位代碼。",
+    "summaryDisabled": "啟用後，即使密碼或第三方帳號外洩，也需要驗證器代碼才能登入。",
+    "start": "開始設定",
+    "disable": "關閉驗證器",
+    "currentPassword": "目前密碼",
+    "generate": "產生驗證器金鑰",
+    "generating": "產生中…",
+    "qrAlt": "TOTP 驗證器 QR Code",
+    "scanTitle": "掃描 QR Code",
+    "scanLead": "使用 Google Authenticator、Microsoft Authenticator 或其他 TOTP App 掃描。",
+    "copySecretAria": "複製驗證器金鑰",
+    "code": "驗證器代碼",
+    "codePlaceholder": "輸入 6 位數字",
+    "verify": "驗證並啟用",
+    "verifying": "驗證中…",
+    "disableWarning": "關閉後，登入將不再要求驗證器代碼。",
+    "currentCode": "目前驗證器代碼",
+    "confirmDisable": "確認關閉驗證器",
+    "disabling": "關閉中…",
+    "errors": {
+      "passwordRequired": "請輸入目前密碼",
+      "codeRequired": "請輸入 6 位驗證器代碼",
+      "currentCodeRequired": "請輸入目前驗證器代碼",
+      "setupFailed": "無法產生驗證器金鑰",
+      "enableFailed": "驗證器啟用失敗",
+      "disableFailed": "驗證器關閉失敗"
+    },
+    "toast": {
+      "scanQr": "請用驗證器 App 掃描 QR Code",
+      "enabled": "TOTP 驗證器已啟用",
+      "disabled": "TOTP 驗證器已關閉",
+      "secretCopied": "金鑰已複製",
+      "copyFailed": "複製失敗，請手動選取金鑰"
+    }
+  },
+  "avatarCrop": {
+    "title": "裁切大頭貼",
+    "lead": "按住滑鼠左鍵拖曳，滾輪縮放。圓形區域就是大頭貼，匯出為 1:1，不超過 2MB。",
+    "confirm": "使用這張大頭貼",
+    "processing": "處理中…",
+    "errors": {
+      "exportFailed": "無法匯出圖片",
+      "tooLarge": "圖片壓縮後仍超過 2MB",
+      "notReady": "圖片還沒準備好，請稍後再試",
+      "compressFailed": "無法把圖片壓縮到 2MB 以內，請換一張再試"
+    }
+  },
+  "kyc": {
+    "redirecting": "正在前往同好認證頁面…"
+  }
+}

@@ -17,8 +17,11 @@ import {
 } from '@/composables/realtime/useOnlinePresence'
 
 definePageMeta({
-  title: '发现用户'
+  titleKey: 'discover.pageTitle'
 })
+
+const { t } = useI18n()
+const { formatNumber } = useLocaleIntl()
 
 type DiscoverMode = 'nearby' | 'search'
 
@@ -67,7 +70,16 @@ const loading = ref(false)
 const recommendedLoading = ref(false)
 const recommendedLoaded = ref(false)
 const searched = ref(false)
-const error = ref('')
+const errorMessage = ref('')
+const errorKey = ref('')
+/** 后端错误原文优先；没有原文时按 i18n 键渲染，切换语言会立即跟随。 */
+const error = computed(() => (
+  errorMessage.value || (errorKey.value ? t(errorKey.value) : '')
+))
+const clearError = () => {
+  errorMessage.value = ''
+  errorKey.value = ''
+}
 let requestController: AbortController | undefined
 let recommendedController: AbortController | undefined
 const {
@@ -127,7 +139,7 @@ const displayedUserCount = computed(() => (
 const avatarFor = (user: DiscoverUser) => user.avatarUrl || defaultAvatar.value
 const selectedRegionLabel = computed(() => (
   [province.value, city.value, district.value].filter(Boolean).join(' / ')
-  || '选择省 / 市 / 区县'
+  || t('discover.search.regionPlaceholder')
 ))
 
 const bannerFor = (user: DiscoverUser) => {
@@ -235,7 +247,7 @@ const loadUsers = async () => {
   if (!keyword && !hasRegion && !searchNearby.value) {
     searchUsers.value = []
     searched.value = false
-    error.value = ''
+    clearError()
     return
   }
 
@@ -243,7 +255,7 @@ const loadUsers = async () => {
   const controller = new AbortController()
   requestController = controller
   loading.value = true
-  error.value = ''
+  clearError()
   try {
     if (searchNearby.value) {
       searchUsers.value = await fetchDiscoverUsers($api, accessToken.value, {
@@ -276,10 +288,15 @@ const loadUsers = async () => {
     const payload = typeof cause === 'object' && cause !== null && 'data' in cause
       ? cause.data as { message?: string, msg?: string } | null
       : null
-    error.value = payload?.message || payload?.msg
-      || (searchNearby.value
-        ? '同城用户加载失败，请先在隐私设置中获取当前位置'
-        : '用户搜索失败，请稍后重试')
+    // 后端返回的提示是业务数据，原样展示；没有原文时用本地 i18n 文案兜底。
+    const backendMessage = payload?.message || payload?.msg || ''
+    if (backendMessage) {
+      errorMessage.value = backendMessage
+    } else {
+      errorKey.value = searchNearby.value
+        ? 'discover.errors.nearbyFailed'
+        : 'discover.errors.searchFailed'
+    }
   } finally {
     if (requestController === controller) loading.value = false
   }
@@ -299,7 +316,7 @@ const switchMode = (nextMode: DiscoverMode) => {
   loading.value = false
   mode.value = nextMode
   searched.value = false
-  error.value = ''
+  clearError()
   searchUsers.value = []
   if (nextMode === 'search'
     && !query.value.trim()
@@ -322,7 +339,8 @@ const submitSearch = () => {
     && !district.value.trim()
     && !regionAdcode.value.trim()
     && !searchNearby.value) {
-    error.value = '请输入关键词，选择地区，或开启同城用户'
+    clearError()
+    errorKey.value = 'discover.errors.criteriaRequired'
     return
   }
   void updateRouteQuery()
@@ -384,15 +402,15 @@ onBeforeUnmount(() => {
   <main class="discover-page">
     <section class="discover-shell">
       <header class="discover-header">
-        <h1>发现用户</h1>
-        <p>推荐页优先展示在线用户，不足时综合活跃度、粉丝和同城距离推荐。</p>
+        <h1>{{ t('discover.header.title') }}</h1>
+        <p>{{ t('discover.header.description') }}</p>
       </header>
 
       <div class="discover-toolbar">
         <div
           class="discover-tabs"
           role="tablist"
-          aria-label="发现方式"
+          :aria-label="t('discover.tabs.ariaLabel')"
         >
           <button
             type="button"
@@ -402,7 +420,7 @@ onBeforeUnmount(() => {
             @click="switchMode('nearby')"
           >
             <Users :size="16" />
-            推荐用户
+            {{ t('discover.tabs.recommended') }}
           </button>
           <button
             type="button"
@@ -412,14 +430,16 @@ onBeforeUnmount(() => {
             @click="switchMode('search')"
           >
             <Search :size="16" />
-            搜索
+            {{ t('discover.tabs.search') }}
           </button>
         </div>
         <span
           v-if="displaySearched && !displayLoading"
           class="discover-count"
         >
-          {{ displayedUserCount }} 位{{ mode === 'nearby' ? '推荐用户' : '用户' }}
+          {{ mode === 'nearby'
+            ? t('discover.count.recommended', { count: formatNumber(displayedUserCount) })
+            : t('discover.count.users', { count: formatNumber(displayedUserCount) }) }}
         </span>
       </div>
 
@@ -435,8 +455,8 @@ onBeforeUnmount(() => {
               v-model="query"
               type="search"
               maxlength="64"
-              placeholder="输入账号、昵称或简介"
-              aria-label="搜索账号、昵称或简介"
+              :placeholder="t('discover.search.placeholder')"
+              :aria-label="t('discover.search.inputAria')"
               autocomplete="off"
             >
             <button
@@ -444,7 +464,7 @@ onBeforeUnmount(() => {
               class="discover-submit"
               :disabled="loading"
             >
-              {{ loading ? '搜索中…' : '搜索' }}
+              {{ loading ? t('discover.search.submitting') : t('discover.search.submit') }}
             </button>
           </div>
           <button
@@ -466,7 +486,7 @@ onBeforeUnmount(() => {
             @click="toggleNearbySearch"
           >
             <MapPin :size="16" />
-            同城用户
+            {{ t('discover.search.nearby') }}
           </button>
         </form>
       </Transition>
@@ -481,7 +501,7 @@ onBeforeUnmount(() => {
           v-if="mode === 'search' && searchNearby"
           to="/settings/privacy"
         >
-          前往隐私设置
+          {{ t('discover.notice.privacySettings') }}
         </NuxtLink>
       </div>
 
@@ -492,7 +512,9 @@ onBeforeUnmount(() => {
         aria-busy="true"
       >
         <span class="discover-sr-only">
-          {{ mode === 'nearby' ? '正在连接在线用户…' : '正在寻找用户…' }}
+          {{ mode === 'nearby'
+            ? t('discover.loading.connectingOnline')
+            : t('discover.loading.searching') }}
         </span>
         <article
           v-for="(item, index) in skeletonCards"
@@ -552,7 +574,7 @@ onBeforeUnmount(() => {
               <span class="discover-avatar-slot">
                 <img
                   :src="avatarFor(user)"
-                  :alt="`${user.userName || user.account}的头像`"
+                  :alt="t('discover.user.avatarAlt', { name: user.userName || user.account })"
                   class="discover-avatar nn-ring"
                 >
               </span>
@@ -575,11 +597,13 @@ onBeforeUnmount(() => {
               <span
                 v-if="isOnline(user.account)"
                 class="discover-online-chip"
-              >在线</span>
-              <span v-if="user.followerCount">{{ user.followerCount }} 粉丝</span>
+              >{{ t('discover.user.online') }}</span>
+              <span v-if="user.followerCount">{{
+                t('discover.user.followers', { count: formatNumber(user.followerCount) })
+              }}</span>
               <span v-if="user.ipLocation">{{ user.ipLocation }}</span>
               <span v-if="user.distanceLabel">
-                距我 {{ user.distanceLabel }}
+                {{ t('discover.user.distance', { distance: user.distanceLabel }) }}
               </span>
             </span>
           </span>
@@ -592,17 +616,17 @@ onBeforeUnmount(() => {
       >
         <strong>
           {{ mode === 'nearby'
-            ? '暂时没有可推荐的用户'
+            ? t('discover.empty.nearby.title')
             : searchNearby
-              ? '同城暂时没有公开位置用户'
-              : '没有找到匹配的用户' }}
+              ? t('discover.empty.nearbySearch.title')
+              : t('discover.empty.noResult.title') }}
         </strong>
         <p>
           {{ mode === 'nearby'
-            ? '有新的在线、活跃或同城用户时会显示在这里。'
+            ? t('discover.empty.nearby.description')
             : searchNearby
-              ? '可以先在隐私设置中公开位置，或改用关键词搜索。'
-              : '换个关键词或地区再试试。' }}
+              ? t('discover.empty.nearbySearch.description')
+              : t('discover.empty.noResult.description') }}
         </p>
       </div>
 
@@ -610,8 +634,8 @@ onBeforeUnmount(() => {
         v-else-if="mode === 'search'"
         class="discover-empty"
       >
-        <strong>输入关键词或地区开始搜索</strong>
-        <p>账号、昵称、简介、省市区或同城位置都可以作为搜索条件。</p>
+        <strong>{{ t('discover.empty.idle.title') }}</strong>
+        <p>{{ t('discover.empty.idle.description') }}</p>
       </div>
     </section>
     <RegionPickerDialog

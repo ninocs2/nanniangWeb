@@ -1,0 +1,27 @@
+{
+  "logoutConfirmTitle": "登出",
+  "logoutConfirmMessage": "確定要登出目前帳號嗎？登出後需要重新登入。",
+  "logoutSuccess": "已登出",
+  "requestFailed": "請求失敗，請稍後重試",
+  "networkError": "網路連線異常，請檢查網路後重試",
+  "saved": "已儲存",
+  "deleted": "已刪除",
+  "copied": "已複製到剪貼簿",
+  "loginRequired": "請先登入後再操作",
+  "permissionDenied": "沒有權限執行此操作",
+  "notFound": "內容不存在或已被刪除",
+  "serverError": "服務暫時無法使用，請稍後重試",
+  "verificationRequired": "此功能需要完成同好認證後才能使用，請先提交社群參與證明。",
+  "http": {
+    "unauthorized": "登入狀態已失效或沒有存取權限",
+    "notFound": "請求的資源不存在",
+    "tooManyRequests": "請求過於頻繁，請稍後重試",
+    "serverError": "服務暫時無法使用，請稍後重試",
+    "requestFailed": "請求失敗，請稍後重試"
+  },
+  "auth": {
+    "sessionExpired": "登入已失效，請重新登入",
+    "refreshFailed": "登入續期暫時失敗",
+    "captchaRequired": "需要完成極驗驗證"
+  }
+}

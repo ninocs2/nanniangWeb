@@ -1,14 +1,16 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
 import { MessageCircle } from 'lucide-vue-next'
+
+const { t } = useI18n()
 </script>
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <template>
   <div class="chat-placeholder">
     <MessageCircle :size="32" />
-    <strong>选择一个联系人开始聊天</strong>
-    <p>左侧是最近私聊用户列表。</p>
+    <strong>{{ t('notifications.chat.emptySelection') }}</strong>
+    <p>{{ t('notifications.chat.emptySelectionHint') }}</p>
   </div>
 </template>
 

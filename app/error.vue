@@ -4,6 +4,7 @@ import type { NuxtError } from '#app'
 import type { PropType } from 'vue'
 import { setResponseStatus } from 'h3'
 import { useSystemConfig } from '~/api/system'
+import { CONTENT_LOCALES } from '@/composables/i18n/useContentLocale'
 
 const props = defineProps({
   error: {
@@ -12,42 +13,35 @@ const props = defineProps({
   }
 })
 
+const { t } = useI18n()
 const { data: config, error: configError } = await useSystemConfig()
 const statusCode = computed(() => configError.value ? 502 : (props.error.statusCode || 500))
 if (import.meta.server) {
   const event = useRequestEvent()
   if (event && configError.value) {
-    setResponseStatus(event, 502, '额啊，服务器崩了!')
+    setResponseStatus(event, 502, 'service unavailable')
   }
 }
-const errorPages = computed<Record<number, { title: string, reason: string, image: string }>>(() => ({
-  500: {
-    title: '服务器内部错误',
-    reason: '服务器处理请求时发生错误，请稍后重试。',
-    image: config.value.errorImages['500']
-  },
-  404: {
-    title: '页面不存在',
-    reason: '页面不存在，可能已被删除、移动，或链接地址有误。',
-    image: config.value.errorImages['404']
-  },
-  502: {
-    title: '网关错误',
-    reason: '网关暂时无法从上游服务器获取有效响应，请稍后重试。',
-    image: config.value.errorImages['502']
-  },
-  403: {
-    title: '禁止访问',
-    reason: '您没有权限访问此页面。',
-    image: config.value.errorImages['403']
+
+/** 错误页同样需要正确的 html lang，否则多语言用户看到的语言标注是错的。 */
+const localeHead = useLocaleHead({ seo: false })
+useHead(() => ({ htmlAttrs: localeHead.value.htmlAttrs }))
+
+/** 各状态码的标题与说明全部来自 i18n，找不到时回退到 fallback 键。 */
+const errorPage = computed(() => {
+  const code = String(statusCode.value)
+  const known = ['400', '403', '404', '500', '502']
+  const prefix = known.includes(code)
+    ? `error.status.${code}`
+    : 'error.status.fallback'
+  const images = (config.value?.errorImages ?? {}) as Record<string, string>
+  return {
+    title: t(`${prefix}.title`),
+    reason: t(`${prefix}.reason`),
+    image: images[code] ?? images['500'] ?? ''
   }
-}))
-const errorPage = computed(() => errorPages.value[statusCode.value] ?? {
-  title: '页面访问失败',
-  reason: '页面暂时无法访问，请稍后重试。',
-  image: ''
 })
-const illustration = computed(() => errorPage.value.image || config.value.errorImageUrl)
+const illustration = computed(() => errorPage.value.image || config.value?.errorImageUrl || '')
 // 具体错误原因：优先展示错误消息，其次状态描述，最后附带底层 cause 信息。
 const errorDetail = computed(() => {
   const message = typeof props.error.message === 'string' ? props.error.message.trim() : ''
@@ -61,7 +55,7 @@ const errorDetail = computed(() => {
     parts.push(statusMessage)
   }
   if (causeMessage && causeMessage !== message) {
-    parts.push(`原因：${causeMessage}`)
+    parts.push(t('error.cause', { cause: causeMessage }))
   }
   return parts.join('；')
 })
@@ -93,6 +87,12 @@ const backPrevious = () => {
 }
 
 onUnmounted(() => removeNavigationHook?.())
+
+/** 出错时也允许切换语言，链接由 i18n 计算，保持当前路径不变。 */
+const switchLocalePath = useSwitchLocalePath()
+const localePath = useLocalePath()
+const { locale } = useI18n()
+const availableLocales = CONTENT_LOCALES
 </script>
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
@@ -116,24 +116,53 @@ onUnmounted(() => removeNavigationHook?.())
       >
         {{ statusCode }}
       </h1>
-      <p class="mt-4 text-base leading-7 text-(--nn-text-soft)">
+      <p class="mt-4 text-base font-semibold leading-7 text-(--nn-text)">
+        {{ errorPage.title }}
+      </p>
+      <p class="mt-2 text-base leading-7 text-(--nn-text-soft)">
         {{ errorPage.reason }}
       </p>
       <p
         v-if="errorDetail"
         class="mt-2 max-w-md break-words text-sm leading-6 text-(--nn-text-muted)"
       >
-        错误详情：{{ errorDetail }}
+        {{ t('error.detail', { detail: errorDetail }) }}
       </p>
-      <button
-        v-if="!isGatewayError && hasPreviousPage"
-        type="button"
-        class="mt-8 rounded-lg px-5 py-2.5 text-sm font-semibold text-(--nn-ink) transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--nn-sky)"
-        style="background-image: var(--nn-brand)"
-        @click="backPrevious"
+      <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+        <button
+          v-if="!isGatewayError && hasPreviousPage"
+          type="button"
+          class="rounded-lg px-5 py-2.5 text-sm font-semibold text-(--nn-ink) transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--nn-sky)"
+          style="background-image: var(--nn-brand)"
+          @click="backPrevious"
+        >
+          {{ t('error.back') }}
+        </button>
+        <NuxtLink
+          :to="localePath('/')"
+          class="rounded-lg border border-(--nn-line) px-5 py-2.5 text-sm font-semibold text-(--nn-text) transition-colors hover:border-(--nn-line-sky)"
+        >
+          {{ t('error.backHome') }}
+        </NuxtLink>
+      </div>
+
+      <!-- 错误页也提供语言切换：用户可能走错了语言版本。 -->
+      <nav
+        class="mt-8 flex flex-wrap items-center justify-center gap-2 text-sm"
+        :aria-label="t('locale.switch')"
       >
-        返回上一页
-      </button>
+        <NuxtLink
+          v-for="code in availableLocales"
+          :key="code"
+          :to="switchLocalePath(code)"
+          class="rounded-md px-3 py-1.5 transition-colors"
+          :class="code === locale ? 'text-(--nn-text) font-semibold' : 'text-(--nn-text-muted) hover:text-(--nn-text)'"
+          :hreflang="code"
+          :lang="code"
+        >
+          {{ t(`locale.names.${code}`) }}
+        </NuxtLink>
+      </nav>
     </section>
   </main>
 </template>

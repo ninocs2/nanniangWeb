@@ -1,0 +1,222 @@
+{
+  "pageTitle": "兴趣圈",
+  "index": {
+    "kicker": "今晚去哪",
+    "title": "先挑一个圈子",
+    "seoDescription": "今晚去哪？先挑一个 Kigurumi、VRChat、漫展、出片、开黑或听歌的圈子。",
+    "filterNavLabel": "筛选兴趣圈",
+    "filterAll": "全部",
+    "loadingLabel": "正在进入",
+    "errorTitle": "今晚的门还没打开",
+    "errorText": "稍等一下，再试一次。",
+    "errorRetry": "再敲一次门",
+    "emptyTitle": "这间屋子还没亮灯",
+    "emptyText": "换一个去处看看。",
+    "categories": {
+      "dressUp": "变娃",
+      "nightChat": "夜聊",
+      "photoShoot": "出片",
+      "squad": "开黑",
+      "music": "听歌",
+      "other": "其他"
+    }
+  },
+  "card": {
+    "presence": "{count} 个人在屋里",
+    "presenceEmpty": "还没人说话，你先来"
+  },
+  "room": {
+    "presence": "{count} 个人在屋里",
+    "presenceEmpty": "还没人说话，你先来",
+    "back": "今晚",
+    "join": "进来坐坐",
+    "joining": "正在敲门",
+    "joinedLeave": "已经在屋里 · 离开",
+    "leaveConfirmTitle": "离开这个圈子？",
+    "leaveConfirmMessage": "离开后仍可重新加入，但在圈内的成员身份会立即失效。",
+    "leaveConfirmOk": "离开圈子",
+    "leaveConfirmCancel": "继续留下",
+    "errorTitle": "这间屋子不在",
+    "errorText": "可能已经关门，或者地址不对。",
+    "errorBack": "回到今晚",
+    "errorRetry": "再看一眼",
+    "asideLabel": "圈子辅助信息",
+    "feedUnavailable": "圈内内容暂时没有加载成功。",
+    "feedReload": "重新加载内容",
+    "talkTooLong": "一句话不能超过 500 个字符",
+    "talkPlaceholder": "说一句",
+    "sendLabel": "发送",
+    "seoTitle": "{name} · 兴趣圈",
+    "seoDescriptionFallback": "围绕共同兴趣分享作品、经验、好物和约玩。"
+  },
+  "dock": {
+    "kicker": "圈内发布",
+    "title": "今天想分享什么",
+    "entries": {
+      "share": {
+        "label": "分享",
+        "description": "作品、日常和兴趣经历",
+        "action": "说说"
+      },
+      "discovery": {
+        "label": "发现",
+        "description": "攻略、技巧和新玩法",
+        "action": "写攻略"
+      },
+      "recommendation": {
+        "label": "种草",
+        "description": "装备、商品和好去处",
+        "action": "来推荐"
+      },
+      "meetup": {
+        "label": "约玩",
+        "description": "活动、搭子和线下聚会",
+        "action": "发起"
+      }
+    }
+  },
+  "kind": {
+    "share": "分享",
+    "discovery": "发现",
+    "recommendation": "种草",
+    "meetup": "约玩"
+  },
+  "status": {
+    "open": "招募中",
+    "full": "已满",
+    "ended": "已结束",
+    "unknown": "状态待补充"
+  },
+  "feed": {
+    "kicker": "圈内最新",
+    "title": "大家最近在聊什么",
+    "filterNavLabel": "筛选圈内内容",
+    "filters": {
+      "all": "全部",
+      "talk": "说说",
+      "discovery": "发现",
+      "recommendation": "种草",
+      "meetup": "约玩"
+    },
+    "avatarAlt": "{name}的头像",
+    "timeTbd": "时间待补充",
+    "locationTbd": "地点待补充",
+    "participants": "{count} 人",
+    "participantsOf": "{count} / {capacity} 人",
+    "participantsNone": "0 人参与",
+    "viewDetail": "查看详情",
+    "cancelSignup": "取消报名",
+    "signupFull": "名额已满",
+    "signupEnded": "活动已结束",
+    "signup": "报名约玩",
+    "empty": "这个分类还很安静，换个分类看看，或者发布第一份内容。",
+    "loadingMore": "正在翻下一页",
+    "loadMore": "继续往下看"
+  },
+  "featured": {
+    "kicker": "圈内精选",
+    "title": "最近值得停下来看看的内容",
+    "note": "按最新分享呈现",
+    "smallLabel": "圈内分享",
+    "emptySupporting": "精选区会随着圈内分享逐渐丰富。",
+    "firstPost": "写下第一条",
+    "emptyLead": "还没有圈内精选。第一份作品或经验可以从这里开始。",
+    "startSharing": "开始分享"
+  },
+  "meetup": {
+    "kicker": "近期约玩",
+    "title": "一起去做点什么",
+    "timeTbd": "活动时间待补充",
+    "locationTbd": "活动地点待补充",
+    "participants": "{count} 人参与",
+    "participantsPending": "参与人数待接入",
+    "hostedBy": "由 {name} 发起",
+    "detail": "详情",
+    "cancelSignup": "取消报名",
+    "full": "已满",
+    "ended": "已结束",
+    "signup": "报名",
+    "emptyTitle": "还没有人发起约玩。",
+    "emptyHint": "你可以从上方“约玩”入口发起第一场活动。"
+  },
+  "members": {
+    "kicker": "圈内成员",
+    "count": "{count} 位成员",
+    "countEmpty": "从你先开始",
+    "avatarAlt": "{name}的头像",
+    "joinedAt": "{time}加入",
+    "empty": "还没有成员信息。",
+    "loading": "加载中",
+    "loadMore": "更多成员"
+  },
+  "detail": {
+    "close": "关闭",
+    "timeTbd": "时间待补充",
+    "locationTbd": "地点待补充",
+    "participantRatio": "{count} / {capacity}",
+    "untitled": "{kind}内容",
+    "participantsTitle": "参与者",
+    "participantCount": "{count} 人",
+    "noParticipants": "还没有人报名。",
+    "loadingMore": "加载中",
+    "loadMore": "更多参与者",
+    "acting": "处理中",
+    "cancelSignup": "取消报名",
+    "full": "名额已满",
+    "ended": "活动已结束",
+    "joinFirst": "先加入圈子",
+    "signup": "报名约玩"
+  },
+  "composer": {
+    "titles": {
+      "talk": "发布说说",
+      "discovery": "发布发现",
+      "recommendation": "发布种草",
+      "meetup": "发起约玩"
+    },
+    "descriptions": {
+      "talk": "记录此刻，或者和新认识的人打个招呼。",
+      "discovery": "整理攻略、技巧和值得尝试的新玩法。",
+      "recommendation": "分享装备、商品或一个值得去的地方。",
+      "meetup": "把时间、地点和人数说清楚，等同好来报名。"
+    },
+    "close": "关闭",
+    "titleMeetup": "活动标题",
+    "titleOptional": "标题（可选）",
+    "titleMeetupPlaceholder": "例如：周末一起去拍照",
+    "titlePlaceholder": "给这段内容一个标题",
+    "bodyMeetup": "活动描述",
+    "body": "正文",
+    "bodyMeetupPlaceholder": "准备做什么、适合谁参加、需要带什么……",
+    "bodyPlaceholder": "写下想分享的内容……",
+    "startAt": "开始时间",
+    "capacity": "人数上限",
+    "location": "活动地点",
+    "locationPlaceholder": "写清楚集合地点",
+    "mediaTitle": "图片",
+    "mediaHint": "{count} / 9 · 单张不超过 10MB",
+    "uploading": "上传中 {count}",
+    "chooseImages": "选择图片",
+    "removeImage": "移除 {name}",
+    "chooseImagesEmpty": "选择图片上传",
+    "cancel": "取消",
+    "submitting": "正在发布",
+    "submitMeetup": "发起约玩",
+    "submit": "发布内容",
+    "warnMaxImages": "最多上传 9 张图片",
+    "warnRemainingImages": "还可以上传 {count} 张图片",
+    "warnNotImage": "{name} 不是图片文件",
+    "warnTooLarge": "{name} 超过 10MB",
+    "warnUploadFailed": "图片上传失败",
+    "warnLoginRequired": "登录后才能发布",
+    "warnDescriptionRequired": "请填写活动描述",
+    "warnContentRequired": "请填写正文",
+    "warnContentTooLong": "正文不能超过 {count} 个字符",
+    "warnMaxAttachments": "最多添加 9 张图片",
+    "warnMeetupMetaRequired": "请填写活动标题和地点",
+    "warnStartAtInvalid": "活动开始时间必须晚于当前时间",
+    "warnCapacityRange": "人数上限必须在 1 到 1000 之间",
+    "successMeetup": "约玩已发起",
+    "success": "内容已发布"
+  }
+}

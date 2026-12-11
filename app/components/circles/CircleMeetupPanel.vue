@@ -8,8 +8,8 @@ import {
 } from 'lucide-vue-next'
 import type { InterestCirclePost } from '@/api/interestCircles'
 import {
-  circleRecruitStatusLabel,
-  formatCircleTime,
+  circleRecruitStatusLabelKey,
+  circleTimeFormat,
   safeCircleAccent
 } from '@/utils/interestCircleUi'
 
@@ -24,7 +24,17 @@ const emit = defineEmits<{
   cancelSignup: [post: InterestCirclePost]
 }>()
 
+const { t } = useI18n()
+const { formatDateTime, formatNumber } = useLocaleIntl()
+
 const accent = computed(() => safeCircleAccent(props.accentColor))
+const circleTime = (value: string | null | undefined) => formatDateTime(value, circleTimeFormat)
+const statusLabel = (value: string | null | undefined) => t(circleRecruitStatusLabelKey(value))
+const participantLabel = (post: InterestCirclePost) => (
+  typeof post.participantCount === 'number'
+    ? t('circles.meetup.participants', { count: formatNumber(post.participantCount) })
+    : t('circles.meetup.participantsPending')
+)
 
 const meetupTitle = (post: InterestCirclePost) => {
   if (post.title?.trim()) return post.title.trim()
@@ -49,12 +59,12 @@ const isEnded = (post: InterestCirclePost) => (
   >
     <header class="section-heading">
       <div>
-        <p>近期约玩</p>
+        <p>{{ t('circles.meetup.kicker') }}</p>
         <h2 id="meetup-title">
-          一起去做点什么
+          {{ t('circles.meetup.title') }}
         </h2>
       </div>
-      <span>{{ meetups.length }}</span>
+      <span>{{ formatNumber(meetups.length) }}</span>
     </header>
 
     <div
@@ -68,39 +78,37 @@ const isEnded = (post: InterestCirclePost) => (
       >
         <div class="meetup-top">
           <span class="meetup-status">
-            {{ circleRecruitStatusLabel(meetup.recruitStatus) }}
+            {{ statusLabel(meetup.recruitStatus) }}
           </span>
-          <time :datetime="meetup.createdAt">{{ formatCircleTime(meetup.createdAt) }}</time>
+          <time :datetime="meetup.createdAt">{{ circleTime(meetup.createdAt) }}</time>
         </div>
         <h3>{{ meetupTitle(meetup) }}</h3>
         <dl>
           <div>
             <dt><CalendarDays :size="14" /></dt>
-            <dd>{{ meetup.meetupAt ? formatCircleTime(meetup.meetupAt) : '活动时间待补充' }}</dd>
+            <dd>{{ meetup.meetupAt ? circleTime(meetup.meetupAt) : t('circles.meetup.timeTbd') }}</dd>
           </div>
           <div>
             <dt><MapPin :size="14" /></dt>
-            <dd>{{ meetup.location || '活动地点待补充' }}</dd>
+            <dd>{{ meetup.location || t('circles.meetup.locationTbd') }}</dd>
           </div>
           <div>
             <dt><UsersRound :size="14" /></dt>
             <dd>
-              {{ typeof meetup.participantCount === 'number'
-                ? `${meetup.participantCount} 人参与`
-                : '参与人数待接入' }}
+              {{ participantLabel(meetup) }}
             </dd>
           </div>
         </dl>
         <div class="meetup-footer">
           <NuxtLink :to="`/@${meetup.userAccount}`">
-            {{ meetup.userName }} 发起
+            {{ t('circles.meetup.hostedBy', { name: meetup.userName }) }}
           </NuxtLink>
           <div>
             <button
               type="button"
               @click="emit('openPost', meetup)"
             >
-              详情
+              {{ t('circles.meetup.detail') }}
               <ArrowUpRight :size="12" />
             </button>
             <button
@@ -108,7 +116,7 @@ const isEnded = (post: InterestCirclePost) => (
               type="button"
               @click="emit('cancelSignup', meetup)"
             >
-              取消报名
+              {{ t('circles.meetup.cancelSignup') }}
             </button>
             <button
               v-else
@@ -117,7 +125,13 @@ const isEnded = (post: InterestCirclePost) => (
               :disabled="isFull(meetup) || isEnded(meetup)"
               @click="emit('signup', meetup)"
             >
-              {{ isFull(meetup) ? '已满' : isEnded(meetup) ? '已结束' : '报名' }}
+              {{
+                isFull(meetup)
+                  ? t('circles.meetup.full')
+                  : isEnded(meetup)
+                    ? t('circles.meetup.ended')
+                    : t('circles.meetup.signup')
+              }}
             </button>
           </div>
         </div>
@@ -128,8 +142,8 @@ const isEnded = (post: InterestCirclePost) => (
       v-else
       class="meetup-empty"
     >
-      <p>还没有人发起约玩。</p>
-      <span>你可以从上方“约玩”入口发起第一场活动。</span>
+      <p>{{ t('circles.meetup.emptyTitle') }}</p>
+      <span>{{ t('circles.meetup.emptyHint') }}</span>
     </div>
   </section>
 </template>

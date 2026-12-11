@@ -1,0 +1,60 @@
+{
+  "pageTitle": "發現使用者",
+  "header": {
+    "title": "發現使用者",
+    "description": "推薦頁優先顯示線上使用者，不足時綜合活躍度、粉絲與同城距離推薦。"
+  },
+  "tabs": {
+    "ariaLabel": "發現方式",
+    "recommended": "推薦使用者",
+    "search": "搜尋"
+  },
+  "count": {
+    "recommended": "{count} 位推薦使用者",
+    "users": "{count} 位使用者"
+  },
+  "search": {
+    "placeholder": "輸入帳號、暱稱或簡介",
+    "inputAria": "搜尋帳號、暱稱或簡介",
+    "submit": "搜尋",
+    "submitting": "搜尋中…",
+    "regionPlaceholder": "選擇省 / 市 / 區縣",
+    "nearby": "同城使用者"
+  },
+  "notice": {
+    "privacySettings": "前往隱私設定"
+  },
+  "errors": {
+    "criteriaRequired": "請輸入關鍵字、選擇地區，或開啟同城使用者",
+    "nearbyFailed": "同城使用者載入失敗，請先在隱私設定中取得目前位置",
+    "searchFailed": "使用者搜尋失敗，請稍後再試"
+  },
+  "loading": {
+    "connectingOnline": "正在連線線上使用者…",
+    "searching": "正在尋找使用者…"
+  },
+  "user": {
+    "avatarAlt": "{name} 的頭像",
+    "online": "線上",
+    "followers": "{count} 粉絲",
+    "distance": "距我 {distance}"
+  },
+  "empty": {
+    "idle": {
+      "title": "輸入關鍵字或地區開始搜尋",
+      "description": "帳號、暱稱、簡介、省市區或同城位置都可以作為搜尋條件。"
+    },
+    "nearby": {
+      "title": "目前沒有可推薦的使用者",
+      "description": "有新的線上、活躍或同城使用者時會顯示在這裡。"
+    },
+    "nearbySearch": {
+      "title": "同城目前沒有公開位置的使用者",
+      "description": "可以先在隱私設定中公開位置，或改用關鍵字搜尋。"
+    },
+    "noResult": {
+      "title": "找不到符合的使用者",
+      "description": "換個關鍵字或地區再試試。"
+    }
+  }
+}

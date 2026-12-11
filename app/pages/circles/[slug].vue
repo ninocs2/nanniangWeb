@@ -32,6 +32,8 @@ import { alertService } from '@/utils/alertService'
 const route = useRoute()
 const { $api } = useNuxtApp()
 const { isLoggedIn, accessToken } = useAuthSession()
+const { t } = useI18n()
+const { formatNumber } = useLocaleIntl()
 const slug = computed(() => String(route.params.slug || '').trim().toLowerCase())
 const {
   data: room,
@@ -136,8 +138,8 @@ const showHeroImageSkeleton = computed(() => (
 ))
 const presence = computed(() => {
   if (!room.value) return ''
-  if (room.value.memberCount === 0) return '还没人说话，你先来'
-  return `${room.value.memberCount} 个人在屋里`
+  if (room.value.memberCount === 0) return t('circles.room.presenceEmpty')
+  return t('circles.room.presence', { count: formatNumber(room.value.memberCount) })
 })
 const memberLoading = computed(() => (
   (memberStatus.value === 'idle' || memberStatus.value === 'pending')
@@ -253,10 +255,12 @@ onBeforeUnmount(() => {
 })
 
 useHead(() => ({
-  title: room.value ? `${room.value.name} · 兴趣圈` : '兴趣圈',
+  title: room.value
+    ? t('circles.room.seoTitle', { name: room.value.name })
+    : t('circles.pageTitle'),
   meta: [{
     name: 'description',
-    content: room.value?.description || '围绕共同兴趣分享作品、经验、好物和约玩。'
+    content: room.value?.description || t('circles.room.seoDescriptionFallback')
   }]
 }))
 
@@ -324,7 +328,7 @@ const submitTalk = async () => {
     return
   }
   if (content.length > 500) {
-    alertService.warning('一句话不能超过 500 个字符')
+    alertService.warning(t('circles.room.talkTooLong'))
     return
   }
 
@@ -536,17 +540,17 @@ const reloadPage = async () => {
       role="alert"
     >
       <RefreshCw :size="25" />
-      <strong>这间屋子不在</strong>
-      <p>可能已经关门，或者地址不对。</p>
+      <strong>{{ t('circles.room.errorTitle') }}</strong>
+      <p>{{ t('circles.room.errorText') }}</p>
       <div>
         <NuxtLink to="/circles">
-          回到今晚
+          {{ t('circles.room.errorBack') }}
         </NuxtLink>
         <button
           type="button"
           @click="reloadPage()"
         >
-          再看一眼
+          {{ t('circles.room.errorRetry') }}
         </button>
       </div>
     </div>
@@ -589,7 +593,7 @@ const reloadPage = async () => {
           class="room-back"
         >
           <ChevronLeft :size="17" />
-          今晚
+          {{ t('circles.room.back') }}
         </NuxtLink>
 
         <div class="room-hero-copy">
@@ -613,7 +617,7 @@ const reloadPage = async () => {
               :disabled="joining"
               @click="joinRoom"
             >
-              {{ joining ? '正在敲门' : '进来坐坐' }}
+              {{ joining ? t('circles.room.joining') : t('circles.room.join') }}
             </button>
             <button
               v-else
@@ -622,7 +626,7 @@ const reloadPage = async () => {
               :disabled="joining"
               @click="showLeaveConfirm = true"
             >
-              已经在屋里 · 离开
+              {{ t('circles.room.joinedLeave') }}
             </button>
           </div>
         </div>
@@ -639,12 +643,12 @@ const reloadPage = async () => {
           class="feed-warning"
           role="alert"
         >
-          圈内内容暂时没有加载成功。
+          {{ t('circles.room.feedUnavailable') }}
           <button
             type="button"
             @click="reloadFeed(true)"
           >
-            重新加载内容
+            {{ t('circles.room.feedReload') }}
           </button>
         </div>
 
@@ -672,7 +676,7 @@ const reloadPage = async () => {
 
           <aside
             class="room-aside"
-            aria-label="圈子辅助信息"
+            :aria-label="t('circles.room.asideLabel')"
           >
             <CircleMeetupPanel
               :meetups="room.meetups"
@@ -702,14 +706,14 @@ const reloadPage = async () => {
           v-model="talkInput"
           maxlength="500"
           autocomplete="off"
-          aria-label="说一句"
-          placeholder="说一句"
+          :aria-label="t('circles.room.talkPlaceholder')"
+          :placeholder="t('circles.room.talkPlaceholder')"
           :disabled="sending"
         >
         <button
           type="submit"
           :disabled="sending || !talkInput.trim()"
-          aria-label="发送"
+          :aria-label="t('circles.room.sendLabel')"
         >
           <ArrowUp :size="19" />
         </button>
@@ -737,10 +741,10 @@ const reloadPage = async () => {
 
       <ConfirmDialog
         v-model:show="showLeaveConfirm"
-        title="离开这个圈子？"
-        message="离开后仍可重新加入，但在圈内的成员身份会立即失效。"
-        confirm-text="离开圈子"
-        cancel-text="继续留下"
+        :title="t('circles.room.leaveConfirmTitle')"
+        :message="t('circles.room.leaveConfirmMessage')"
+        :confirm-text="t('circles.room.leaveConfirmOk')"
+        :cancel-text="t('circles.room.leaveConfirmCancel')"
         danger
         @confirm="leaveRoom"
       />

@@ -11,6 +11,7 @@ import {
 import { isAuthSuccess } from '@/api/auth'
 import { alertService } from '@/utils/alertService'
 
+const { t } = useI18n()
 const { $api } = useNuxtApp()
 const { session, accessToken, setSession } = useAuthSession()
 const enabled = computed(() => session.value?.user.totpEnabled === true)
@@ -33,7 +34,7 @@ const resetSetup = () => {
 const beginSetup = async () => {
   if (busy.value || !accessToken.value) return
   if (!currentPassword.value) {
-    alertService.warning('请输入当前密码')
+    alertService.warning(t('settings.totp.errors.passwordRequired'))
     return
   }
   busy.value = true
@@ -42,7 +43,7 @@ const beginSetup = async () => {
       $api, accessToken.value, currentPassword.value
     )
     if (!isAuthSuccess(response) || !response.data) {
-      throw new Error(response.message || response.msg || '无法生成验证器密钥')
+      throw new Error(response.message || response.msg || t('settings.totp.errors.setupFailed'))
     }
     setup.value = response.data
     qrCode.value = await QRCode.toDataURL(response.data.otpauthUri, {
@@ -50,7 +51,7 @@ const beginSetup = async () => {
       margin: 2,
       errorCorrectionLevel: 'M'
     })
-    alertService.success('请用验证器 App 扫描二维码')
+    alertService.success(t('settings.totp.toast.scanQr'))
   } catch {
     // 全局 $api 已显示服务端错误。
   } finally {
@@ -61,14 +62,14 @@ const beginSetup = async () => {
 const confirmEnable = async () => {
   if (busy.value || !accessToken.value || !setup.value) return
   if (!/^\d{6}$/.test(code.value.trim())) {
-    alertService.warning('请输入 6 位验证器代码')
+    alertService.warning(t('settings.totp.errors.codeRequired'))
     return
   }
   busy.value = true
   try {
     const response = await enableTotp($api, accessToken.value, code.value.trim())
     if (!isAuthSuccess(response)) {
-      throw new Error(response.message || response.msg || '验证器启用失败')
+      throw new Error(response.message || response.msg || t('settings.totp.errors.enableFailed'))
     }
     if (session.value) {
       setSession({
@@ -78,7 +79,7 @@ const confirmEnable = async () => {
     }
     setupOpen.value = false
     resetSetup()
-    alertService.success('TOTP 验证器已启用')
+    alertService.success(t('settings.totp.toast.enabled'))
   } catch {
     // 全局 $api 已显示服务端错误。
   } finally {
@@ -89,11 +90,11 @@ const confirmEnable = async () => {
 const confirmDisable = async () => {
   if (busy.value || !accessToken.value) return
   if (!currentPassword.value) {
-    alertService.warning('请输入当前密码')
+    alertService.warning(t('settings.totp.errors.passwordRequired'))
     return
   }
   if (!/^\d{6}$/.test(disableCode.value.trim())) {
-    alertService.warning('请输入当前验证器代码')
+    alertService.warning(t('settings.totp.errors.currentCodeRequired'))
     return
   }
   busy.value = true
@@ -105,7 +106,7 @@ const confirmDisable = async () => {
       disableCode.value.trim()
     )
     if (!isAuthSuccess(response)) {
-      throw new Error(response.message || response.msg || '验证器关闭失败')
+      throw new Error(response.message || response.msg || t('settings.totp.errors.disableFailed'))
     }
     if (session.value) {
       setSession({
@@ -116,7 +117,7 @@ const confirmDisable = async () => {
     disabling.value = false
     currentPassword.value = ''
     disableCode.value = ''
-    alertService.success('TOTP 验证器已关闭')
+    alertService.success(t('settings.totp.toast.disabled'))
   } catch {
     // 全局 $api 已显示服务端错误。
   } finally {
@@ -128,9 +129,9 @@ const copySecret = async () => {
   if (!setup.value?.secret) return
   try {
     await navigator.clipboard.writeText(setup.value.secret)
-    alertService.success('密钥已复制')
+    alertService.success(t('settings.totp.toast.secretCopied'))
   } catch {
-    alertService.warning('复制失败，请手动选择密钥')
+    alertService.warning(t('settings.totp.toast.copyFailed'))
   }
 }
 </script>
@@ -140,15 +141,15 @@ const copySecret = async () => {
   <section class="settings-section totp-section">
     <div class="section-heading action-heading">
       <div>
-        <h2>TOTP 验证器</h2>
-        <p>使用验证器 App 为密码、邮箱验证码和第三方登录增加第二重验证。</p>
+        <h2>{{ t('settings.totp.title') }}</h2>
+        <p>{{ t('settings.totp.lead') }}</p>
       </div>
       <span
         class="totp-status"
         :class="{ active: enabled }"
       >
         <ShieldCheck :size="15" />
-        {{ enabled ? '已启用' : '未启用' }}
+        {{ enabled ? t('settings.totp.enabled') : t('settings.totp.disabled') }}
       </span>
     </div>
 
@@ -161,15 +162,15 @@ const copySecret = async () => {
       </div>
       <p>
         {{ enabled
-          ? '登录时还需要输入验证器中每 30 秒变化的 6 位代码。'
-          : '启用后，即使密码或第三方账号泄露，也需要验证器代码才能登录。' }}
+          ? t('settings.totp.summaryEnabled')
+          : t('settings.totp.summaryDisabled') }}
       </p>
       <button
         type="button"
         class="primary-btn"
         @click="enabled ? (disabling = true) : (setupOpen = true)"
       >
-        {{ enabled ? '关闭验证器' : '开始设置' }}
+        {{ enabled ? t('settings.totp.disable') : t('settings.totp.start') }}
       </button>
     </div>
 
@@ -180,7 +181,7 @@ const copySecret = async () => {
     >
       <template v-if="!setup">
         <label class="form-field">
-          <span>当前密码</span>
+          <span>{{ t('settings.totp.currentPassword') }}</span>
           <input
             v-model="currentPassword"
             type="password"
@@ -196,14 +197,14 @@ const copySecret = async () => {
             :disabled="busy"
             @click="setupOpen = false; resetSetup()"
           >
-            取消
+            {{ t('common.cancel') }}
           </button>
           <button
             type="submit"
             class="primary-btn"
             :disabled="busy"
           >
-            {{ busy ? '生成中…' : '生成验证器密钥' }}
+            {{ busy ? t('settings.totp.generating') : t('settings.totp.generate') }}
           </button>
         </div>
       </template>
@@ -212,17 +213,17 @@ const copySecret = async () => {
         <div class="totp-setup">
           <img
             :src="qrCode"
-            alt="TOTP 验证器二维码"
+            :alt="t('settings.totp.qrAlt')"
             class="totp-qr"
           >
           <div>
-            <h3>扫描二维码</h3>
-            <p>使用 Google Authenticator、Microsoft Authenticator 或其他 TOTP App 扫描。</p>
+            <h3>{{ t('settings.totp.scanTitle') }}</h3>
+            <p>{{ t('settings.totp.scanLead') }}</p>
             <div class="totp-secret">
               <code>{{ setup.secret }}</code>
               <button
                 type="button"
-                aria-label="复制验证器密钥"
+                :aria-label="t('settings.totp.copySecretAria')"
                 @click="copySecret"
               >
                 <Copy :size="15" />
@@ -231,7 +232,7 @@ const copySecret = async () => {
           </div>
         </div>
         <label class="form-field">
-          <span>验证器代码</span>
+          <span>{{ t('settings.totp.code') }}</span>
           <input
             v-model="code"
             type="text"
@@ -239,7 +240,7 @@ const copySecret = async () => {
             inputmode="numeric"
             maxlength="6"
             autocomplete="one-time-code"
-            placeholder="输入 6 位数字"
+            :placeholder="t('settings.totp.codePlaceholder')"
             :disabled="busy"
           >
         </label>
@@ -250,7 +251,7 @@ const copySecret = async () => {
             :disabled="busy"
             @click="setupOpen = false; resetSetup()"
           >
-            取消
+            {{ t('common.cancel') }}
           </button>
           <button
             type="submit"
@@ -258,7 +259,7 @@ const copySecret = async () => {
             :disabled="busy"
           >
             <Check :size="16" />
-            {{ busy ? '验证中…' : '验证并启用' }}
+            {{ busy ? t('settings.totp.verifying') : t('settings.totp.verify') }}
           </button>
         </div>
       </template>
@@ -271,10 +272,10 @@ const copySecret = async () => {
     >
       <div class="totp-disable-warning">
         <ShieldOff :size="18" />
-        关闭后，登录将不再要求验证器代码。
+        {{ t('settings.totp.disableWarning') }}
       </div>
       <label class="form-field">
-        <span>当前密码</span>
+        <span>{{ t('settings.totp.currentPassword') }}</span>
         <input
           v-model="currentPassword"
           type="password"
@@ -284,7 +285,7 @@ const copySecret = async () => {
         >
       </label>
       <label class="form-field">
-        <span>当前验证器代码</span>
+        <span>{{ t('settings.totp.currentCode') }}</span>
         <input
           v-model="disableCode"
           type="text"
@@ -302,14 +303,14 @@ const copySecret = async () => {
           :disabled="busy"
           @click="disabling = false; currentPassword = ''; disableCode = ''"
         >
-          取消
+          {{ t('common.cancel') }}
         </button>
         <button
           type="submit"
           class="danger-btn"
           :disabled="busy"
         >
-          {{ busy ? '关闭中…' : '确认关闭验证器' }}
+          {{ busy ? t('settings.totp.disabling') : t('settings.totp.confirmDisable') }}
         </button>
       </div>
     </form>

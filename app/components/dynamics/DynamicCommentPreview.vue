@@ -14,6 +14,9 @@ const props = withDefaults(defineProps<{
   limit: 3
 })
 
+const { t } = useI18n()
+const { formatNumber } = useLocaleIntl()
+
 const comments = computed(() => (
   Array.isArray(props.summary?.comments)
     ? props.summary.comments.slice(0, props.limit)
@@ -39,7 +42,7 @@ const avatarFor = (url: string | null | undefined) => (
           :size="14"
           aria-hidden="true"
         />
-        评论
+        {{ t('dynamics.comment.title') }}
       </span>
       <span
         v-if="pending"
@@ -49,7 +52,7 @@ const avatarFor = (url: string | null | undefined) => (
       <strong
         v-else
         class="comment-preview-count"
-      >{{ commentCount }}</strong>
+      >{{ formatNumber(commentCount) }}</strong>
     </header>
 
     <div
@@ -82,7 +85,7 @@ const avatarFor = (url: string | null | undefined) => (
         <img
           class="comment-avatar"
           :src="avatarFor(comment.userAvatarUrl)"
-          :alt="`${comment.userName || comment.userAccount}的头像`"
+          :alt="t('dynamics.user.avatarAlt', { name: comment.userName || comment.userAccount })"
           width="26"
           height="26"
           loading="lazy"
@@ -104,7 +107,7 @@ const avatarFor = (url: string | null | undefined) => (
       v-else
       class="comment-preview-empty"
     >
-      还没有评论
+      {{ t('dynamics.comment.emptyShort') }}
     </p>
   </div>
 </template>

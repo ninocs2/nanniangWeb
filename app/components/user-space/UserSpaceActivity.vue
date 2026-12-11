@@ -26,7 +26,7 @@ import {
 } from '@/api/dynamics'
 import { publicProfilePath } from '@/api/users'
 import { alertService } from '@/utils/alertService'
-import { API_TIME_UNKNOWN, formatDateTimeWithYear, parseApiDate } from '@/utils/api-time'
+import { parseApiDate } from '@/utils/api-time'
 import ConfirmDialog from '@/components/window/ConfirmDialog.vue'
 
 const props = withDefaults(defineProps<{
@@ -45,8 +45,6 @@ const props = withDefaults(defineProps<{
 }>(), {
   includeJoined: true,
   sectionId: 'activity',
-  emptyTitle: '暂时没有用户动态',
-  emptyMessage: '这个用户还没有发布公开动态。',
   repostContext: false,
   loading: false,
   blockedByOwner: false,
@@ -56,6 +54,9 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   changed: [value: { id: number, action: 'deleted' | 'pinned' }]
 }>()
+
+const { t } = useI18n()
+const { formatNumber, formatDateTime } = useLocaleIntl()
 
 const { $api } = useNuxtApp()
 const { session, isLoggedIn, accessToken } = useAuthSession()
@@ -79,26 +80,34 @@ const openMediaViewer = (media: DynamicMedia) => {
   mediaViewer.value = {
     src: media.url,
     mediaType: media.mediaType,
-    alt: media.mediaType === 'VIDEO' ? '动态视频' : '动态图片'
+    alt: media.mediaType === 'VIDEO' ? t('space.activity.videoAlt') : t('space.activity.imageAlt')
   }
   mediaViewerOpen.value = true
 }
 
 const parseTime = (value: string) => parseApiDate(value)?.getTime() ?? 0
 
-const formatTime = (value: string) => (
-  parseTime(value) === 0 ? API_TIME_UNKNOWN : formatDateTimeWithYear(value)
-)
+/** 与后端 UTC 时间对应的展示格式：年-月-日 时:分，统一换算到 Asia/Shanghai。 */
+const TIME_OPTIONS: Intl.DateTimeFormatOptions = {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Asia/Shanghai'
+}
+
+const formatTime = (value: string) => {
+  const date = parseApiDate(value)
+  return date ? formatDateTime(date, TIME_OPTIONS) : t('space.activity.timeUnknown')
+}
 
 const formatCount = (value: number | null | undefined) => {
   const count = Number(value ?? 0)
-  if (!Number.isFinite(count) || count <= 0) return '0'
+  if (!Number.isFinite(count) || count <= 0) return formatNumber(0)
   return count >= 10000
-    ? new Intl.NumberFormat('zh-CN', {
-        notation: 'compact',
-        maximumFractionDigits: 1
-      }).format(count)
-    : new Intl.NumberFormat('zh-CN').format(count)
+    ? formatNumber(count, { notation: 'compact', maximumFractionDigits: 1 })
+    : formatNumber(count)
 }
 
 const locationText = (item: DynamicItem) => (
@@ -129,12 +138,14 @@ const toggleDynamicPin = async (item: DynamicItem) => {
       $api, accessToken.value, item.id, !item.pinned
     )
     if (!['0', '200'].includes(String(result.code))) {
-      throw new Error(result.message || result.msg || '置顶操作失败')
+      throw new Error(result.message || result.msg || t('space.errors.pinFailed'))
     }
     emit('changed', { id: item.id, action: 'pinned' })
-    alertService.success(result.data?.pinned ? '动态已置顶' : '已取消置顶')
+    alertService.success(
+      result.data?.pinned ? t('space.toast.dynamicPinned') : t('space.toast.dynamicUnpinned')
+    )
   } catch {
-    alertService.error('置顶操作失败，请稍后重试')
+    alertService.error(t('space.toast.pinFailed'))
   } finally {
     pinningId.value = null
   }
@@ -154,12 +165,12 @@ const confirmDeleteDynamic = async () => {
   try {
     const result = await deleteDynamic($api, accessToken.value, item.id)
     if (!['0', '200'].includes(String(result.code))) {
-      throw new Error(result.message || result.msg || '动态删除失败')
+      throw new Error(result.message || result.msg || t('space.errors.dynamicDeleteFailed'))
     }
     emit('changed', { id: item.id, action: 'deleted' })
-    alertService.success('动态已删除')
+    alertService.success(t('space.toast.dynamicDeleted'))
   } catch {
-    alertService.error('动态删除失败，请稍后重试')
+    alertService.error(t('space.toast.dynamicDeleteFailed'))
   } finally {
     deletingId.value = null
     deleteTarget.value = null
@@ -220,7 +231,7 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
   <section
     :id="sectionId"
     class="space-activity"
-    :aria-label="`@${account} 的公开动态列表`"
+    :aria-label="t('space.activity.listLabel', { handle: `@${account}` })"
   >
     <div
       v-if="blockedByOwner"
@@ -228,8 +239,8 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
       role="alert"
     >
       <UserX :size="30" />
-      <strong>该用户已将你拉黑</strong>
-      <p>你暂时无法查看此用户的动态内容。</p>
+      <strong>{{ t('space.activity.blockedTitle') }}</strong>
+      <p>{{ t('space.activity.blockedMessage') }}</p>
     </div>
 
     <ol
@@ -289,7 +300,7 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
             <UserPlus :size="18" />
           </span>
           <div>
-            <strong>加入了男娘网</strong>
+            <strong>{{ t('space.activity.joinedSite', { site: t('common.siteName') }) }}</strong>
             <time :datetime="entry.occurredAt">
               <CalendarDays :size="13" />
               {{ formatTime(entry.occurredAt) }}
@@ -308,7 +319,7 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
               type="button"
               class="space-more-trigger"
               :class="{ active: openMenuId === entry.item.id }"
-              aria-label="动态更多操作"
+              :aria-label="t('space.activity.moreActions')"
               :aria-expanded="openMenuId === entry.item.id"
               @click.stop="openMenuId = openMenuId === entry.item.id ? null : entry.item.id"
             >
@@ -332,8 +343,8 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
                   :size="14"
                 />
                 {{ pinningId === entry.item.id
-                  ? '处理中…'
-                  : entry.item.pinned ? '取消置顶' : '置顶' }}
+                  ? t('space.processing')
+                  : entry.item.pinned ? t('space.activity.unpin') : t('space.activity.pin') }}
               </button>
               <button
                 type="button"
@@ -342,7 +353,7 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
                 @click="requestDeleteDynamic(entry.item)"
               >
                 <Trash2 :size="14" />
-                删除动态
+                {{ t('space.activity.deleteDynamic') }}
               </button>
             </div>
           </div>
@@ -351,12 +362,12 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
             <NuxtLink
               :to="publicProfilePath(entry.item.userAccount || account)"
               class="space-dynamic-avatar-link"
-              :aria-label="`查看 ${entry.item.userName || account} 的用户空间`"
+              :aria-label="t('space.activity.viewSpace', { name: entry.item.userName || account })"
             >
               <img
                 class="nn-ring"
                 :src="entry.item.userAvatarUrl || defaultAvatarUrl"
-                :alt="`${entry.item.userName || account}的头像`"
+                :alt="t('space.banner.avatarAlt', { name: entry.item.userName || account })"
               >
             </NuxtLink>
           </span>
@@ -365,7 +376,7 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
             <NuxtLink
               :to="`/dynamics/${entry.item.id}`"
               class="space-dynamic-summary-link"
-              :aria-label="`查看 ${entry.item.userName || account} 的动态详情`"
+              :aria-label="t('space.activity.viewDynamic', { name: entry.item.userName || account })"
             >
               <header>
                 <strong>{{ entry.item.userName || account }}</strong>
@@ -374,7 +385,7 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
                   class="pin-mark"
                 >
                   <Pin :size="11" />
-                  置顶
+                  {{ t('space.activity.pinned') }}
                 </em>
                 <span class="space-author-account">@{{ entry.item.userAccount || account }}</span>
                 <time :datetime="entry.item.createdAt">
@@ -393,7 +404,7 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
                 v-if="repostContext"
                 class="space-repost-original"
               >
-                <span>转发自 @{{ entry.item.userAccount }}</span>
+                <span>{{ t('space.activity.repostedFrom', { handle: `@${entry.item.userAccount}` }) }}</span>
                 <p>{{ entry.item.content }}</p>
               </div>
               <p
@@ -419,19 +430,21 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
                 <button
                   type="button"
                   class="space-media-trigger"
-                  :aria-label="media.mediaType === 'VIDEO' ? '放大播放动态视频' : '放大查看动态图片'"
+                  :aria-label="media.mediaType === 'VIDEO'
+                    ? t('space.activity.playVideoAria')
+                    : t('space.activity.viewImageAria')"
                   @click="openMediaViewer(media)"
                 >
                   <img
                     v-if="media.mediaType === 'VIDEO'"
                     :src="dynamicVideoThumbnailUrl(media.id)"
-                    alt="动态视频缩略图"
+                    :alt="t('space.activity.videoThumbnailAlt')"
                     loading="lazy"
                   >
                   <img
                     v-else
                     :src="media.url"
-                    alt="动态图片"
+                    :alt="t('space.activity.imageAlt')"
                     loading="lazy"
                   >
                   <span class="space-media-hint">
@@ -454,28 +467,28 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
             <footer>
               <span
                 class="space-stat-item"
-                title="点赞"
+                :title="t('space.activity.like')"
               >
                 <ThumbsUp :size="13" />
                 {{ formatCount(entry.item.likeCount) }}
               </span>
               <span
                 class="space-stat-item"
-                title="评论"
+                :title="t('space.activity.comment')"
               >
                 <MessageCircle :size="13" />
                 {{ formatCount(entry.item.commentCount) }}
               </span>
               <span
                 class="space-stat-item"
-                title="收藏"
+                :title="t('space.activity.favorite')"
               >
                 <Bookmark :size="13" />
                 {{ formatCount(entry.item.favoriteCount) }}
               </span>
               <span
                 class="space-stat-item"
-                title="转发"
+                :title="t('space.activity.repost')"
               >
                 <Repeat2 :size="13" />
                 {{ formatCount(entry.item.repostCount) }}
@@ -498,8 +511,8 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
       class="dynamic-empty"
     >
       <Activity :size="26" />
-      <strong>{{ emptyTitle }}</strong>
-      <p>{{ emptyMessage }}</p>
+      <strong>{{ emptyTitle || t('space.empty.activityTitle') }}</strong>
+      <p>{{ emptyMessage || t('space.empty.activityMessage') }}</p>
     </div>
 
     <MediaLightbox
@@ -511,10 +524,10 @@ const activityEntries = computed<SpaceActivityEntry[]>(() => {
 
     <ConfirmDialog
       v-model:show="deleteDialogOpen"
-      title="删除动态"
-      message="删除后，这条动态及其评论将不再公开显示，且无法恢复。"
-      confirm-text="确认删除"
-      cancel-text="取消"
+      :title="t('space.dialogs.deleteDynamicTitle')"
+      :message="t('space.dialogs.deleteDynamicMessage')"
+      :confirm-text="t('space.dialogs.confirmDelete')"
+      :cancel-text="t('common.cancel')"
       danger
       @confirm="confirmDeleteDynamic"
     />

@@ -12,15 +12,18 @@ const props = defineProps<{
   category: PeopleCategory
 }>()
 
+const { t } = useI18n()
+const { formatNumber } = useLocaleIntl()
+
 const accent = computed(() => props.category.accentColor?.trim() || '')
-const initial = computed(() => props.category.name?.trim().slice(0, 1) || '档')
+const initial = computed(() => props.category.name?.trim().slice(0, 1) || t('category.coverFallbackGlyph'))
 const emblem = computed(() => peopleEmblemIcon(props.category.emblem))
 const tags = computed(() => props.category.tags.slice(0, 3))
 const to = computed(() => `/people/${encodeURIComponent(props.category.slug)}`)
 
 function formatCount(value: number) {
   if (!Number.isFinite(value) || value <= 0) return '0'
-  return new Intl.NumberFormat('zh-CN', { notation: 'compact', maximumFractionDigits: 1 }).format(value)
+  return formatNumber(value, { notation: 'compact', maximumFractionDigits: 1 })
 }
 </script>
 
@@ -30,19 +33,19 @@ function formatCount(value: number) {
     :to="to"
     class="people-cat-card"
     :style="accent ? { '--people-accent': accent } : undefined"
-    :aria-label="`进入分类：${category.name}`"
+    :aria-label="t('category.card.openAria', { name: category.name })"
   >
     <PeopleCover
       variant="card"
       :src="category.coverImageUrl"
-      :alt="`${category.name}分类封面`"
+      :alt="t('category.coverAlt', { name: category.name })"
       :initial="initial"
       :accent="accent"
       :preview="false"
     >
       <span class="people-cat-count">
         <strong>{{ formatCount(category.personCount) }}</strong>
-        人收录
+        {{ t('category.card.personCount') }}
       </span>
     </PeopleCover>
 
@@ -65,13 +68,13 @@ function formatCount(value: number) {
         {{ category.subtitle }}
       </p>
       <p class="people-cat-summary">
-        {{ category.summary || '暂无分类介绍。' }}
+        {{ category.summary || t('category.card.emptySummary') }}
       </p>
 
       <ul
         v-if="tags.length"
         class="people-cat-tags"
-        aria-label="分类标签"
+        :aria-label="t('category.card.tagsAria')"
       >
         <li
           v-for="tag in tags"

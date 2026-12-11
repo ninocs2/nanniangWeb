@@ -1,0 +1,60 @@
+{
+  "pageTitle": "发现用户",
+  "header": {
+    "title": "发现用户",
+    "description": "推荐页优先展示在线用户，不足时综合活跃度、粉丝和同城距离推荐。"
+  },
+  "tabs": {
+    "ariaLabel": "发现方式",
+    "recommended": "推荐用户",
+    "search": "搜索"
+  },
+  "count": {
+    "recommended": "{count} 位推荐用户",
+    "users": "{count} 位用户"
+  },
+  "search": {
+    "placeholder": "输入账号、昵称或简介",
+    "inputAria": "搜索账号、昵称或简介",
+    "submit": "搜索",
+    "submitting": "搜索中…",
+    "regionPlaceholder": "选择省 / 市 / 区县",
+    "nearby": "同城用户"
+  },
+  "notice": {
+    "privacySettings": "前往隐私设置"
+  },
+  "errors": {
+    "criteriaRequired": "请输入关键词，选择地区，或开启同城用户",
+    "nearbyFailed": "同城用户加载失败，请先在隐私设置中获取当前位置",
+    "searchFailed": "用户搜索失败，请稍后重试"
+  },
+  "loading": {
+    "connectingOnline": "正在连接在线用户…",
+    "searching": "正在寻找用户…"
+  },
+  "user": {
+    "avatarAlt": "{name}的头像",
+    "online": "在线",
+    "followers": "{count} 粉丝",
+    "distance": "距我 {distance}"
+  },
+  "empty": {
+    "idle": {
+      "title": "输入关键词或地区开始搜索",
+      "description": "账号、昵称、简介、省市区或同城位置都可以作为搜索条件。"
+    },
+    "nearby": {
+      "title": "暂时没有可推荐的用户",
+      "description": "有新的在线、活跃或同城用户时会显示在这里。"
+    },
+    "nearbySearch": {
+      "title": "同城暂时没有公开位置用户",
+      "description": "可以先在隐私设置中公开位置，或改用关键词搜索。"
+    },
+    "noResult": {
+      "title": "没有找到匹配的用户",
+      "description": "换个关键词或地区再试试。"
+    }
+  }
+}

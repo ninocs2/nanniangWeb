@@ -30,13 +30,16 @@ const props = withDefaults(defineProps<{
 const failed = ref(false)
 const previewOpen = ref(false)
 
+const { t } = useI18n()
+
 watch(() => props.src, () => {
   failed.value = false
 })
 
 const showImage = computed(() => Boolean(props.src?.trim()) && !failed.value)
 const previewSrc = computed(() => props.src?.trim() || '')
-const initial = computed(() => props.name?.trim().slice(0, 1) || '人')
+const initial = computed(() => props.name?.trim().slice(0, 1) || t('category.avatarFallbackGlyph'))
+const avatarAlt = computed(() => t('category.avatarAlt', { name: props.name }))
 const iconSize = computed(() => (props.size === 'lg' ? 34 : props.size === 'md' ? 24 : 20))
 /** 1:1 头像的宽高提示，配合容器固定尺寸避免布局偏移。 */
 const pixelSize = computed(() => (props.size === 'lg' ? 110 : props.size === 'md' ? 72 : 64))
@@ -57,7 +60,7 @@ const openPreview = (event: MouseEvent) => {
     <img
       v-if="showImage"
       :src="src"
-      :alt="`${name}的头像`"
+      :alt="avatarAlt"
       :width="pixelSize"
       :height="pixelSize"
       :loading="eager ? 'eager' : 'lazy'"
@@ -84,7 +87,7 @@ const openPreview = (event: MouseEvent) => {
     v-model:show="previewOpen"
     :src="previewSrc"
     media-type="IMAGE"
-    :alt="`${name}的头像`"
+    :alt="avatarAlt"
   />
 </template>
 

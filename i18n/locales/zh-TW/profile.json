@@ -1,0 +1,48 @@
+{
+  "card": {
+    "openAria": "檢視人物檔案：{name}",
+    "coverAlt": "{name}的檔案封面",
+    "featured": "推薦",
+    "tagsAria": "人物標籤",
+    "collectedOn": "收錄 {date}"
+  },
+  "hero": {
+    "crumbAria": "麵包屑導覽",
+    "crumbRoot": "人物誌",
+    "backToCategory": "返回分類",
+    "coverAlt": "{name}的橫幅封面",
+    "tagsAria": "人物標籤",
+    "socialAria": "社群帳號",
+    "socialLabel": "{label}：{value}",
+    "socialCopyAria": "複製 {label}：{value}",
+    "socialCopyTitle": "點擊複製 {label}：{value}",
+    "copied": "已複製",
+    "facts": {
+      "category": "分類",
+      "occupation": "身分",
+      "origin": "地區",
+      "active": "活躍"
+    }
+  },
+  "timeline": {
+    "empty": "暫無收錄內容。",
+    "mediaAlt": "{title} 媒體 {index}",
+    "mediaOpenAria": {
+      "video": "{title} 影片 {index}，開啟媒體預覽",
+      "image": "{title} 配圖 {index}，開啟媒體預覽"
+    },
+    "responseLabel": "當事方回應",
+    "sourcesCount": "來源 {count} 則"
+  },
+  "source": {
+    "eventFrom": "出自「{title}」"
+  },
+  "eventType": {
+    "experience": "經歷",
+    "milestone": "重要事件",
+    "statement": "公開發言",
+    "work": "作品",
+    "controversy": "公開爭議"
+  },
+  "avatarFallbackGlyph": "人"
+}

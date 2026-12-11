@@ -31,13 +31,17 @@ const emit = defineEmits<{
 const textarea = ref<HTMLTextAreaElement | null>(null)
 useMobileAutoGrowTextarea(textarea, () => draft.value)
 
+const { t } = useI18n()
+
 const replyName = computed(() => (
   props.replyTarget?.userName?.trim() || props.replyTarget?.userAccount || ''
 ))
 
 const submitLabel = computed(() => {
-  if (props.submitting) return '发送中…'
-  return props.replyTarget ? '回复' : '评论'
+  if (props.submitting) return t('dynamics.comment.composer.sending')
+  return props.replyTarget
+    ? t('dynamics.comment.composer.replySubmit')
+    : t('dynamics.comment.composer.submit')
 })
 
 const focus = () => {
@@ -66,10 +70,10 @@ defineExpose({ focus })
       v-if="replyTarget"
       class="reply-target"
     >
-      <span>回复 @{{ replyName }}</span>
+      <span>{{ t('dynamics.comment.composer.replyTarget', { name: `@${replyName}` }) }}</span>
       <button
         type="button"
-        aria-label="取消回复"
+        :aria-label="t('dynamics.comment.composer.cancelReplyAria')"
         @click="emit('cancel-reply')"
       >
         <X
@@ -84,8 +88,10 @@ defineExpose({ focus })
       v-model="draft"
       rows="3"
       :maxlength="limit"
-      :placeholder="replyTarget ? '写下你的回复…' : '写下评论…'"
-      aria-label="评论内容"
+      :placeholder="replyTarget
+        ? t('dynamics.comment.composer.replyPlaceholder')
+        : t('dynamics.comment.composer.placeholder')"
+      :aria-label="t('dynamics.comment.composer.ariaLabel')"
       :disabled="submitting"
     />
 
@@ -109,10 +115,8 @@ defineExpose({ focus })
     v-else
     class="comment-login-tip"
   >
-    <NuxtLink :to="loginTo">
-      登录
-    </NuxtLink>
-    后参与评论和回复
+    <NuxtLink :to="loginTo">{{ t('dynamics.comment.composer.loginAction') }}</NuxtLink>
+    <span>{{ t('dynamics.comment.composer.loginSuffix') }}</span>
   </p>
 </template>
 

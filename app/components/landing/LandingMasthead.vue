@@ -5,6 +5,8 @@ defineProps<{
   isLoggedIn: boolean
   joinTo: RouteLocationRaw
 }>()
+
+const { t } = useI18n()
 </script>
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
@@ -14,7 +16,7 @@ defineProps<{
       <NuxtLink
         to="/"
         class="masthead__brand"
-        aria-label="男娘网首页"
+        :aria-label="t('navigation.brandHome')"
       >
         <img
           class="masthead__logo"
@@ -23,12 +25,12 @@ defineProps<{
           width="30"
           height="30"
         >
-        <span class="masthead__name">男娘网</span>
+        <span class="masthead__name">{{ t('common.siteName') }}</span>
         <span
           class="masthead__slash"
           aria-hidden="true"
         >/</span>
-        <span class="masthead__en">COMMUNITY</span>
+        <span class="masthead__en">{{ t('landing.brand.community') }}</span>
       </NuxtLink>
 
       <div class="masthead__actions">
@@ -36,7 +38,7 @@ defineProps<{
           :to="isLoggedIn ? '/activities/new' : joinTo"
           class="masthead__cta"
         >
-          {{ isLoggedIn ? '发动态' : '加入社区' }}
+          {{ isLoggedIn ? t('landing.masthead.publish') : t('landing.masthead.join') }}
         </NuxtLink>
       </div>
     </div>

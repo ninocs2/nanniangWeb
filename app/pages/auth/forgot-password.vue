@@ -11,9 +11,10 @@ import {
 } from '@/utils/captcha/geetest'
 
 definePageMeta({
-  title: '账户-忘记密码'
+  titleKey: 'auth.pageTitle.forgotPassword'
 })
 
+const { t } = useI18n()
 const { $api } = useNuxtApp()
 const runtimeConfig = useRuntimeConfig()
 const email = ref('')
@@ -27,7 +28,7 @@ let captchaEventsBound = false
 const handleSubmit = () => {
   const value = email.value.trim()
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-    alertService.warning('请输入正确的邮箱地址')
+    alertService.warning(t('auth.validation.emailInvalid'))
     return
   }
   if (loading.value || captchaLoading.value || captchaVisible.value) return
@@ -40,7 +41,7 @@ const handleCaptchaVerify = async (attempt: number, validation: GeetestResult) =
   try {
     const response = await requestPasswordReset($api, email.value.trim(), validation)
     if (!isAuthSuccess(response)) {
-      throw new Error(response.message || response.msg || '请求提交失败')
+      throw new Error(response.message || response.msg || t('auth.errors.resetRequestFailed'))
     }
     submitted.value = true
   } catch {
@@ -58,7 +59,7 @@ const handleCaptchaVerify = async (attempt: number, validation: GeetestResult) =
 const openCaptcha = async () => {
   const captchaId = String(runtimeConfig.public.geetestCaptchaId || '').trim()
   if (!captchaId) {
-    alertService.error('人机验证尚未配置，请稍后再试')
+    alertService.error(t('auth.captcha.notConfigured'))
     return
   }
 
@@ -81,7 +82,7 @@ const openCaptcha = async () => {
         captchaLoading.value = false
         captchaVisible.value = false
         destroyGeetestGlobal()
-        alertService.error('人机验证加载失败，请重新发送')
+        alertService.error(t('auth.captcha.loadFailedSend'))
       })
       captcha.onClose(() => {
         if (loading.value) return
@@ -96,7 +97,7 @@ const openCaptcha = async () => {
     if (attempt !== captchaAttempt) return
     console.error('初始化密码重置 Geetest 失败:', error)
     captchaVisible.value = false
-    alertService.error('人机验证加载失败，请检查网络后重试')
+    alertService.error(t('auth.captcha.networkError'))
   } finally {
     if (attempt === captchaAttempt) captchaLoading.value = false
   }
@@ -127,7 +128,7 @@ onUnmounted(() => {
         class="back-link"
       >
         <ArrowLeft :size="16" />
-        返回登录
+        {{ t('auth.forgotPassword.backToLogin') }}
       </NuxtLink>
 
       <div class="mail-icon">
@@ -135,21 +136,21 @@ onUnmounted(() => {
       </div>
 
       <template v-if="!submitted">
-        <h1>忘记密码</h1>
-        <p>输入注册邮箱，我们将向你发送密码重置链接。</p>
+        <h1>{{ t('auth.forgotPassword.title') }}</h1>
+        <p>{{ t('auth.forgotPassword.description') }}</p>
 
         <form
           class="password-form"
           @submit.prevent="handleSubmit"
         >
-          <label for="forgot-email">邮箱</label>
+          <label for="forgot-email">{{ t('auth.forgotPassword.email') }}</label>
           <input
             id="forgot-email"
             v-model="email"
             type="email"
             class="text-input"
             autocomplete="email"
-            placeholder="name@example.com"
+            :placeholder="t('auth.forgotPassword.emailPlaceholder')"
             :disabled="loading"
           >
           <button
@@ -158,23 +159,23 @@ onUnmounted(() => {
           >
             {{
               loading
-                ? '提交中…'
+                ? t('auth.forgotPassword.submitting')
                 : captchaLoading || captchaVisible
-                  ? '验证中…'
-                  : '发送重置链接'
+                  ? t('auth.forgotPassword.verifying')
+                  : t('auth.forgotPassword.submit')
             }}
           </button>
         </form>
       </template>
 
       <template v-else>
-        <h1>请求已提交</h1>
-        <p>如果邮箱正确，我们将发送账户密码重置链接。请检查收件箱和垃圾邮件目录。</p>
+        <h1>{{ t('auth.forgotPassword.submittedTitle') }}</h1>
+        <p>{{ t('auth.forgotPassword.submittedDescription') }}</p>
         <NuxtLink
           to="/taffy?login=1"
           class="primary-link"
         >
-          返回登录
+          {{ t('auth.forgotPassword.backToLogin') }}
         </NuxtLink>
       </template>
     </section>

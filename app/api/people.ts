@@ -1,13 +1,29 @@
 import type { ApiResponse } from './types'
+import type { ContentLocale } from '@/composables/i18n/useContentLocale'
 
 /**
  * 人物志公开接口的类型定义与请求封装。
  *
  * 后端统一返回 `{ code, message, data }`，`code` 为字符串 `"0"` 表示成功；
  * 这里只做类型收敛与错误归一，不缓存、不改写业务字段。
+ *
+ * 多语言：所有请求都可以带 `locale`，后端按「locale 参数 → Accept-Language → zh-CN」
+ * 的优先级决定内容语言；响应里每条数据都带 `locale` 与 `translated`，
+ * 前端据此判断当前内容是真的译文还是回退的简体中文原文。
  */
 
-export interface PeopleTag {
+/** 内容语言码，与后端 FigureLocale 枚举保持一致。 */
+export type PeopleLocale = ContentLocale
+
+/** 所有人物志数据结构共用的多语言标记。 */
+export interface PeopleLocalized {
+  /** 后端返回该内容时使用的语言码。 */
+  locale: string
+  /** 是否存在该语言的翻译记录；false 表示回退到简体中文原文。 */
+  translated: boolean
+}
+
+export interface PeopleTag extends PeopleLocalized {
   id: number
   slug: string
   name: string
@@ -16,7 +32,7 @@ export interface PeopleTag {
   personCount: number
 }
 
-export interface PeopleCategory {
+export interface PeopleCategory extends PeopleLocalized {
   id: number
   slug: string
   name: string
@@ -30,9 +46,11 @@ export interface PeopleCategory {
   personCount: number
   eventCount: number
   tags: PeopleTag[]
+  /** 该分类实际存在译文（含原文）的语言列表，用于 hreflang。 */
+  availableLocales: string[]
 }
 
-export interface PeoplePersonCard {
+export interface PeoplePersonCard extends PeopleLocalized {
   id: number
   slug: string
   name: string
@@ -50,9 +68,13 @@ export interface PeoplePersonCard {
   categoryName: string
   categoryAccentColor: string
   tags: PeopleTag[]
+  /** 所属分类是否存在该语言的翻译记录。 */
+  categoryTranslated: boolean
+  /** 该人物实际存在译文（含原文）的语言列表，用于 hreflang。 */
+  availableLocales: string[]
 }
 
-export interface PeopleEventSource {
+export interface PeopleEventSource extends PeopleLocalized {
   id: number
   title: string
   publisher: string
@@ -66,7 +88,7 @@ export interface PeopleEventSource {
   eventTitle: string
 }
 
-export interface PeopleEvent {
+export interface PeopleEvent extends PeopleLocalized {
   id: number
   eventType: PeopleEventType | 'UNKNOWN'
   eventTypeLabel: string
@@ -95,7 +117,7 @@ export type PeopleVerificationStatus
     | 'PUBLIC_STATEMENT'
     | 'UNVERIFIED'
 
-export interface PeopleRelatedPerson {
+export interface PeopleRelatedPerson extends PeopleLocalized {
   slug: string
   name: string
   aliasName: string
@@ -106,6 +128,8 @@ export interface PeopleRelatedPerson {
   relationType: string
   relationTypeLabel: string
   note: string
+  /** 关联人物所属分类是否存在该语言的翻译记录。 */
+  categoryTranslated: boolean
 }
 
 export interface PeopleSocialLink {
@@ -115,7 +139,7 @@ export interface PeopleSocialLink {
   url: string
 }
 
-export interface PeopleProfileDetail {
+export interface PeopleProfileDetail extends PeopleLocalized {
   id: number
   slug: string
   name: string
@@ -144,6 +168,10 @@ export interface PeopleProfileDetail {
   controversies: PeopleEvent[]
   related: PeopleRelatedPerson[]
   references: PeopleEventSource[]
+  /** 所属分类是否存在该语言的翻译记录。 */
+  categoryTranslated: boolean
+  /** 该人物实际存在译文（含原文）的语言列表，用于 hreflang。 */
+  availableLocales: string[]
 }
 
 export interface PeopleEventDetail {
@@ -153,9 +181,10 @@ export interface PeopleEventDetail {
   categorySlug: string
   categoryName: string
   event: PeopleEvent
+  locale: string
 }
 
-export interface PeoplePersonCount {
+export interface PeoplePersonCount extends PeopleLocalized {
   categorySlug: string
   categoryName: string
   personCount: number
@@ -182,6 +211,26 @@ export interface PeoplePersonsQuery {
   sort?: PeopleSort | string
   page?: number
   size?: number
+  /** 内容语言；缺省由后端按 Accept-Language 或默认语言决定。 */
+  locale?: PeopleLocale | string
+}
+
+/** 站点地图条目：`locales` 为该页面真实存在的语言版本。 */
+export interface PeopleSitemapEntry {
+  slug: string
+  name: string
+  lastModified: string | null
+  locales: string[]
+}
+
+export interface PeopleSitemapPersonEntry extends PeopleSitemapEntry {
+  categorySlug: string
+}
+
+export interface PeopleSitemap {
+  categories: PeopleSitemapEntry[]
+  persons: PeopleSitemapPersonEntry[]
+  locales: string[]
 }
 
 const OK_CODES = ['0', '200']
@@ -236,28 +285,34 @@ function buildQuery(params: Record<string, string | number | undefined>) {
 
 /** 首页分类列表。 */
 export function fetchPeopleCategories(
-  request: typeof $fetch
+  request: typeof $fetch,
+  locale?: string
 ): Promise<ApiResponse<PeopleCategory[]>> {
-  return request<ApiResponse<PeopleCategory[]>>('/api/people/categories')
+  const search = buildQuery({ locale })
+  return request<ApiResponse<PeopleCategory[]>>(`/api/people/categories${search}`)
 }
 
 /** 分类详情。 */
 export function fetchPeopleCategory(
   request: typeof $fetch,
-  categorySlug: string
+  categorySlug: string,
+  locale?: string
 ): Promise<ApiResponse<PeopleCategory>> {
+  const search = buildQuery({ locale })
   return request<ApiResponse<PeopleCategory>>(
-    `/api/people/categories/${encodeURIComponent(categorySlug)}`
+    `/api/people/categories/${encodeURIComponent(categorySlug)}${search}`
   )
 }
 
 /** 分类下的收录人数。 */
 export function fetchPeoplePersonCount(
   request: typeof $fetch,
-  categorySlug: string
+  categorySlug: string,
+  locale?: string
 ): Promise<ApiResponse<PeoplePersonCount>> {
+  const search = buildQuery({ locale })
   return request<ApiResponse<PeoplePersonCount>>(
-    `/api/people/categories/${encodeURIComponent(categorySlug)}/person-count`
+    `/api/people/categories/${encodeURIComponent(categorySlug)}/person-count${search}`
   )
 }
 
@@ -268,6 +323,7 @@ export function fetchPeoplePersons(
   query: PeoplePersonsQuery = {}
 ): Promise<ApiResponse<PeoplePage<PeoplePersonCard>>> {
   const search = buildQuery({
+    locale: query.locale,
     keyword: query.keyword?.trim() || undefined,
     tag: query.tag?.trim() || undefined,
     sort: query.sort,
@@ -285,6 +341,7 @@ export function fetchPeopleSearch(
   query: PeoplePersonsQuery = {}
 ): Promise<ApiResponse<PeoplePage<PeoplePersonCard>>> {
   const search = buildQuery({
+    locale: query.locale,
     category: query.category?.trim() || undefined,
     keyword: query.keyword?.trim() || undefined,
     tag: query.tag?.trim() || undefined,
@@ -300,10 +357,12 @@ export function fetchPeopleSearch(
 /** 人物详情，不限分类。 */
 export function fetchPeopleProfile(
   request: typeof $fetch,
-  personSlug: string
+  personSlug: string,
+  locale?: string
 ): Promise<ApiResponse<PeopleProfileDetail>> {
+  const search = buildQuery({ locale })
   return request<ApiResponse<PeopleProfileDetail>>(
-    `/api/people/persons/${encodeURIComponent(personSlug)}`
+    `/api/people/persons/${encodeURIComponent(personSlug)}${search}`
   )
 }
 
@@ -311,10 +370,12 @@ export function fetchPeopleProfile(
 export function fetchPeopleProfileInCategory(
   request: typeof $fetch,
   categorySlug: string,
-  personSlug: string
+  personSlug: string,
+  locale?: string
 ): Promise<ApiResponse<PeopleProfileDetail>> {
+  const search = buildQuery({ locale })
   return request<ApiResponse<PeopleProfileDetail>>(
-    `/api/people/categories/${encodeURIComponent(categorySlug)}/persons/${encodeURIComponent(personSlug)}`
+    `/api/people/categories/${encodeURIComponent(categorySlug)}/persons/${encodeURIComponent(personSlug)}${search}`
   )
 }
 
@@ -322,9 +383,10 @@ export function fetchPeopleProfileInCategory(
 export function fetchPeopleEvents(
   request: typeof $fetch,
   personSlug: string,
-  type?: PeopleEventType
+  type?: PeopleEventType,
+  locale?: string
 ): Promise<ApiResponse<PeopleEvent[]>> {
-  const search = buildQuery({ type })
+  const search = buildQuery({ type, locale })
   return request<ApiResponse<PeopleEvent[]>>(
     `/api/people/persons/${encodeURIComponent(personSlug)}/events${search}`
   )
@@ -333,28 +395,43 @@ export function fetchPeopleEvents(
 /** 单条事件详情。 */
 export function fetchPeopleEvent(
   request: typeof $fetch,
-  eventId: number | string
+  eventId: number | string,
+  locale?: string
 ): Promise<ApiResponse<PeopleEventDetail>> {
+  const search = buildQuery({ locale })
   return request<ApiResponse<PeopleEventDetail>>(
-    `/api/people/events/${encodeURIComponent(String(eventId))}`
+    `/api/people/events/${encodeURIComponent(String(eventId))}${search}`
   )
 }
 
 /** 单条事件的来源列表。 */
 export function fetchPeopleEventSources(
   request: typeof $fetch,
-  eventId: number | string
+  eventId: number | string,
+  locale?: string
 ): Promise<ApiResponse<PeopleEventSource[]>> {
+  const search = buildQuery({ locale })
   return request<ApiResponse<PeopleEventSource[]>>(
-    `/api/people/events/${encodeURIComponent(String(eventId))}/sources`
+    `/api/people/events/${encodeURIComponent(String(eventId))}/sources${search}`
   )
 }
 
 /** 标签列表，可按分类收窄统计口径。 */
 export function fetchPeopleTags(
   request: typeof $fetch,
-  categorySlug?: string
+  categorySlug?: string,
+  locale?: string
 ): Promise<ApiResponse<PeopleTag[]>> {
-  const search = buildQuery({ category: categorySlug?.trim() || undefined })
+  const search = buildQuery({ category: categorySlug?.trim() || undefined, locale })
   return request<ApiResponse<PeopleTag[]>>(`/api/people/tags${search}`)
+}
+
+/**
+ * 站点地图数据：分类页与人物详情页，以及各自真实存在的语言版本。
+ * 供 server/routes/sitemap.xml.ts 生成多语言关联，前端页面不使用。
+ */
+export function fetchPeopleSitemap(
+  request: typeof $fetch
+): Promise<ApiResponse<PeopleSitemap>> {
+  return request<ApiResponse<PeopleSitemap>>('/api/people/sitemap')
 }

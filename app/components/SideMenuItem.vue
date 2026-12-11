@@ -25,15 +25,20 @@ const emit = defineEmits<{
 
 const route = useRoute()
 const router = useRouter()
+const { t } = useI18n()
+/** 菜单链接统一带语言前缀：当前语言是 ja 时 /dynamics 会解析成 /ja/dynamics。 */
+const localePath = useLocalePath()
 const hasChildren = computed(() => Boolean(props.item.children?.length))
 const expanded = ref(props.depth === 0)
 const isLocked = computed(() => (
   !props.isLoggedIn && sideMenuItemRequiresAuth(props.item)
 ))
+const loginRequiredMessage = computed(() => t('navigation.requiresLogin'))
+const label = computed(() => t(props.item.labelKey))
 
 const isRouteActive = (item: Pick<SideMenuItem, 'to' | 'exact'>) => {
   if (!item.to) return false
-  const targetPath = router.resolve(item.to).path
+  const targetPath = router.resolve(localePath(item.to)).path
   if (targetPath === '/' || item.exact) return route.path === targetPath
   return route.path === targetPath || route.path.startsWith(`${targetPath}/`)
 }
@@ -57,7 +62,7 @@ watch(
 )
 
 const toggle = (event: MouseEvent) => {
-  if (!guardSideMenuAccess(props.item, props.isLoggedIn)) {
+  if (!guardSideMenuAccess(props.item, props.isLoggedIn, loginRequiredMessage.value)) {
     event.preventDefault()
     return
   }
@@ -65,7 +70,7 @@ const toggle = (event: MouseEvent) => {
 }
 
 const handleNavigate = (event: MouseEvent) => {
-  if (!guardSideMenuAccess(props.item, props.isLoggedIn)) {
+  if (!guardSideMenuAccess(props.item, props.isLoggedIn, loginRequiredMessage.value)) {
     event.preventDefault()
     return
   }
@@ -79,7 +84,9 @@ const badgeLabel = computed(() => (
   (props.item.badge ?? 0) > 99 ? '99+' : String(props.item.badge ?? 0)
 ))
 const badgeText = computed(() => (
-  (props.item.badge ?? 0) > 0 ? `，${props.item.badge} 条未读` : ''
+  (props.item.badge ?? 0) > 0
+    ? `，${t('navigation.unreadCount', { count: props.item.badge })}`
+    : ''
 ))
 </script>
 
@@ -94,15 +101,15 @@ const badgeText = computed(() => (
         'side-menu-row--locked': isLocked
       }"
       :style="{ '--menu-depth': depth }"
-      :title="isLocked ? '登录后可使用' : undefined"
+      :title="isLocked ? t('navigation.loginToUse') : undefined"
     >
       <NuxtLink
         v-if="item.to"
-        :to="item.to"
+        :to="localePath(item.to)"
         class="side-menu-link"
         :aria-current="isActive && !isLocked ? 'page' : undefined"
         :aria-disabled="isLocked || undefined"
-        :aria-label="isLocked ? `${item.label}，需要登录` : undefined"
+        :aria-label="isLocked ? `${label}${t('navigation.requiresLoginSuffix')}` : undefined"
         @click.capture="handleNavigate"
       >
         <UIcon
@@ -110,11 +117,11 @@ const badgeText = computed(() => (
           :name="item.icon"
           class="side-menu-icon"
         />
-        <span class="side-menu-label">{{ item.label }}</span>
+        <span class="side-menu-label">{{ label }}</span>
         <span
           v-if="(item.badge ?? 0) > 0"
           class="side-menu-badge"
-          :aria-label="`${item.badge ?? 0} 条未读`"
+          :aria-label="t('navigation.unreadCount', { count: item.badge ?? 0 })"
         >{{ badgeLabel }}</span>
         <span
           v-else
@@ -134,14 +141,14 @@ const badgeText = computed(() => (
           :name="item.icon"
           class="side-menu-icon"
         />
-        <span class="side-menu-label">{{ item.label }}</span>
+        <span class="side-menu-label">{{ label }}</span>
       </button>
 
       <button
         v-if="hasChildren"
         type="button"
         class="side-menu-chevron"
-        :aria-label="`${expanded ? '收起' : '展开'}${item.label}`"
+        :aria-label="`${expanded ? t('common.collapse') : t('common.expand')}${label}`"
         :aria-expanded="expanded"
         :aria-disabled="isLocked || undefined"
         @click="toggle"
@@ -159,7 +166,7 @@ const badgeText = computed(() => (
     >
       <SideMenuItem
         v-for="child in item.children"
-        :key="child.to || child.label"
+        :key="child.to || child.labelKey"
         :item="child"
         :is-logged-in="isLoggedIn"
         :depth="depth + 1"

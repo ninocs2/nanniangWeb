@@ -1,0 +1,40 @@
+{
+  "title": "This page could not be loaded",
+  "detail": "Details: {detail}",
+  "cause": "Cause: {cause}",
+  "back": "Go back",
+  "backHome": "Back to home",
+  "gatewayHint": "The server is not responding right now. Please try again later.",
+  "status": {
+    "400": {
+      "title": "Bad request",
+      "reason": "The request could not be understood. Please check it and try again."
+    },
+    "403": {
+      "title": "Access forbidden",
+      "reason": "You do not have permission to view this page."
+    },
+    "404": {
+      "title": "Page not found",
+      "reason": "This page does not exist — it may have been removed, moved, or the link is wrong."
+    },
+    "500": {
+      "title": "Internal server error",
+      "reason": "Something went wrong on the server. Please try again later."
+    },
+    "502": {
+      "title": "Gateway error",
+      "reason": "The gateway could not get a valid response from the upstream server. Please try again later."
+    },
+    "fallback": {
+      "title": "This page could not be loaded",
+      "reason": "The page is temporarily unavailable. Please try again later."
+    }
+  },
+  "page": {
+    "notFoundTitle": "Page not found",
+    "notFoundDescription": "The page you requested does not exist. It may have been removed, or the link is wrong.",
+    "serverErrorTitle": "Server error",
+    "serverErrorDescription": "Something went wrong on the server. Please try again later."
+  }
+}

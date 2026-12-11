@@ -37,6 +37,9 @@ const emit = defineEmits<{
   'delete': []
 }>()
 
+const { t } = useI18n()
+const { formatNumber } = useLocaleIntl()
+
 const authorName = computed(() => (
   props.dynamic.userName?.trim() || props.dynamic.userAccount
 ))
@@ -51,14 +54,12 @@ watch(() => props.dynamic.userAvatarUrl, () => {
   avatarFailed.value = false
 })
 
+/* 粉丝数过万时压缩成「1.2万 / 12K」这类紧凑写法，分隔符与量级都由当前语言决定。 */
 const compactCount = (value: number) => {
   const count = Number.isFinite(value) && value > 0 ? value : 0
   return count >= 10000
-    ? new Intl.NumberFormat('zh-CN', {
-        notation: 'compact',
-        maximumFractionDigits: 1
-      }).format(count)
-    : new Intl.NumberFormat('zh-CN').format(count)
+    ? formatNumber(count, { notation: 'compact', maximumFractionDigits: 1 })
+    : formatNumber(count)
 }
 
 /* ---------------- 更多操作菜单 ---------------- */
@@ -150,12 +151,12 @@ const requestFollow = (event: MouseEvent) => {
     <NuxtLink
       :to="publicProfilePath(dynamic.userAccount)"
       class="detail-author-link"
-      :aria-label="`查看 ${authorName} 的用户空间`"
+      :aria-label="t('dynamics.user.profileAria', { name: authorName })"
     >
       <img
         class="nn-ring detail-avatar"
         :src="avatarSrc"
-        :alt="`${authorName}的头像`"
+        :alt="t('dynamics.user.avatarAlt', { name: authorName })"
         width="52"
         height="52"
         decoding="async"
@@ -167,13 +168,13 @@ const requestFollow = (event: MouseEvent) => {
           <em
             v-if="dynamic.pinned"
             class="detail-pin"
-            title="作者置顶"
+            :title="t('dynamics.card.pinnedTitle')"
           >
             <Pin
               :size="11"
               aria-hidden="true"
             />
-            置顶
+            {{ t('dynamics.card.pinned') }}
           </em>
         </span>
         <span class="detail-author-sub">
@@ -199,7 +200,9 @@ const requestFollow = (event: MouseEvent) => {
         :class="{ 'is-following': following }"
         :disabled="followBusy"
         :aria-pressed="following"
-        :aria-label="following ? `已关注${authorName}，再次点击取消关注` : `关注${authorName}`"
+        :aria-label="following
+          ? t('dynamics.follow.followingAria', { name: authorName })
+          : t('dynamics.follow.followAria', { name: authorName })"
         @click="requestFollow"
       >
         <LoaderCircle
@@ -218,7 +221,9 @@ const requestFollow = (event: MouseEvent) => {
           :size="15"
           aria-hidden="true"
         />
-        <span class="follow-label">{{ following ? '已关注' : '关注' }}</span>
+        <span class="follow-label">
+          {{ following ? t('dynamics.follow.following') : t('dynamics.follow.follow') }}
+        </span>
         <span class="follow-count">{{ compactCount(followerCount) }}</span>
       </button>
 
@@ -232,7 +237,7 @@ const requestFollow = (event: MouseEvent) => {
           type="button"
           class="detail-more-trigger"
           :class="{ 'is-open': menuOpen }"
-          aria-label="动态更多操作"
+          :aria-label="t('dynamics.detail.moreAria')"
           aria-haspopup="menu"
           :aria-expanded="menuOpen"
           @click.stop="toggleMenu"
@@ -249,7 +254,7 @@ const requestFollow = (event: MouseEvent) => {
             ref="menuPanel"
             class="detail-more-menu"
             role="menu"
-            aria-label="动态操作"
+            :aria-label="t('dynamics.detail.menuAria')"
           >
             <button
               type="button"
@@ -267,7 +272,9 @@ const requestFollow = (event: MouseEvent) => {
                 :size="15"
                 aria-hidden="true"
               />
-              {{ pinning ? '处理中…' : (dynamic.pinned ? '取消置顶' : '置顶') }}
+              {{ pinning
+                ? t('dynamics.detail.pinning')
+                : (dynamic.pinned ? t('dynamics.detail.unpin') : t('dynamics.detail.pin')) }}
             </button>
             <button
               type="button"
@@ -280,7 +287,7 @@ const requestFollow = (event: MouseEvent) => {
                 :size="15"
                 aria-hidden="true"
               />
-              删除动态
+              {{ t('dynamics.detail.delete') }}
             </button>
           </div>
         </Transition>

@@ -1,0 +1,205 @@
+{
+  "seo": {
+    "description": "Nanniang is a community built on shared interests, sharing and real connection. Post updates, explore circles, browse the gathering spots, and read each circle's people archive.",
+    "ogTitle": "Nanniang · Be who you are, not who you should be."
+  },
+  "brand": {
+    "community": "COMMUNITY"
+  },
+  "media": {
+    "video": "Video",
+    "image": "Community image",
+    "imageAlt": "Community post image",
+    "videoThumbnailAlt": "Community post video thumbnail",
+    "postImageAlt": "Post image",
+    "postVideoAlt": "Post video thumbnail",
+    "circleImageAlt": "{name} circle image",
+    "circleImageFallbackAlt": "Circle image",
+    "avatarAlt": "{name}'s avatar"
+  },
+  "errors": {
+    "feed": "Failed to load public posts",
+    "categories": "Failed to load people archive categories"
+  },
+  "masthead": {
+    "publish": "New post",
+    "join": "Join the community"
+  },
+  "hero": {
+    "titleLead": "You don't have to be anyone else.",
+    "titleAccent": "Just be yourself.",
+    "lede": "A community built on shared interests, sharing and real connection. Record your days, find kindred spirits, and let every interest find its echo.",
+    "explore": "Explore the community",
+    "join": "Join us",
+    "caption": "From the community",
+    "captionWithAccount": "From the community · {account}",
+    "collageLabel": "Collage of community photos",
+    "visualNote": "Real community posts · public feed",
+    "frames": {
+      "scene": "Community moments",
+      "interests": "Interest close-ups",
+      "life": "Daily records"
+    }
+  },
+  "manifesto": {
+    "eyebrow": "MANIFESTO",
+    "titleLead": "Every honest version of you",
+    "titleAccent": "deserves to be seen.",
+    "text": "Share your days, explore what you love, and find your people, so that every interest finds its echo here.",
+    "principles": {
+      "freedom": {
+        "title": "Free expression",
+        "note": "No explaining, no fitting in."
+      },
+      "identity": {
+        "title": "Your real self",
+        "note": "Your photos, your words, your mood: all of it can be who you are now."
+      },
+      "respect": {
+        "title": "Respect and inclusion",
+        "note": "Different interests and identities are taken seriously here."
+      }
+    }
+  },
+  "showcase": {
+    "eyebrow": "CAPABILITIES",
+    "title": "Three things you can do here.",
+    "hint": "Record · Resonate · Connect",
+    "features": {
+      "moments": {
+        "label": "MOMENTS",
+        "title": "Capture every moment worth sharing.",
+        "description": "Share photos, videos and everyday updates with people in the community.",
+        "link": "Open the feed"
+      },
+      "circles": {
+        "label": "CIRCLES",
+        "title": "Find people on your wavelength.",
+        "description": "From Kigurumi, VRChat and Cosplay to photography, games and music, meet people who love what you love.",
+        "link": "Browse circles"
+      },
+      "atlas": {
+        "label": "ATLAS",
+        "title": "See where everyone gathers.",
+        "description": "Public locations are grouped into regions, so you can see the community's rough spread and find new ways to connect.",
+        "link": "Open the atlas",
+        "gridLabel": "Aggregated grid"
+      }
+    },
+    "fallbackInterests": {
+      "kigurumi": "Kigurumi",
+      "vrchat": "VRChat",
+      "cosplay": "Cosplay",
+      "photography": "Photography",
+      "gaming": "Gaming",
+      "music": "Music"
+    }
+  },
+  "stories": {
+    "eyebrow": "STORIES",
+    "title": "New stories land here every day.",
+    "all": "All posts",
+    "failed": "Public posts aren't available right now.",
+    "failedLink": "Open the feed",
+    "empty": "No one has shared a public post yet.",
+    "emptyLink": "Share the first one",
+    "mediaOnly": "This post is only a photo or video.",
+    "mediaOnlyShort": "Shared a photo or video.",
+    "viewStory": "View this post"
+  },
+  "archive": {
+    "eyebrow": "PEOPLE ARCHIVE",
+    "titleLead": "Every circle has",
+    "titleAccent": "a few legends.",
+    "hint": "Profiles · Sources · Credibility",
+    "description": "The people archive gathers the names every circle keeps bringing up into one place: what they did, who remembers them, and which claims have a source. Entries are grouped by circle, and every record is labelled for credibility, so rumour and fact stay apart.",
+    "legendLabel": "Credibility levels",
+    "legend": {
+      "fact": {
+        "label": "Verified fact",
+        "note": "Has a checkable source"
+      },
+      "statement": {
+        "label": "Public statement",
+        "note": "Something said publicly"
+      },
+      "unverified": {
+        "label": "Unverified",
+        "note": "A lead still to be checked"
+      }
+    },
+    "link": "Open the archive",
+    "sheetLabel": "People archive category index",
+    "sheetTitle": "Category index",
+    "sheetMeta": "{categories} categories · {people} people archived",
+    "sheetMetaEmpty": "Index in progress",
+    "rowCount": "{count} people",
+    "empty": "Categories are still being organised. Open the archive to see what has been filed so far.",
+    "viewAll": "See all {count} categories"
+  },
+  "atlas": {
+    "eyebrow": "ATLAS",
+    "title": "Interest, connected a little closer.",
+    "description": "Public locations merge into regions. What you see is the community's rough spread, never one person's coordinates.",
+    "cta": "Open the atlas",
+    "empty": "No public aggregated locations yet",
+    "viewLabel": "AGGREGATED VIEW",
+    "legend": "Each dot is one public grid cell",
+    "legendMuted": "No exact coordinates"
+  },
+  "stats": {
+    "publicLocationsSuffix": " people shared their location",
+    "peopleSharedLabel": "members shared their location",
+    "none": "No one has shared a location yet",
+    "aggregatedOnly": "Public locations are only shown as an aggregated grid",
+    "privacyNote": "Exact coordinates are hidden"
+  },
+  "roadmap": {
+    "eyebrow": "BUILDING",
+    "title": "Some features are still on the way.",
+    "note": "None of these are live yet. When they're ready, they'll show up here.",
+    "status": "In development",
+    "items": {
+      "dglab": {
+        "title": "DG-LAB device connection",
+        "note": "Links the device to your community account. Still in development, not usable yet."
+      },
+      "checkin": {
+        "title": "Map check-ins",
+        "note": "Places you've been can stay on the gathering map."
+      },
+      "more": {
+        "title": "More ways to connect",
+        "note": "More ways to connect around your interests, still being designed."
+      }
+    }
+  },
+  "cta": {
+    "eyebrow": "JOIN",
+    "titleLead": "The story keeps going.",
+    "titleAccent": "Come be part of it.",
+    "description": "Meet kindred spirits, share your days, and explore a world of interests that is yours.",
+    "join": "Join {site}",
+    "explore": "Explore circles"
+  },
+  "footer": {
+    "tagline": "A community built on shared interests, sharing and real connection.",
+    "slogan": "Be who you are, not who you should be.",
+    "communityHeading": "Community",
+    "communityNavLabel": "Community pages",
+    "joinHeading": "Join",
+    "joinNavLabel": "Join the community",
+    "nav": {
+      "home": "Home",
+      "dynamics": "Feed",
+      "circles": "Circles",
+      "people": "People archive",
+      "map": "Gathering spots",
+      "login": "Log in",
+      "join": "Join",
+      "publish": "New post"
+    },
+    "copyright": "© {year} {site} · Be who you are, not who you should be.",
+    "motto": "SHARE · CONNECT · BE YOURSELF"
+  }
+}

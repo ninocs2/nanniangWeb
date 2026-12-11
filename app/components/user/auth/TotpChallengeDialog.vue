@@ -19,6 +19,7 @@ const emit = defineEmits<{
   cancel: []
 }>()
 
+const { t } = useI18n()
 const { $api } = useNuxtApp()
 const code = ref('')
 const loading = ref(false)
@@ -26,7 +27,7 @@ const loading = ref(false)
 const submit = async () => {
   if (loading.value) return
   if (!/^\d{6}$/.test(code.value.trim())) {
-    alertService.warning('请输入 6 位验证器代码')
+    alertService.warning(t('auth.validation.totpCodeInvalid'))
     return
   }
   loading.value = true
@@ -37,7 +38,7 @@ const submit = async () => {
       code.value.trim()
     )
     if (!isAuthSuccess(response) || !response.data || isTotpChallenge(response.data)) {
-      throw new Error(response.message || response.msg || '验证器验证失败')
+      throw new Error(response.message || response.msg || t('auth.errors.totpFailed'))
     }
     emit('success', response.data)
   } catch {
@@ -62,15 +63,15 @@ const submit = async () => {
         <div class="totp-dialog-icon">
           <ShieldCheck :size="28" />
         </div>
-        <h2>验证器验证</h2>
-        <p>请输入 TOTP 验证器中当前显示的 6 位代码。</p>
+        <h2>{{ t('auth.totp.title') }}</h2>
+        <p>{{ t('auth.totp.description') }}</p>
         <input
           v-model="code"
           type="text"
           inputmode="numeric"
           maxlength="6"
           autocomplete="one-time-code"
-          placeholder="000000"
+          :placeholder="t('auth.totp.placeholder')"
           :disabled="loading"
           autofocus
         >
@@ -79,7 +80,7 @@ const submit = async () => {
           class="totp-submit"
           :disabled="loading || !/^\d{6}$/.test(code.trim())"
         >
-          {{ loading ? '验证中…' : '验证并登录' }}
+          {{ loading ? t('auth.totp.verifying') : t('auth.totp.submit') }}
         </button>
         <button
           type="button"
@@ -87,7 +88,7 @@ const submit = async () => {
           :disabled="loading"
           @click="emit('cancel')"
         >
-          取消登录
+          {{ t('auth.totp.cancel') }}
         </button>
       </form>
     </div>

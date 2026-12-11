@@ -16,6 +16,12 @@ function asRecord(value: unknown): ApiRecord | null {
   return typeof value === 'object' && value !== null ? value as ApiRecord : null
 }
 
+/**
+ * 兜底提示是否走 i18n 的决定权在调用方：后端下发的 message 原样展示（业务数据），
+ * 只有后端没有给文案时才用这里的 i18n 兜底。
+ */
+type Translate = (key: string, named?: Record<string, unknown>) => string
+
 function readMessage(value: unknown, fallback: string): string {
   const payload = asRecord(value)
   const data = asRecord(payload?.data)
@@ -33,18 +39,18 @@ function readMessage(value: unknown, fallback: string): string {
   return typeof message === 'string' ? message : fallback
 }
 
-function statusMessage(status: number): string {
-  if (status === 401 || status === 403) return '登录状态已失效或没有访问权限'
-  if (status === 404) return '请求的资源不存在'
-  if (status === 429) return '请求过于频繁，请稍后重试'
-  if (status >= 500) return '服务暂时不可用，请稍后重试'
-  return '请求失败，请稍后重试'
+function statusMessage(status: number, t: Translate): string {
+  if (status === 401 || status === 403) return t('message.http.unauthorized')
+  if (status === 404) return t('message.http.notFound')
+  if (status === 429) return t('message.http.tooManyRequests')
+  if (status >= 500) return t('message.http.serverError')
+  return t('message.http.requestFailed')
 }
 
 function isCaptchaChallenge(value: unknown): boolean {
   const payload = asRecord(value)
   const data = asRecord(payload?.data)
-  return data?.captchaRequired === true && data.provider === 'geetest'
+  return data?.captchaRequired === true && data?.provider === 'geetest'
 }
 
 export default defineNuxtPlugin({
@@ -52,6 +58,16 @@ export default defineNuxtPlugin({
   setup(nuxtApp) {
     const router = useRouter()
     const captchaPassCookie = useGeetestPassCookie()
+
+    /**
+     * 插件 setup 阶段 i18n 可能还没注入，这里延迟到真正报错时取值，
+     * 因此语言切换后新出现的提示一定是当前语言。
+     */
+    const translate = ((key: string, named?: Record<string, unknown>) => {
+      const composer = nuxtApp.$i18n
+      return composer ? composer.t(key, named ?? {}) : key
+    }) as Translate
+    const t: Translate = (key, named) => String(translate(key, named))
 
     if (import.meta.client) {
       alertService.init()
@@ -86,13 +102,13 @@ export default defineNuxtPlugin({
         if (['0', '200'].includes(String(payload.code))) return
         if (isAuthExpiredPayload(payload)) return
 
-        alertService.error(readMessage(payload, '请求失败，请稍后重试'))
+        alertService.error(readMessage(payload, t('message.http.requestFailed')))
       },
       onResponseError({ response }) {
         if (!import.meta.client) return
         if (response.status === 401) return
         if (isCaptchaChallenge(response._data)) return
-        alertService.error(readMessage(response._data, statusMessage(response.status)))
+        alertService.error(readMessage(response._data, statusMessage(response.status, t)))
       }
     })
 
@@ -125,7 +141,7 @@ export default defineNuxtPlugin({
         return await refreshSession(true)
       } catch (error) {
         if (isAuthExpiredError(error)) return false
-        throw new Error('登录续期暂时失败', { cause: error })
+        throw new Error(t('message.auth.refreshFailed'), { cause: error })
       }
     }
 
@@ -144,7 +160,7 @@ export default defineNuxtPlugin({
       let retried = false
       while (true) {
         let failure: unknown
-        let message = '登录已失效，请重新登录'
+        let message = t('message.auth.sessionExpired')
 
         try {
           const result = await rawApi(request, options)
@@ -165,12 +181,12 @@ export default defineNuxtPlugin({
               path: '/challenge',
               query: { return_to: returnTo }
             })
-            throw new Error('需要完成极验验证', { cause: error })
+            throw new Error(t('message.auth.captchaRequired'), { cause: error })
           }
           if (!isAuthExpiredError(error)) throw error
           message = readMessage(
             responsePayload,
-            statusMessage(401)
+            statusMessage(401, t)
           )
           failure = error
         }

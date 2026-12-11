@@ -1,0 +1,121 @@
+{
+  "pageTitle": "訊息",
+  "timeUnknown": "時間未知",
+  "list": {
+    "title": "訊息中心",
+    "description": "追蹤、留言、按讚和公告都會集中在這裡。",
+    "unreadCount": "{count} 則未讀",
+    "allRead": "全部已讀",
+    "markAllRead": "全部標為已讀",
+    "markAllReadBusy": "處理中…",
+    "markRead": "標為已讀",
+    "loadMore": "載入更早的訊息",
+    "filtersLabel": "訊息分類",
+    "filters": {
+      "all": "全部",
+      "follow": "追蹤",
+      "comment": "留言",
+      "like": "按讚",
+      "repost": "轉發",
+      "favorite": "收藏",
+      "announcement": "公告",
+      "system": "系統通知"
+    },
+    "empty": {
+      "title": "目前沒有訊息",
+      "description": "新的互動、公告和系統通知會顯示在這裡。"
+    },
+    "errors": {
+      "load": "訊息載入失敗，請稍後再試",
+      "markRead": "標為已讀失敗，請稍後再試",
+      "markAllRead": "全部標為已讀失敗，請稍後再試",
+      "action": "操作失敗"
+    },
+    "detail": {
+      "close": "關閉",
+      "closeLabel": "關閉訊息詳情",
+      "participants": "{count} 位使用者參與了這則通知",
+      "latestActor": "最近一位：{name}",
+      "viewSpace": "查看使用者空間",
+      "openDynamic": "查看互動所在的動態：{title}",
+      "openDetail": "查看訊息詳情：{title}",
+      "moreActors": "還有 {count} 位使用者",
+      "avatarAlt": "{name} 的頭像",
+      "openUserSpace": "在新分頁查看 {name} 的使用者空間",
+      "unknownUser": "使用者"
+    }
+  },
+  "chat": {
+    "title": "私訊",
+    "me": "我",
+    "conversationsEmpty": "目前沒有私訊對話",
+    "userMissing": "找不到這位私訊使用者",
+    "avatarAlt": "{name} 的頭像",
+    "viewSpace": "查看使用者空間",
+    "viewUserSpace": "查看 {name} 的使用者空間",
+    "loadingPeer": "正在載入私訊對象",
+    "backToList": "返回私訊列表",
+    "emptyMessages": "還沒有聊天訊息，先打聲招呼吧。",
+    "emptySelection": "選擇一位聯絡人開始聊天",
+    "emptySelectionHint": "左側是最近私訊的使用者列表。",
+    "startVerification": "前往認證",
+    "composer": {
+      "placeholder": "輸入私訊內容，Enter 傳送，Shift + Enter 換行",
+      "label": "私訊內容",
+      "send": "傳送",
+      "sending": "傳送中",
+      "sendLabel": "傳送私訊",
+      "sendImage": "傳送圖片",
+      "sendVideo": "傳送影片",
+      "shareLocation": "分享位置",
+      "removeMedia": "移除待傳送的媒體",
+      "removeLocation": "移除待分享的位置",
+      "pendingImageAlt": "待傳送的圖片",
+      "uploadProgress": "上傳中 {progress}%"
+    },
+    "message": {
+      "uploadingImage": "圖片上傳中",
+      "zoomImage": "放大檢視私訊圖片",
+      "uploadingVideo": "影片上傳中",
+      "zoomVideo": "放大播放私訊影片",
+      "uploadingImageAlt": "正在上傳的私訊圖片",
+      "imageAlt": "私訊圖片",
+      "videoAlt": "私訊影片",
+      "zoom": "放大",
+      "play": "播放",
+      "sending": "傳送中…",
+      "sendFailed": "傳送失敗，點擊移除",
+      "locationShared": "分享的位置",
+      "viewLocation": "在地圖上查看位置"
+    },
+    "errors": {
+      "conversationList": "私訊列表載入失敗，請稍後再試",
+      "conversation": "私訊載入失敗，請稍後再試",
+      "send": "訊息傳送失敗，請稍後再試",
+      "contentTooLong": "私訊內容不能超過 {max} 個字元",
+      "loginExpired": "登入狀態已失效，請重新登入",
+      "mediaUpload": "媒體上傳失敗，請重試",
+      "imageType": "僅支援 PNG、JPEG、WebP、GIF 圖片",
+      "imageSize": "圖片不能超過 {size}MB",
+      "videoType": "僅支援 MP4、WebM 影片",
+      "videoSize": "影片不能超過 {size}MB"
+    },
+    "location": {
+      "title": "分享位置",
+      "description": "搜尋地點，或在地圖上調整標記位置。",
+      "close": "關閉位置視窗",
+      "loading": "正在載入定位元件…",
+      "clear": "清除位置",
+      "share": "分享此位置",
+      "noShare": "不分享位置"
+    }
+  },
+  "skeletons": {
+    "conversationsLabel": "正在載入私訊對話",
+    "conversationsText": "正在載入私訊對話…",
+    "messagesLabel": "正在載入私訊訊息",
+    "messagesText": "正在載入私訊訊息…",
+    "notificationsLabel": "正在載入訊息",
+    "notificationsText": "正在載入訊息…"
+  }
+}

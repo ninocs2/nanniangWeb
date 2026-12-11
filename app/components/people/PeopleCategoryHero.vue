@@ -12,20 +12,23 @@ const props = defineProps<{
   category: PeopleCategory
 }>()
 
+const { t } = useI18n()
+const { formatNumber } = useLocaleIntl()
+
 const accent = computed(() => props.category.accentColor?.trim() || '')
-const initial = computed(() => props.category.name?.trim().slice(0, 1) || '档')
+const initial = computed(() => props.category.name?.trim().slice(0, 1) || t('category.coverFallbackGlyph'))
 const emblem = computed(() => peopleEmblemIcon(props.category.emblem))
 const description = computed(() => props.category.description?.trim() || props.category.summary?.trim() || '')
 
 const stats = computed(() => [
-  { label: '收录人物', value: props.category.personCount },
-  { label: '档案记录', value: props.category.eventCount },
-  { label: '相关标签', value: props.category.tags.length }
+  { label: t('category.hero.stats.persons'), value: props.category.personCount },
+  { label: t('category.hero.stats.events'), value: props.category.eventCount },
+  { label: t('category.hero.stats.tags'), value: props.category.tags.length }
 ])
 
 function formatCount(value: number) {
   if (!Number.isFinite(value) || value <= 0) return '0'
-  return new Intl.NumberFormat('zh-CN').format(value)
+  return formatNumber(value)
 }
 </script>
 
@@ -38,7 +41,7 @@ function formatCount(value: number) {
     <PeopleCover
       variant="hero"
       :src="category.coverImageUrl"
-      :alt="`${category.name}分类封面`"
+      :alt="t('category.coverAlt', { name: category.name })"
       :initial="initial"
       :accent="accent"
       :preview="false"
@@ -59,9 +62,9 @@ function formatCount(value: number) {
       <div class="people-cat-hero-copy">
         <nav
           class="people-crumb"
-          aria-label="面包屑导航"
+          :aria-label="t('category.breadcrumb.aria')"
         >
-          <NuxtLink to="/people">人物志</NuxtLink>
+          <NuxtLink to="/people">{{ t('category.breadcrumb.root') }}</NuxtLink>
           <span aria-hidden="true">/</span>
           <span aria-current="page">{{ category.name }}</span>
         </nav>
@@ -99,7 +102,7 @@ function formatCount(value: number) {
     <ul
       v-if="category.tags.length"
       class="people-cat-hero-tags"
-      aria-label="分类标签"
+      :aria-label="t('category.hero.tagsAria')"
     >
       <li
         v-for="tag in category.tags"

@@ -32,6 +32,7 @@ const emit = defineEmits<{
 }>()
 const { $api } = useNuxtApp()
 const { accessToken } = useAuthSession()
+const { t } = useI18n()
 
 const provinces = ref<AmapDistrictOption[]>([])
 const cities = ref<AmapDistrictOption[]>([])
@@ -40,7 +41,9 @@ const selectedProvince = ref<AmapDistrictOption | null>(null)
 const selectedCity = ref<AmapDistrictOption | null>(null)
 const selectedDistrict = ref<AmapDistrictOption | null>(null)
 const loading = ref(false)
-const error = ref('')
+/** 错误提示只存 i18n 键，切换语言时文案跟着变。 */
+const errorKey = ref('')
+const error = computed(() => (errorKey.value ? t(errorKey.value) : ''))
 let requestVersion = 0
 
 const normalizeName = (value: string) => (
@@ -70,7 +73,7 @@ const loadOptions = async (
 const initialize = async () => {
   const version = ++requestVersion
   loading.value = true
-  error.value = ''
+  errorKey.value = ''
   selectedProvince.value = null
   selectedCity.value = null
   selectedDistrict.value = null
@@ -102,7 +105,7 @@ const initialize = async () => {
       }
     }
   } catch {
-    if (version === requestVersion) error.value = '行政区列表加载失败，请稍后重试'
+    if (version === requestVersion) errorKey.value = 'map.region.loadFailed'
   } finally {
     if (version === requestVersion) loading.value = false
   }
@@ -115,7 +118,7 @@ const selectProvince = async (option: AmapDistrictOption) => {
   cities.value = []
   districts.value = []
   loading.value = true
-  error.value = ''
+  errorKey.value = ''
   const version = ++requestVersion
   try {
     const options = await loadOptions(option.adcode, 'province')
@@ -130,7 +133,7 @@ const selectCity = async (option: AmapDistrictOption) => {
   selectedDistrict.value = null
   districts.value = []
   loading.value = true
-  error.value = ''
+  errorKey.value = ''
   const version = ++requestVersion
   try {
     const options = await loadOptions(option.adcode, 'city')
@@ -180,14 +183,14 @@ watch(() => props.show, (show) => {
         >
           <header class="region-picker-header">
             <div>
-              <p><MapPin :size="14" /> 地区筛选</p>
+              <p><MapPin :size="14" /> {{ t('map.region.eyebrow') }}</p>
               <h2 id="region-picker-title">
-                选择省、市、区县
+                {{ t('map.region.title') }}
               </h2>
             </div>
             <button
               type="button"
-              aria-label="关闭地区选择"
+              :aria-label="t('map.region.closeLabel')"
               @click="close"
             >
               <X :size="19" />
@@ -195,7 +198,7 @@ watch(() => props.show, (show) => {
           </header>
 
           <div class="region-picker-summary">
-            {{ summary || '请选择地区，省为必选，市区可不选' }}
+            {{ summary || t('map.region.summaryPlaceholder') }}
           </div>
 
           <div
@@ -208,7 +211,7 @@ watch(() => props.show, (show) => {
 
           <div class="region-picker-columns">
             <section>
-              <h3>省份</h3>
+              <h3>{{ t('map.region.province') }}</h3>
               <div class="region-picker-list">
                 <button
                   v-for="option in provinces"
@@ -224,7 +227,7 @@ watch(() => props.show, (show) => {
             </section>
 
             <section>
-              <h3>城市</h3>
+              <h3>{{ t('map.region.city') }}</h3>
               <div class="region-picker-list">
                 <button
                   v-for="option in cities"
@@ -237,13 +240,13 @@ watch(() => props.show, (show) => {
                   <ChevronRight :size="14" />
                 </button>
                 <p v-if="!cities.length">
-                  {{ selectedProvince ? '该省没有更细的城市选项' : '请先选择省份' }}
+                  {{ selectedProvince ? t('map.region.cityEmpty') : t('map.region.cityHint') }}
                 </p>
               </div>
             </section>
 
             <section>
-              <h3>区县</h3>
+              <h3>{{ t('map.region.district') }}</h3>
               <div class="region-picker-list">
                 <button
                   v-for="option in districts"
@@ -259,7 +262,7 @@ watch(() => props.show, (show) => {
                   />
                 </button>
                 <p v-if="!districts.length">
-                  {{ selectedCity ? '该市没有更细的区县选项' : '请先选择城市' }}
+                  {{ selectedCity ? t('map.region.districtEmpty') : t('map.region.districtHint') }}
                 </p>
               </div>
             </section>
@@ -270,7 +273,7 @@ watch(() => props.show, (show) => {
               v-if="loading"
               class="region-picker-loading"
             >
-              正在加载行政区…
+              {{ t('map.region.loading') }}
             </span>
             <button
               type="button"
@@ -278,7 +281,7 @@ watch(() => props.show, (show) => {
               @click="clear"
             >
               <RotateCcw :size="15" />
-              清除地区
+              {{ t('map.region.clear') }}
             </button>
             <button
               type="button"
@@ -286,7 +289,7 @@ watch(() => props.show, (show) => {
               :disabled="!canConfirm || loading"
               @click="confirm"
             >
-              使用此地区
+              {{ t('map.region.confirm') }}
             </button>
           </footer>
         </section>

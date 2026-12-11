@@ -1,0 +1,83 @@
+{
+  "dmaTitle": "航天基地",
+  "taffy": {
+    "backgroundAlt": "登入背景",
+    "welcomeTitle": "歡迎來到 Femboy 避難所",
+    "welcomeSubtitle": "Welcome to the Femboy Sanctuary!",
+    "divider": "或",
+    "oauth": {
+      "continue": "透過 {provider} 繼續",
+      "redirecting": "正在前往 {provider}…",
+      "openFailed": "無法開啟 {provider} 登入頁面",
+      "nonceExpired": "{provider} 登入請求已失效，請重新發起登入",
+      "loginFailed": "{provider} 登入失敗",
+      "loginFailedRetry": "{provider} 登入失敗，請重試",
+      "loginSuccess": "{provider} 登入成功",
+      "loginSuccessRevoked": "{provider} 登入成功，註銷申請已撤銷",
+      "responseInvalid": "第三方登入回應無效",
+      "accountCreated": "{provider} 帳號建立成功",
+      "thirdParty": "第三方"
+    },
+    "socialNote": "不支援「簡中區」第三方登入，我已經怕了（",
+    "agreementPrefix": "登入即代表您同意我們的",
+    "registerClosed": "新帳號註冊暫未開放",
+    "alreadySignedIn": "您已登入",
+    "alreadySignedInHint": "無需重複造訪登入頁面，正在返回首頁…",
+    "alreadySignedInToast": "您已登入，無需重複造訪登入頁面",
+    "typewriter": {
+      "line1": "Sensei~歡迎回來！",
+      "line2": "永遠相信美好的事情即將發生！",
+      "line3": "一切奇蹟的起點",
+      "line4": "科技不是高高在上，而是服務人民。——雷軍"
+    }
+  },
+  "challenge": {
+    "kicker": "安全驗證",
+    "title": "確認一下是你",
+    "loading": "正在載入極驗…",
+    "verifying": "正在確認驗證結果…",
+    "retry": "重新驗證",
+    "errorVerifyRejected": "極驗驗證未通過",
+    "errorVerifyFailed": "極驗驗證失敗，請重試",
+    "errorLoadFailed": "極驗載入失敗，請檢查網路後重試",
+    "errorNotReady": "極驗驗證尚未就緒，請稍後重試"
+  },
+  "df": {
+    "connection": "連線",
+    "speed": "測速",
+    "conn": {
+      "idle": "待連線",
+      "connecting": "連線中",
+      "ready": "已連線",
+      "error": "連線失敗"
+    },
+    "fullscreen": "全螢幕",
+    "lockHint": "視角已鎖定 · 點擊下方「自由視角」恢復拖曳",
+    "loading": "正在載入航天基地圖磚…",
+    "tokenPlaceholder": "輸入 Token",
+    "tokenSubmit": "使用 Token 連線",
+    "freeView": "自由視角",
+    "resetView": "重設視角",
+    "settings": "設定",
+    "closeSettings": "關閉設定",
+    "mapSwitch": "地圖切換",
+    "tileSource": "圖磚來源",
+    "display": "畫面",
+    "tacticalGrid": "戰術網格",
+    "readout": "座標讀數",
+    "smoothZoom": "平滑縮放",
+    "controls": "操作",
+    "keys": {
+      "drag": "拖曳",
+      "pan": "平移",
+      "wheel": "滾輪",
+      "zoom": "縮放",
+      "shiftDrag": "拖曳旋轉",
+      "arrows": "方向鍵",
+      "move": "移動",
+      "rotate": "旋轉",
+      "reset": "重設",
+      "free": "自由視角"
+    }
+  }
+}

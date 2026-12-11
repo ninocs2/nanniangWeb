@@ -6,6 +6,7 @@ import type { CropperResult } from 'vue-advanced-cropper'
 import { alertService } from '@/utils/alertService'
 import 'vue-advanced-cropper/dist/style.css'
 
+const { t } = useI18n()
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024
 
 defineProps<{
@@ -81,7 +82,7 @@ const exportAvatarFile = async (source: HTMLCanvasElement) => {
   let canvas = size === source.width && size === source.height
     ? source
     : scaleCanvas(source, size)
-  if (!canvas) throw new Error('无法导出图片')
+  if (!canvas) throw new Error(t('settings.avatarCrop.errors.exportFailed'))
   let blob = await canvasToBlob(canvas, quality)
   while (blob && blob.size > MAX_AVATAR_BYTES && (quality > 0.5 || size > 256)) {
     if (quality > 0.5) {
@@ -96,7 +97,7 @@ const exportAvatarFile = async (source: HTMLCanvasElement) => {
     blob = await canvasToBlob(canvas, quality)
   }
   if (!blob || blob.size > MAX_AVATAR_BYTES) {
-    throw new Error('图片压缩后仍超过 2MB')
+    throw new Error(t('settings.avatarCrop.errors.tooLarge'))
   }
   return new File([blob], 'avatar.jpg', { type: 'image/jpeg' })
 }
@@ -105,7 +106,7 @@ const confirmCrop = async () => {
   if (exporting.value) return
   const canvas = cropperRef.value?.getResult().canvas
   if (!canvas) {
-    alertService.warning('图片还没准备好，请稍后再试')
+    alertService.warning(t('settings.avatarCrop.errors.notReady'))
     return
   }
   exporting.value = true
@@ -113,7 +114,7 @@ const confirmCrop = async () => {
     emit('confirm', await exportAvatarFile(canvas))
   } catch {
     exporting.value = false
-    alertService.warning('无法把图片压到 2MB 以内，请换一张再试')
+    alertService.warning(t('settings.avatarCrop.errors.compressFailed'))
   }
 }
 </script>
@@ -138,9 +139,9 @@ const confirmCrop = async () => {
             Avatar
           </p>
           <h2 id="avatar-crop-title">
-            裁剪头像
+            {{ t('settings.avatarCrop.title') }}
           </h2>
-          <p>按住左键拖动，滚轮缩放。圆形区域就是头像，导出为 1:1，不超过 2MB。</p>
+          <p>{{ t('settings.avatarCrop.lead') }}</p>
         </header>
 
         <div class="avatar-crop-stage">
@@ -183,7 +184,7 @@ const confirmCrop = async () => {
             :disabled="exporting"
             @click="requestClose"
           >
-            取消
+            {{ t('common.cancel') }}
           </button>
           <button
             type="button"
@@ -191,7 +192,7 @@ const confirmCrop = async () => {
             :disabled="exporting || !ready"
             @click="confirmCrop"
           >
-            {{ exporting ? '处理中…' : '使用此头像' }}
+            {{ exporting ? t('settings.avatarCrop.processing') : t('settings.avatarCrop.confirm') }}
           </button>
         </footer>
       </section>

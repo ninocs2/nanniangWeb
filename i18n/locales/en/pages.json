@@ -1,0 +1,83 @@
+{
+  "dmaTitle": "Space Base",
+  "taffy": {
+    "backgroundAlt": "Sign-in background",
+    "welcomeTitle": "Welcome to the Femboy Sanctuary",
+    "welcomeSubtitle": "Glad you're here.",
+    "divider": "or",
+    "oauth": {
+      "continue": "Continue with {provider}",
+      "redirecting": "Redirecting to {provider}…",
+      "openFailed": "Couldn't open the {provider} sign-in page",
+      "nonceExpired": "This {provider} sign-in request has expired. Please start again",
+      "loginFailed": "{provider} sign-in failed",
+      "loginFailedRetry": "{provider} sign-in failed. Please try again",
+      "loginSuccess": "Signed in with {provider}",
+      "loginSuccessRevoked": "Signed in with {provider}. Your account deletion request has been withdrawn",
+      "responseInvalid": "The third-party sign-in response was invalid",
+      "accountCreated": "{provider} account created",
+      "thirdParty": "Third-party"
+    },
+    "socialNote": "Third-party sign-in isn't supported in the Simplified Chinese region — I've learned my lesson (",
+    "agreementPrefix": "By signing in, you agree to our",
+    "registerClosed": "New sign-ups are temporarily closed",
+    "alreadySignedIn": "You're already signed in",
+    "alreadySignedInHint": "No need to visit the sign-in page again. Returning to the home page…",
+    "alreadySignedInToast": "You're already signed in — no need to visit the sign-in page again",
+    "typewriter": {
+      "line1": "Sensei~ Welcome back!",
+      "line2": "Always believe that something wonderful is about to happen!",
+      "line3": "Where every miracle begins",
+      "line4": "Technology isn't meant to stand above people — it's meant to serve them. — Lei Jun"
+    }
+  },
+  "challenge": {
+    "kicker": "Security check",
+    "title": "Let's confirm it's you",
+    "loading": "Loading Geetest…",
+    "verifying": "Verifying your result…",
+    "retry": "Try again",
+    "errorVerifyRejected": "Geetest verification did not pass",
+    "errorVerifyFailed": "Geetest verification failed. Please try again",
+    "errorLoadFailed": "Failed to load Geetest. Check your connection and try again",
+    "errorNotReady": "Geetest isn't ready yet. Please try again in a moment"
+  },
+  "df": {
+    "connection": "Link",
+    "speed": "Speed",
+    "conn": {
+      "idle": "Idle",
+      "connecting": "Connecting",
+      "ready": "Connected",
+      "error": "Failed"
+    },
+    "fullscreen": "Fullscreen",
+    "lockHint": "View locked · tap “Free view” below to drag again",
+    "loading": "Loading Space Base tiles…",
+    "tokenPlaceholder": "Enter Token",
+    "tokenSubmit": "Connect with Token",
+    "freeView": "Free view",
+    "resetView": "Reset view",
+    "settings": "Settings",
+    "closeSettings": "Close settings",
+    "mapSwitch": "Map switch",
+    "tileSource": "Tile source",
+    "display": "Display",
+    "tacticalGrid": "Tactical grid",
+    "readout": "Coordinate readout",
+    "smoothZoom": "Smooth zoom",
+    "controls": "Controls",
+    "keys": {
+      "drag": "Drag",
+      "pan": "to pan",
+      "wheel": "Scroll",
+      "zoom": "to zoom",
+      "shiftDrag": "Drag to rotate",
+      "arrows": "arrow keys",
+      "move": "to move",
+      "rotate": "rotate",
+      "reset": "reset",
+      "free": "free view"
+    }
+  }
+}

@@ -1,23 +1,26 @@
 <script setup lang="ts">
 import { MapPin, Sparkles } from 'lucide-vue-next'
 
+const { t } = useI18n()
+
+/** 路线图条目：图标与顺序固定，标题与说明只存 i18n 键。 */
 const items = [
   {
     id: 'dglab',
-    title: '郊狼连接 DG-LAB',
-    note: '把设备和社区账号连接起来。还在开发，暂时还不能用。',
+    titleKey: 'landing.roadmap.items.dglab.title',
+    noteKey: 'landing.roadmap.items.dglab.note',
     icon: 'dglab'
   },
   {
     id: 'checkin',
-    title: '地图打卡',
-    note: '去过的地方，以后可以留在聚集地上。',
+    titleKey: 'landing.roadmap.items.checkin.title',
+    noteKey: 'landing.roadmap.items.checkin.note',
     icon: 'map'
   },
   {
     id: 'more',
-    title: '更多兴趣连接',
-    note: '围绕兴趣的更多连接方式，还在设计。',
+    titleKey: 'landing.roadmap.items.more.title',
+    noteKey: 'landing.roadmap.items.more.note',
     icon: 'more'
   }
 ]
@@ -38,14 +41,14 @@ const items = [
           >
             <span class="roadmap__index">06</span>
             <span class="roadmap__eyebrow-line" />
-            <span>正在建设 · BUILDING</span>
+            <span>{{ t('landing.roadmap.eyebrow') }}</span>
           </p>
           <h2
             id="home-roadmap-title"
             data-reveal
             style="--reveal-delay: 60ms"
           >
-            有些能力，还在路上。
+            {{ t('landing.roadmap.title') }}
           </h2>
         </div>
         <p
@@ -53,7 +56,7 @@ const items = [
           data-reveal
           style="--reveal-delay: 120ms"
         >
-          下面这些还没有上线。做好了，会出现在这里。
+          {{ t('landing.roadmap.note') }}
         </p>
       </header>
 
@@ -66,7 +69,7 @@ const items = [
           :style="{ '--reveal-delay': `${80 + index * 90}ms` }"
         >
           <div class="roadmap__item-head">
-            <span class="roadmap__status">开发中</span>
+            <span class="roadmap__status">{{ t('landing.roadmap.status') }}</span>
             <span class="roadmap__num">{{ `0${index + 1}` }}</span>
           </div>
 
@@ -92,8 +95,8 @@ const items = [
             />
           </span>
 
-          <h3>{{ item.title }}</h3>
-          <p>{{ item.note }}</p>
+          <h3>{{ t(item.titleKey) }}</h3>
+          <p>{{ t(item.noteKey) }}</p>
         </li>
       </ul>
     </div>

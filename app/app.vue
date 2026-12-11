@@ -1,27 +1,48 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
-import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import { alertService } from '@/utils/alertService'
 import { logout as logoutRequest } from '@/api/auth'
 import ConfirmDialog from '@/components/window/ConfirmDialog.vue'
 import HeaderAnnouncement from '@/components/HeaderAnnouncement.vue'
 import LoadingGif from '@/components/load/LoadingGif.vue'
 
-const title = '男娘❀femboy'
-const description = '男娘网：男娘、伪娘、跨性别的动态和聚集地。郊狼连接、地图打卡还在做。'
+const { t } = useI18n()
 const route = useRoute()
 const { $api } = useNuxtApp()
 const { accessToken, clearSession } = useAuthSession()
 const routeLoading = useState<boolean>('global-route-loading', () => false)
 const showLogoutConfirm = ref(false)
-const currentPageTitle = computed(() => (
-  typeof route.meta.title === 'string' ? route.meta.title : ''
-))
-const documentTitle = computed(() => (
-  currentPageTitle.value ? `${currentPageTitle.value}-${title}` : title
-))
 
-const pageKey = (currentRoute: RouteLocationNormalizedLoaded) => (
+/**
+ * HTML lang 由 @nuxtjs/i18n 依据当前语言输出（zh-CN / zh-TW / ja / en），
+ * 这里只取语言属性，canonical 与 hreflang 交给各页面的 SEO 组合式函数，
+ * 避免人物志页面出现「没有译文却声明存在多语言版本」的关联。
+ */
+const localeHead = useLocaleHead({ seo: false })
+
+/** 页面标题：页面用 definePageMeta({ titleKey }) 声明，这里统一补站名后缀。 */
+const pageTitle = computed(() => {
+  const key = route.meta.titleKey
+  return typeof key === 'string' && key ? t(key) : ''
+})
+
+useHead(() => ({
+  htmlAttrs: localeHead.value.htmlAttrs,
+  titleTemplate: (chunk?: string) => {
+    const title = chunk || pageTitle.value
+    return title ? t('seo.titleTemplate', { page: title, site: t('common.siteName') }) : t('seo.defaultTitle')
+  }
+}))
+
+useSeoMeta({
+  description: () => t('seo.defaultDescription'),
+  ogSiteName: () => t('common.siteName'),
+  ogTitle: () => (pageTitle.value ? t('seo.titleTemplate', { page: pageTitle.value, site: t('common.siteName') }) : t('seo.defaultTitle')),
+  ogDescription: () => t('seo.defaultDescription'),
+  twitterCard: 'summary'
+})
+
+const pageKey = (currentRoute: { path: string }) => (
   currentRoute.path.startsWith('/notifications/chat')
     ? '/notifications/chat'
     : currentRoute.path
@@ -38,17 +59,9 @@ const confirmLogout = async () => {
     // 即使服务端暂时不可达，本地也必须退出。
   } finally {
     clearSession()
-    alertService.success('已退出登录')
+    alertService.success(t('message.logoutSuccess'))
   }
 }
-
-useSeoMeta({
-  title: documentTitle,
-  description,
-  ogTitle: documentTitle,
-  ogDescription: description,
-  twitterCard: 'summary'
-})
 </script>
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
@@ -73,10 +86,10 @@ useSeoMeta({
 
   <ConfirmDialog
     v-model:show="showLogoutConfirm"
-    title="退出登录"
-    message="确定要退出当前账号吗？退出后需要重新登录。"
-    confirm-text="退出登录"
-    cancel-text="取消"
+    :title="t('message.logoutConfirmTitle')"
+    :message="t('message.logoutConfirmMessage')"
+    :confirm-text="t('navigation.logout')"
+    :cancel-text="t('common.cancel')"
     danger
     @confirm="confirmLogout"
   />

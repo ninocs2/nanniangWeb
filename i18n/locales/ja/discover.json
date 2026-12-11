@@ -1,0 +1,60 @@
+{
+  "pageTitle": "ユーザーを探す",
+  "header": {
+    "title": "ユーザーを探す",
+    "description": "おすすめではオンライン中のユーザーを優先して表示し、足りない分はアクティブ度、フォロワー数、同じ街かどうかをもとにおすすめします。"
+  },
+  "tabs": {
+    "ariaLabel": "探し方",
+    "recommended": "おすすめユーザー",
+    "search": "検索"
+  },
+  "count": {
+    "recommended": "おすすめユーザー {count} 人",
+    "users": "ユーザー {count} 人"
+  },
+  "search": {
+    "placeholder": "アカウント名・ニックネーム・自己紹介で検索",
+    "inputAria": "アカウント名、ニックネーム、自己紹介を検索",
+    "submit": "検索",
+    "submitting": "検索中…",
+    "regionPlaceholder": "省 / 市 / 区県を選択",
+    "nearby": "近くのユーザー"
+  },
+  "notice": {
+    "privacySettings": "プライバシー設定へ"
+  },
+  "errors": {
+    "criteriaRequired": "キーワードを入力するか、地域を選ぶか、近くのユーザーをオンにしてください",
+    "nearbyFailed": "近くのユーザーの読み込みに失敗しました。先にプライバシー設定で現在地を取得してください",
+    "searchFailed": "ユーザーの検索に失敗しました。しばらくしてからお試しください"
+  },
+  "loading": {
+    "connectingOnline": "オンラインのユーザーに接続しています…",
+    "searching": "ユーザーを探しています…"
+  },
+  "user": {
+    "avatarAlt": "{name} のアイコン",
+    "online": "オンライン",
+    "followers": "フォロワー {count} 人",
+    "distance": "現在地から {distance}"
+  },
+  "empty": {
+    "idle": {
+      "title": "キーワードか地域を入力して検索を始めましょう",
+      "description": "アカウント名、ニックネーム、自己紹介、省・市・区、近くの位置を検索条件にできます。"
+    },
+    "nearby": {
+      "title": "おすすめできるユーザーがまだいません",
+      "description": "新しくオンラインになったユーザーやアクティブなユーザー、近くのユーザーが現れるとここに表示されます。"
+    },
+    "nearbySearch": {
+      "title": "同じ街で位置を公開しているユーザーがまだいません",
+      "description": "先にプライバシー設定で位置を公開するか、キーワード検索に切り替えてください。"
+    },
+    "noResult": {
+      "title": "条件に合うユーザーが見つかりません",
+      "description": "別のキーワードや地域でもう一度お試しください。"
+    }
+  }
+}

@@ -5,6 +5,8 @@ withDefaults(defineProps<{
 }>(), {
   show: true
 })
+
+const { t } = useI18n()
 </script>
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
@@ -15,7 +17,7 @@ withDefaults(defineProps<{
       class="loading-layer"
       role="status"
       aria-live="polite"
-      aria-label="页面加载中"
+      :aria-label="t('misc.loading.aria')"
     >
       <div class="loading-mark">
         <img
@@ -23,7 +25,7 @@ withDefaults(defineProps<{
           src="/picture/Jm.gif"
           alt=""
         >
-        <p>加载中</p>
+        <p>{{ t('misc.loading.label') }}</p>
       </div>
     </div>
   </Transition>

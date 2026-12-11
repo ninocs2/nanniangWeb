@@ -21,18 +21,30 @@ const props = defineProps({
 })
 
 const { $api } = useNuxtApp()
+const { t } = useI18n()
+const { formatNumber } = useLocaleIntl()
 const colorMode = useColorMode()
 const container = ref<HTMLDivElement | null>(null)
 const loading = ref(false)
 const mapLoading = ref(false)
-const error = ref('')
+/** 提示文案只存 i18n 键，切换语言时错误信息跟着变。 */
+const errorKey = ref('')
+const error = computed(() => (errorKey.value ? t(errorKey.value) : ''))
 const result = ref<UserMapHeatmap | null>(null)
 const ready = ref(false)
 const cityName = ref('')
-const citySource = ref('')
+/** 城市来源存来源标识（browser / ip），展示文案交给 i18n。 */
+const citySourceKey = ref('')
 const cityLoading = ref(false)
-const cityError = ref('')
+const cityErrorKey = ref('')
+const cityError = computed(() => (cityErrorKey.value ? t(cityErrorKey.value) : ''))
 const cityFocused = ref(false)
+
+const citySourceLabel = computed(() => {
+  if (citySourceKey.value === 'browser') return t('map.heatmap.locate.sourceBrowser')
+  if (citySourceKey.value === 'ip') return t('map.heatmap.locate.sourceIp')
+  return ''
+})
 
 let map: any
 let heatmap: any
@@ -57,12 +69,11 @@ const showEmpty = computed(() => (
 const showHeatLoading = computed(() => (
   !result.value && loading.value && !mapLoading.value
 ))
-const descriptionText = computed(() => {
-  const base = '颜色越亮表示该区域公开位置的用户越多'
-  return gridMeters.value > 0
-    ? `${base}，服务端先按约 ${gridMeters.value.toLocaleString('zh-CN')} 米网格聚合`
-    : base
-})
+const descriptionText = computed(() => (
+  gridMeters.value > 0
+    ? t('map.heatmap.descriptionWithGrid', { meters: formatNumber(gridMeters.value) })
+    : t('map.heatmap.description')
+))
 
 /**
  * 热力数据只在接口返回后换算一次：WGS-84 转 GCJ-02，
@@ -272,26 +283,26 @@ async function locateCity() {
   if (!map || disposed || cityLoading.value) return
   const requestId = ++cityRequestId
   cityLoading.value = true
-  cityError.value = ''
+  cityErrorKey.value = ''
   try {
     const browserPosition = await browserCoordinates()
     let focus = browserPosition
       ? await reverseGeocodeCity(browserPosition.longitude, browserPosition.latitude)
       : null
-    let source = '浏览器定位'
+    let source = 'browser'
     if (!focus) {
       focus = await ipCityLocation()
-      source = 'IP 定位'
+      source = 'ip'
     }
     if (!focus || disposed || requestId !== cityRequestId || !map) {
       if (!disposed && requestId === cityRequestId) {
-        cityError.value = '没能识别所在城市，先看全国热力图'
+        cityErrorKey.value = 'map.heatmap.locate.failed'
       }
       return
     }
     cityName.value = focus.name
-    citySource.value = source
-    cityError.value = ''
+    citySourceKey.value = source
+    cityErrorKey.value = ''
     cityFocused.value = true
     map.setZoomAndCenter(10, focus.center)
   } finally {
@@ -340,7 +351,7 @@ function updateHeatmap() {
 async function loadHeatmap() {
   if (loading.value || disposed) return
   loading.value = true
-  error.value = ''
+  errorKey.value = ''
   heatController?.abort()
   heatController = new AbortController()
   try {
@@ -349,7 +360,7 @@ async function loadHeatmap() {
     result.value = data
     updateHeatmap()
   } catch {
-    if (!disposed) error.value = '热力图人数加载失败，请稍后重试'
+    if (!disposed) errorKey.value = 'map.heatmap.loadFailed'
   } finally {
     if (!disposed) loading.value = false
   }
@@ -376,11 +387,11 @@ function destroyMap() {
 async function initialize() {
   if (!container.value || disposed || mapLoading.value) return
   if (!props.amapKey) {
-    error.value = '未配置高德地图 Key，请在系统配置中设置 amap_key'
+    errorKey.value = 'map.heatmap.missingKey'
     return
   }
   mapLoading.value = true
-  error.value = ''
+  errorKey.value = ''
   try {
     const AMap = await loadAMap()
     if (disposed || !container.value) return
@@ -409,7 +420,7 @@ async function initialize() {
     })
   } catch {
     destroyMap()
-    if (!disposed) error.value = '高德地图加载失败，请检查 Key、安全密钥和域名白名单'
+    if (!disposed) errorKey.value = 'map.heatmap.mapLoadFailed'
   } finally {
     if (!disposed) mapLoading.value = false
   }
@@ -454,7 +465,7 @@ onBeforeUnmount(() => {
           Gathering
         </p>
         <h2 id="user-heatmap-title">
-          聚集地热力图
+          {{ t('map.heatmap.title') }}
         </h2>
         <p class="user-map-description">
           {{ descriptionText }}
@@ -476,7 +487,7 @@ onBeforeUnmount(() => {
             v-else
             :size="16"
           />
-          {{ cityLoading ? '定位中…' : (cityFocused ? '显示全国' : '定位到我的城市') }}
+          {{ cityLoading ? t('map.heatmap.locate.locating') : (cityFocused ? t('map.heatmap.locate.showCountry') : t('map.heatmap.locate.action')) }}
         </button>
         <button
           type="button"
@@ -488,7 +499,7 @@ onBeforeUnmount(() => {
             :size="16"
             :class="{ spinning: loading }"
           />
-          <span class="user-map-refresh-label">{{ loading ? '刷新中…' : '刷新热力图' }}</span>
+          <span class="user-map-refresh-label">{{ loading ? t('map.heatmap.refreshing') : t('map.heatmap.refresh') }}</span>
         </button>
       </div>
     </header>
@@ -501,24 +512,24 @@ onBeforeUnmount(() => {
         >
           <span>
             <Users :size="15" />
-            <span class="user-map-label-long">公开位置用户</span>
-            <span class="user-map-label-short">用户</span>
-            <strong>{{ publicUserCount.toLocaleString('zh-CN') }}</strong>
+            <span class="user-map-label-long">{{ t('map.heatmap.stats.users') }}</span>
+            <span class="user-map-label-short">{{ t('map.heatmap.stats.usersShort') }}</span>
+            <strong>{{ formatNumber(publicUserCount) }}</strong>
           </span>
           <span>
             <Flame :size="15" />
-            <span class="user-map-label-long">匿名热力网格</span>
-            <span class="user-map-label-short">网格</span>
-            <strong>{{ heatCellCount.toLocaleString('zh-CN') }}</strong>
+            <span class="user-map-label-long">{{ t('map.heatmap.stats.grids') }}</span>
+            <span class="user-map-label-short">{{ t('map.heatmap.stats.gridsShort') }}</span>
+            <strong>{{ formatNumber(heatCellCount) }}</strong>
           </span>
           <span
             v-if="cityName"
             class="user-map-city"
           >
             <LocateFixed :size="15" />
-            <span class="user-map-label-long">{{ cityFocused ? '已定位' : '当前城市' }}</span>
+            <span class="user-map-label-long">{{ cityFocused ? t('map.heatmap.locate.located') : t('map.heatmap.locate.currentCity') }}</span>
             <strong>{{ cityName }}</strong>
-            <small>{{ citySource }}</small>
+            <small>{{ citySourceLabel }}</small>
           </span>
           <span
             v-else-if="cityError"
@@ -530,19 +541,19 @@ onBeforeUnmount(() => {
             v-if="result?.truncated"
             class="user-map-truncated"
           >
-            网格较多，仅显示前 {{ heatCellCount.toLocaleString('zh-CN') }} 个
+            {{ t('map.heatmap.stats.truncated', { count: formatNumber(heatCellCount) }) }}
           </span>
         </div>
         <div
           class="user-map-legend"
-          aria-label="人数从少到多"
+          :aria-label="t('map.heatmap.legend.label')"
         >
-          <span>少</span>
+          <span>{{ t('map.heatmap.legend.low') }}</span>
           <span
             class="user-map-legend-bar"
             aria-hidden="true"
           />
-          <span>多</span>
+          <span>{{ t('map.heatmap.legend.high') }}</span>
         </div>
       </div>
 
@@ -551,7 +562,7 @@ onBeforeUnmount(() => {
           ref="container"
           class="user-map-canvas"
           role="application"
-          aria-label="高德热力图，显示匿名网格内的公开位置用户密度"
+          :aria-label="t('map.heatmap.canvasLabel')"
         />
         <div
           v-if="mapLoading && !ready"
@@ -563,7 +574,7 @@ onBeforeUnmount(() => {
             class="nn-skeleton user-map-skeleton"
             aria-hidden="true"
           />
-          <p>正在加载高德地图…</p>
+          <p>{{ t('map.mapLoading') }}</p>
         </div>
         <div
           v-else-if="error"
@@ -575,7 +586,7 @@ onBeforeUnmount(() => {
             type="button"
             @click="retry"
           >
-            重新加载
+            {{ t('map.heatmap.reload') }}
           </button>
         </div>
         <div
@@ -584,7 +595,7 @@ onBeforeUnmount(() => {
           role="status"
           aria-live="polite"
         >
-          正在加载热力图…
+          {{ t('map.heatmap.loading') }}
         </div>
         <div
           v-else-if="showEmpty"
@@ -592,14 +603,14 @@ onBeforeUnmount(() => {
           role="status"
         >
           <Flame :size="26" />
-          <p>还没有人公开位置</p>
-          <small>在设置里打开「在聚集地地图显示我的位置」，你的位置会以匿名网格计入热力图。</small>
+          <p>{{ t('map.heatmap.empty.title') }}</p>
+          <small>{{ t('map.heatmap.empty.hint') }}</small>
         </div>
       </div>
     </div>
 
     <p class="user-map-note">
-      进入页面时会请求一次定位，只用于把地图移到你所在的城市；热力图不显示单个用户点位，也不传输真实经纬度。仅统计已开启“在聚集地地图显示我的位置”的正常账户。
+      {{ t('map.heatmap.note') }}
     </p>
   </section>
 </template>

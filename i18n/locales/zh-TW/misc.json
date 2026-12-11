@@ -1,0 +1,50 @@
+{
+  "cookieConsent": {
+    "title": "我們使用 Cookie",
+    "description": "{site}會在這台瀏覽器裡保存少量 Cookie，用來維持登入，並記住你的頁面設定。我們不投放廣告，也不用 Cookie 追蹤你去過的其他網站。",
+    "preferencesNote": "你可以接受全部，或只保留登入所需的必要 Cookie。這個選擇會保存大約 {days} 天，之後仍可在頁面底部的 Cookie 裡修改。詳見",
+    "privacyPolicy": "隱私政策",
+    "privacySuffix": "。",
+    "necessaryName": "必要 Cookie",
+    "necessaryState": "始終開啟",
+    "necessaryDescription": "記住登入狀態。清掉後需要重新登入，因此不能關閉。",
+    "preferenceName": "偏好 Cookie",
+    "preferenceState": "可選",
+    "preferenceDescription": "記住動態是網格還是列表，以及深色或淺色。關閉後依預設方式顯示，不影響瀏覽和發動態。",
+    "necessaryOnly": "僅必要",
+    "acceptAll": "全部接受"
+  },
+  "cookieSettings": {
+    "intro": "選擇儲存在這台瀏覽器裡，大約 {days} 天。登入用的 Cookie 關不掉。",
+    "necessaryName": "必要",
+    "necessaryDescription": "記住登入。清掉就要重新登入。",
+    "necessaryAria": "必要 Cookie",
+    "preferenceName": "偏好",
+    "preferenceDescription": "記住動態是網格還是列表，以及深色或淺色。",
+    "preferenceAria": "偏好 Cookie"
+  },
+  "confirmDialog": {
+    "title": "請確認操作",
+    "closeAria": "關閉確認對話框"
+  },
+  "headerAnnouncement": {
+    "closeAria": "關閉頁首公告",
+    "closeTitle": "關閉公告"
+  },
+  "loading": {
+    "label": "載入中",
+    "aria": "頁面載入中"
+  },
+  "alert": {
+    "close": "關閉提示",
+    "type": {
+      "error": "錯誤",
+      "warning": "警告",
+      "success": "成功",
+      "info": "提示"
+    }
+  },
+  "captcha": {
+    "loadFailed": "載入人機驗證失敗，請檢查網路連線或稍後重試。"
+  }
+}

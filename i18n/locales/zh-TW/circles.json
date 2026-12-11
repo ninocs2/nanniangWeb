@@ -1,0 +1,222 @@
+{
+  "pageTitle": "興趣圈",
+  "index": {
+    "kicker": "今晚去哪",
+    "title": "先挑一個圈子",
+    "seoDescription": "今晚去哪？先挑一個 Kigurumi、VRChat、漫展、外拍、組隊或聽歌的圈子。",
+    "filterNavLabel": "篩選興趣圈",
+    "filterAll": "全部",
+    "loadingLabel": "正在進入",
+    "errorTitle": "今晚的門還沒打開",
+    "errorText": "稍等一下，再試一次。",
+    "errorRetry": "再敲一次門",
+    "emptyTitle": "這間房間還沒亮燈",
+    "emptyText": "換個去處看看。",
+    "categories": {
+      "dressUp": "扮裝",
+      "nightChat": "夜聊",
+      "photoShoot": "外拍",
+      "squad": "組隊",
+      "music": "聽歌",
+      "other": "其他"
+    }
+  },
+  "card": {
+    "presence": "{count} 個人在屋裡",
+    "presenceEmpty": "還沒有人說話，你先來"
+  },
+  "room": {
+    "presence": "{count} 個人在屋裡",
+    "presenceEmpty": "還沒有人說話，你先來",
+    "back": "今晚",
+    "join": "進來坐坐",
+    "joining": "正在敲門",
+    "joinedLeave": "已經在屋裡 · 離開",
+    "leaveConfirmTitle": "要離開這個圈子嗎？",
+    "leaveConfirmMessage": "離開後仍可重新加入，但你在圈內的成員身分會立即失效。",
+    "leaveConfirmOk": "離開圈子",
+    "leaveConfirmCancel": "繼續留下",
+    "errorTitle": "這間房間不在",
+    "errorText": "可能已經關門，或者位址不對。",
+    "errorBack": "回到今晚",
+    "errorRetry": "再看一眼",
+    "asideLabel": "圈子輔助資訊",
+    "feedUnavailable": "圈內內容暫時沒有載入成功。",
+    "feedReload": "重新載入內容",
+    "talkTooLong": "一句話不能超過 500 個字元",
+    "talkPlaceholder": "說一句",
+    "sendLabel": "傳送",
+    "seoTitle": "{name} · 興趣圈",
+    "seoDescriptionFallback": "圍繞共同興趣分享作品、經驗、好物和約玩。"
+  },
+  "dock": {
+    "kicker": "圈內發布",
+    "title": "今天想分享什麼",
+    "entries": {
+      "share": {
+        "label": "分享",
+        "description": "作品、日常和興趣經歷",
+        "action": "說說"
+      },
+      "discovery": {
+        "label": "發現",
+        "description": "攻略、技巧和新玩法",
+        "action": "寫攻略"
+      },
+      "recommendation": {
+        "label": "推坑",
+        "description": "裝備、商品和好去處",
+        "action": "來推薦"
+      },
+      "meetup": {
+        "label": "約玩",
+        "description": "活動、揪團對象和線下聚會",
+        "action": "發起"
+      }
+    }
+  },
+  "kind": {
+    "share": "分享",
+    "discovery": "發現",
+    "recommendation": "推坑",
+    "meetup": "約玩"
+  },
+  "status": {
+    "open": "招募中",
+    "full": "已額滿",
+    "ended": "已結束",
+    "unknown": "狀態待補充"
+  },
+  "feed": {
+    "kicker": "圈內最新",
+    "title": "大家最近在聊什麼",
+    "filterNavLabel": "篩選圈內內容",
+    "filters": {
+      "all": "全部",
+      "talk": "說說",
+      "discovery": "發現",
+      "recommendation": "推坑",
+      "meetup": "約玩"
+    },
+    "avatarAlt": "{name} 的大頭貼",
+    "timeTbd": "時間待補充",
+    "locationTbd": "地點待補充",
+    "participants": "{count} 人",
+    "participantsOf": "{count} / {capacity} 人",
+    "participantsNone": "0 人參與",
+    "viewDetail": "查看詳情",
+    "cancelSignup": "取消報名",
+    "signupFull": "名額已滿",
+    "signupEnded": "活動已結束",
+    "signup": "報名約玩",
+    "empty": "這個分類還很安靜，換個分類看看，或是發布第一則內容。",
+    "loadingMore": "正在翻下一頁",
+    "loadMore": "繼續往下看"
+  },
+  "featured": {
+    "kicker": "圈內精選",
+    "title": "最近值得停下來看看的內容",
+    "note": "依最新分享呈現",
+    "smallLabel": "圈內分享",
+    "emptySupporting": "精選區會隨著圈內分享逐漸豐富。",
+    "firstPost": "寫下第一則",
+    "emptyLead": "還沒有圈內精選。第一份作品或經驗可以從這裡開始。",
+    "startSharing": "開始分享"
+  },
+  "meetup": {
+    "kicker": "近期約玩",
+    "title": "一起去做點什麼",
+    "timeTbd": "活動時間待補充",
+    "locationTbd": "活動地點待補充",
+    "participants": "{count} 人參與",
+    "participantsPending": "參與人數待接入",
+    "hostedBy": "由 {name} 發起",
+    "detail": "詳情",
+    "cancelSignup": "取消報名",
+    "full": "已額滿",
+    "ended": "已結束",
+    "signup": "報名",
+    "emptyTitle": "還沒有人發起約玩。",
+    "emptyHint": "你可以從上方的「約玩」入口發起第一場活動。"
+  },
+  "members": {
+    "kicker": "圈內成員",
+    "count": "{count} 位成員",
+    "countEmpty": "從你先開始",
+    "avatarAlt": "{name} 的大頭貼",
+    "joinedAt": "{time} 加入",
+    "empty": "還沒有成員資訊。",
+    "loading": "載入中",
+    "loadMore": "更多成員"
+  },
+  "detail": {
+    "close": "關閉",
+    "timeTbd": "時間待補充",
+    "locationTbd": "地點待補充",
+    "participantRatio": "{count} / {capacity}",
+    "untitled": "{kind}內容",
+    "participantsTitle": "參與者",
+    "participantCount": "{count} 人",
+    "noParticipants": "還沒有人報名。",
+    "loadingMore": "載入中",
+    "loadMore": "更多參與者",
+    "acting": "處理中",
+    "cancelSignup": "取消報名",
+    "full": "名額已滿",
+    "ended": "活動已結束",
+    "joinFirst": "先加入圈子",
+    "signup": "報名約玩"
+  },
+  "composer": {
+    "titles": {
+      "talk": "發布說說",
+      "discovery": "發布發現",
+      "recommendation": "發布推坑",
+      "meetup": "發起約玩"
+    },
+    "descriptions": {
+      "talk": "記錄此刻，或是和新認識的人打個招呼。",
+      "discovery": "整理攻略、技巧和值得嘗試的新玩法。",
+      "recommendation": "分享裝備、商品或一個值得去的地方。",
+      "meetup": "把時間、地點和人數說清楚，等有興趣的人來報名。"
+    },
+    "close": "關閉",
+    "titleMeetup": "活動標題",
+    "titleOptional": "標題（選填）",
+    "titleMeetupPlaceholder": "例如：週末一起去拍照",
+    "titlePlaceholder": "給這段內容一個標題",
+    "bodyMeetup": "活動說明",
+    "body": "正文",
+    "bodyMeetupPlaceholder": "準備做什麼、適合誰參加、需要帶什麼……",
+    "bodyPlaceholder": "寫下想分享的內容……",
+    "startAt": "開始時間",
+    "capacity": "人數上限",
+    "location": "活動地點",
+    "locationPlaceholder": "寫清楚集合地點",
+    "mediaTitle": "圖片",
+    "mediaHint": "{count} / 9 · 單張不超過 10MB",
+    "uploading": "上傳中 {count}",
+    "chooseImages": "選擇圖片",
+    "removeImage": "移除 {name}",
+    "chooseImagesEmpty": "選擇圖片上傳",
+    "cancel": "取消",
+    "submitting": "正在發布",
+    "submitMeetup": "發起約玩",
+    "submit": "發布內容",
+    "warnMaxImages": "最多上傳 9 張圖片",
+    "warnRemainingImages": "還可以上傳 {count} 張圖片",
+    "warnNotImage": "{name} 不是圖片檔",
+    "warnTooLarge": "{name} 超過 10MB",
+    "warnUploadFailed": "圖片上傳失敗",
+    "warnLoginRequired": "登入後才能發布",
+    "warnDescriptionRequired": "請填寫活動說明",
+    "warnContentRequired": "請填寫正文",
+    "warnContentTooLong": "正文不能超過 {count} 個字元",
+    "warnMaxAttachments": "最多加入 9 張圖片",
+    "warnMeetupMetaRequired": "請填寫活動標題和地點",
+    "warnStartAtInvalid": "活動開始時間必須晚於目前時間",
+    "warnCapacityRange": "人數上限必須介於 1 到 1000 之間",
+    "successMeetup": "已發起約玩",
+    "success": "內容已發布"
+  }
+}

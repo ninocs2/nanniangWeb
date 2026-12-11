@@ -6,10 +6,11 @@ import { useVerificationConfig } from '@/api/verification'
 import SettingsNav from '@/components/settings/SettingsNav.vue'
 
 definePageMeta({
-  title: '账户-设置',
+  titleKey: 'settings.pageTitle',
   middleware: 'require-auth'
 })
 
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const { isLoggedIn } = useAuthSession()
@@ -41,8 +42,8 @@ watch(isLoggedIn, (loggedIn) => {
       <section class="settings-home-content settings-shell-content">
         <header class="settings-home-header">
           <p>Settings</p>
-          <h1>设置</h1>
-          <span>管理你的公开资料、登录账户和安全设置</span>
+          <h1>{{ t('settings.title') }}</h1>
+          <span>{{ t('settings.lead') }}</span>
         </header>
 
         <div class="settings-entry-grid">
@@ -54,8 +55,8 @@ watch(isLoggedIn, (loggedIn) => {
               <UserRoundCog :size="22" />
             </div>
             <div>
-              <h2>公开资料</h2>
-              <p>修改头像、昵称、简介和其他公开资料。</p>
+              <h2>{{ t('settings.nav.publicProfile') }}</h2>
+              <p>{{ t('settings.entries.publicProfile') }}</p>
             </div>
           </NuxtLink>
 
@@ -67,8 +68,8 @@ watch(isLoggedIn, (loggedIn) => {
               <KeyRound :size="22" />
             </div>
             <div>
-              <h2>账户</h2>
-              <p>管理第三方绑定、邮箱和登录密码。</p>
+              <h2>{{ t('settings.nav.account') }}</h2>
+              <p>{{ t('settings.entries.account') }}</p>
             </div>
           </NuxtLink>
 
@@ -80,8 +81,8 @@ watch(isLoggedIn, (loggedIn) => {
               <LockKeyhole :size="22" />
             </div>
             <div>
-              <h2>隐私设置</h2>
-              <p>控制关系列表、公开内容以及地图位置的可见性。</p>
+              <h2>{{ t('settings.nav.privacy') }}</h2>
+              <p>{{ t('settings.entries.privacy') }}</p>
             </div>
           </NuxtLink>
 
@@ -94,8 +95,8 @@ watch(isLoggedIn, (loggedIn) => {
               <ShieldCheck :size="22" />
             </div>
             <div>
-              <h2>同好认证</h2>
-              <p>提交社区参与证明，解锁私聊与更精确的属地展示。</p>
+              <h2>{{ t('settings.nav.verification') }}</h2>
+              <p>{{ t('settings.entries.verification') }}</p>
             </div>
           </NuxtLink>
         </div>

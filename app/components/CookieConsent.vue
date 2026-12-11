@@ -1,5 +1,13 @@
 <script setup lang="ts">
+import { COOKIE_SETTINGS_MAX_AGE } from '@/composables/ui/useCookieSettings'
+import { useLocaleIntl } from '@/composables/i18n/useContentLocale'
+
+const { t } = useI18n()
+const { formatNumber } = useLocaleIntl()
 const { needsConsent, save } = useCookieSettings()
+
+// Cookie 有效期（天）：与 useCookieSettings 写入的 maxAge 保持同一来源，不写死文案数字。
+const consentDays = computed(() => formatNumber(COOKIE_SETTINGS_MAX_AGE / (60 * 60 * 24)))
 </script>
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
@@ -18,29 +26,29 @@ const { needsConsent, save } = useCookieSettings()
         >
           <div class="cookie-pop-inner">
             <h2 id="cookie-consent-title">
-              我们使用 Cookie
+              {{ t('misc.cookieConsent.title') }}
             </h2>
             <p>
-              男娘网会在这台浏览器里保存少量 Cookie，用来维持登录，并记住你的页面设置。我们不投放广告，也不用 Cookie 跟踪你去过的其他网站。
+              {{ t('misc.cookieConsent.description', { site: t('common.siteName') }) }}
             </p>
             <p>
-              你可以接受全部，或只保留登录所需的必要 Cookie。这个选择会保存大约 400 天，之后仍可在页面底部的 Cookie 里修改。详情见
-              <a href="/protocal/privacyPolicy.html">隐私政策</a>。
+              {{ t('misc.cookieConsent.preferencesNote', { days: consentDays }) }}
+              <a href="/protocal/privacyPolicy.html">{{ t('misc.cookieConsent.privacyPolicy') }}</a>{{ t('misc.cookieConsent.privacySuffix') }}
             </p>
             <ul>
               <li>
                 <div>
-                  <strong>必要 Cookie</strong>
-                  <em>始终开启</em>
+                  <strong>{{ t('misc.cookieConsent.necessaryName') }}</strong>
+                  <em>{{ t('misc.cookieConsent.necessaryState') }}</em>
                 </div>
-                <span>记住登录状态。清掉后需要重新登录，因此不能关闭。</span>
+                <span>{{ t('misc.cookieConsent.necessaryDescription') }}</span>
               </li>
               <li>
                 <div>
-                  <strong>偏好 Cookie</strong>
-                  <em>可选</em>
+                  <strong>{{ t('misc.cookieConsent.preferenceName') }}</strong>
+                  <em>{{ t('misc.cookieConsent.preferenceState') }}</em>
                 </div>
-                <span>记住动态是网格还是列表，以及深色或浅色。关闭后按默认方式显示，不影响浏览和发动态。</span>
+                <span>{{ t('misc.cookieConsent.preferenceDescription') }}</span>
               </li>
             </ul>
             <div class="cookie-pop-actions">
@@ -48,14 +56,14 @@ const { needsConsent, save } = useCookieSettings()
                 type="button"
                 @click="save(false)"
               >
-                仅必要
+                {{ t('misc.cookieConsent.necessaryOnly') }}
               </button>
               <button
                 type="button"
                 class="cookie-pop-accept"
                 @click="save(true)"
               >
-                全部接受
+                {{ t('misc.cookieConsent.acceptAll') }}
               </button>
             </div>
           </div>

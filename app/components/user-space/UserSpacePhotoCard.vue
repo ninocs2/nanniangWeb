@@ -22,6 +22,8 @@ const emit = defineEmits<{
   dragstart: [photo: UserPhoto, event: PointerEvent, card: HTMLElement]
 }>()
 
+const { t } = useI18n()
+
 /* 加载状态留在卡片自己身上：一张图加载完只会重渲染这一张卡片。 */
 const loaded = ref(false)
 const failed = ref(false)
@@ -70,7 +72,7 @@ const handleContextMenu = (event: MouseEvent) => {
     }"
     :data-photo-id="photo.id"
     :style="cardStyle"
-    :title="owner ? '长按或拖动调整顺序' : undefined"
+    :title="owner ? t('space.photos.cardHint') : undefined"
     @dragstart.prevent
     @contextmenu="handleContextMenu"
     @pointerdown="handlePointerDown"
@@ -78,13 +80,13 @@ const handleContextMenu = (event: MouseEvent) => {
     <button
       type="button"
       class="photo-open"
-      :aria-label="`查看第 ${index + 1} 张照片`"
+      :aria-label="t('space.photos.openLabel', { index: index + 1 })"
       :aria-busy="!loaded && !failed"
       @click="emit('open', photo)"
     >
       <img
         :src="photo.url"
-        :alt="`${account} 的照片 ${index + 1}`"
+        :alt="t('space.photos.alt', { account, index: index + 1 })"
         :class="{ 'is-loaded': loaded }"
         decoding="async"
         draggable="false"
@@ -104,8 +106,8 @@ const handleContextMenu = (event: MouseEvent) => {
       v-if="owner"
       type="button"
       class="photo-delete"
-      title="删除照片"
-      aria-label="删除照片"
+      :title="t('space.photos.deleteLabel')"
+      :aria-label="t('space.photos.deleteLabel')"
       @pointerdown.stop
       @click.stop="emit('remove', photo)"
     >

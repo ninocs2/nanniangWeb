@@ -31,6 +31,8 @@ const props = withDefaults(defineProps<{
   commentsPending: false
 })
 
+const { t } = useI18n()
+
 // 网格 8 个骨架、列表 4 个骨架，与合并前各自的数量一致。
 const skeletonCount = computed(() => (props.variant === 'grid' ? 8 : 4))
 </script>
@@ -42,13 +44,13 @@ const skeletonCount = computed(() => (props.variant === 'grid' ? 8 : 4))
     :ref="setContainer"
     class="dynamic-grid"
     :aria-busy="loading || undefined"
-    :aria-label="loading ? '正在加载用户动态' : '用户动态网格'"
+    :aria-label="loading ? t('dynamics.feed.loadingAria') : t('dynamics.feed.gridAria')"
   >
     <span
       v-if="loading"
       class="feed-sr-only"
       role="status"
-    >正在加载用户动态…</span>
+    >{{ t('dynamics.feed.loadingStatus') }}</span>
 
     <template v-if="loading">
       <DynamicFeedSkeleton
@@ -75,13 +77,13 @@ const skeletonCount = computed(() => (props.variant === 'grid' ? 8 : 4))
     v-else
     class="dynamic-list"
     :aria-busy="loading || undefined"
-    :aria-label="loading ? '正在加载用户动态' : '用户动态列表'"
+    :aria-label="loading ? t('dynamics.feed.loadingAria') : t('dynamics.feed.listAria')"
   >
     <span
       v-if="loading"
       class="feed-sr-only"
       role="status"
-    >正在加载用户动态…</span>
+    >{{ t('dynamics.feed.loadingStatus') }}</span>
 
     <template v-if="loading">
       <DynamicFeedSkeleton

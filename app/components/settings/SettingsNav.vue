@@ -6,6 +6,7 @@ import { useVerificationConfig } from '@/api/verification'
 import { useSystemConfig } from '@/api/system'
 import { settingsProfilePreviewKey } from '@/components/settings/profile-preview'
 
+const { t } = useI18n()
 const { session } = useAuthSession()
 const { data: systemConfig } = useSystemConfig()
 const { data: verificationConfig } = useVerificationConfig()
@@ -41,51 +42,51 @@ const bannerPreview = computed(() => preview.value?.bannerUrl.trim() || '')
     <section
       v-if="preview"
       class="profile-preview"
-      aria-label="个人资料预览"
+      :aria-label="t('settings.preview.ariaLabel')"
     >
       <div class="profile-head">
         <div class="profile-banner">
           <img
             v-if="bannerPreview"
             :src="bannerPreview"
-            alt="用户横幅"
+            :alt="t('settings.preview.bannerAlt')"
           >
-          <span v-else>默认横幅未配置</span>
+          <span v-else>{{ t('settings.preview.bannerEmpty') }}</span>
         </div>
         <img
           :src="avatarPreview"
-          :alt="preview.userName || '用户头像'"
+          :alt="preview.userName || t('settings.preview.avatarAlt')"
           class="profile-avatar nn-ring"
         >
       </div>
       <div class="profile-identity">
-        <h2>{{ preview.userName.trim() || '未设置昵称' }}</h2>
+        <h2>{{ preview.userName.trim() || t('settings.preview.nameEmpty') }}</h2>
         <p class="profile-account">
           @{{ preview.account || '—' }}
         </p>
       </div>
       <p class="profile-bio">
-        {{ preview.bio.trim() || '还没有填写个人简介' }}
+        {{ preview.bio.trim() || t('settings.preview.bioEmpty') }}
       </p>
       <dl class="profile-details">
         <div>
-          <dt>绑定邮箱</dt>
+          <dt>{{ t('settings.preview.email') }}</dt>
           <dd>{{ preview.email || '—' }}</dd>
         </div>
         <div>
-          <dt>生日</dt>
-          <dd>{{ preview.birthday || '未设置' }}</dd>
+          <dt>{{ t('settings.preview.birthday') }}</dt>
+          <dd>{{ preview.birthday || t('settings.preview.notSet') }}</dd>
         </div>
         <div>
-          <dt>性取向</dt>
-          <dd>{{ preview.sexualOrientation || '未设置' }}</dd>
+          <dt>{{ t('settings.preview.orientation') }}</dt>
+          <dd>{{ preview.sexualOrientation || t('settings.preview.notSet') }}</dd>
         </div>
       </dl>
     </section>
 
     <nav
       class="settings-nav"
-      aria-label="设置导航"
+      :aria-label="t('settings.nav.ariaLabel')"
     >
       <NuxtLink
         to="/settings/public-profile"
@@ -93,7 +94,7 @@ const bannerPreview = computed(() => preview.value?.bannerUrl.trim() || '')
         active-class="active"
       >
         <UserRoundCog :size="18" />
-        <span>公开资料</span>
+        <span>{{ t('settings.nav.publicProfile') }}</span>
       </NuxtLink>
       <NuxtLink
         to="/settings/account"
@@ -101,7 +102,7 @@ const bannerPreview = computed(() => preview.value?.bannerUrl.trim() || '')
         active-class="active"
       >
         <KeyRound :size="18" />
-        <span>账户</span>
+        <span>{{ t('settings.nav.account') }}</span>
       </NuxtLink>
       <NuxtLink
         to="/settings/privacy"
@@ -109,7 +110,7 @@ const bannerPreview = computed(() => preview.value?.bannerUrl.trim() || '')
         active-class="active"
       >
         <LockKeyhole :size="18" />
-        <span>隐私设置</span>
+        <span>{{ t('settings.nav.privacy') }}</span>
       </NuxtLink>
       <NuxtLink
         v-if="verificationEnabled"
@@ -118,7 +119,7 @@ const bannerPreview = computed(() => preview.value?.bannerUrl.trim() || '')
         active-class="active"
       >
         <ShieldCheck :size="18" />
-        <span>同好认证</span>
+        <span>{{ t('settings.nav.verification') }}</span>
       </NuxtLink>
     </nav>
   </aside>

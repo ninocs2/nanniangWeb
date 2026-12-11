@@ -1,0 +1,83 @@
+{
+  "dmaTitle": "宇宙基地",
+  "taffy": {
+    "backgroundAlt": "ログイン背景",
+    "welcomeTitle": "Femboy サンクチュアリへようこそ",
+    "welcomeSubtitle": "Welcome to the Femboy Sanctuary!",
+    "divider": "または",
+    "oauth": {
+      "continue": "{provider} で続ける",
+      "redirecting": "{provider} へ移動しています…",
+      "openFailed": "{provider} のログインページを開けませんでした",
+      "nonceExpired": "{provider} のログイン要求の有効期限が切れました。もう一度ログインしてください",
+      "loginFailed": "{provider} でのログインに失敗しました",
+      "loginFailedRetry": "{provider} でのログインに失敗しました。もう一度お試しください",
+      "loginSuccess": "{provider} でログインしました",
+      "loginSuccessRevoked": "{provider} でログインしました。退会申請は取り消されました",
+      "responseInvalid": "外部ログインの応答が不正です",
+      "accountCreated": "{provider} のアカウントを作成しました",
+      "thirdParty": "外部サービス"
+    },
+    "socialNote": "「簡体字圏」の外部ログインには対応していません。もう懲りました（",
+    "agreementPrefix": "ログインすると、以下に同意したものとみなされます：",
+    "registerClosed": "新規登録は現在受け付けていません",
+    "alreadySignedIn": "ログイン済みです",
+    "alreadySignedInHint": "ログインページを再度開く必要はありません。ホームへ戻ります…",
+    "alreadySignedInToast": "ログイン済みです。ログインページを再度開く必要はありません",
+    "typewriter": {
+      "line1": "先生〜おかえりなさい！",
+      "line2": "すばらしいことは、もうすぐ起きると信じていよう！",
+      "line3": "すべての奇跡のはじまり",
+      "line4": "テクノロジーは高みにあるものではなく、人々に奉仕するものだ。——雷軍"
+    }
+  },
+  "challenge": {
+    "kicker": "本人確認",
+    "title": "本人確認をお願いします",
+    "loading": "Geetest を読み込んでいます…",
+    "verifying": "認証結果を確認しています…",
+    "retry": "もう一度確認",
+    "errorVerifyRejected": "Geetest の認証に失敗しました",
+    "errorVerifyFailed": "Geetest の認証に失敗しました。もう一度お試しください",
+    "errorLoadFailed": "Geetest の読み込みに失敗しました。ネットワークを確認して再試行してください",
+    "errorNotReady": "Geetest の準備ができていません。しばらくしてからお試しください"
+  },
+  "df": {
+    "connection": "接続",
+    "speed": "速度",
+    "conn": {
+      "idle": "未接続",
+      "connecting": "接続中",
+      "ready": "接続済み",
+      "error": "接続失敗"
+    },
+    "fullscreen": "全画面",
+    "lockHint": "視点はロック中です · 下の「自由視点」でドラッグ操作を再開できます",
+    "loading": "宇宙基地のタイルを読み込んでいます…",
+    "tokenPlaceholder": "Token を入力",
+    "tokenSubmit": "Token で接続",
+    "freeView": "自由視点",
+    "resetView": "視点をリセット",
+    "settings": "設定",
+    "closeSettings": "設定を閉じる",
+    "mapSwitch": "マップ切り替え",
+    "tileSource": "タイルソース",
+    "display": "表示",
+    "tacticalGrid": "タクティカルグリッド",
+    "readout": "座標表示",
+    "smoothZoom": "スムーズズーム",
+    "controls": "操作",
+    "keys": {
+      "drag": "ドラッグ",
+      "pan": "で移動",
+      "wheel": "ホイール",
+      "zoom": "でズーム",
+      "shiftDrag": "ドラッグで回転",
+      "arrows": "矢印キー",
+      "move": "で移動",
+      "rotate": "回転",
+      "reset": "リセット",
+      "free": "自由視点"
+    }
+  }
+}

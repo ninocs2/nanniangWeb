@@ -8,6 +8,9 @@ const props = defineProps<{
   priority?: boolean
 }>()
 
+const { t } = useI18n()
+const { formatNumber } = useLocaleIntl()
+
 const imageIndex = ref(0)
 const imageLoaded = ref(false)
 const inViewport = ref(false)
@@ -31,8 +34,8 @@ const showImageSkeleton = computed(() => (
 ))
 const presenceText = computed(() => (
   props.circle.memberCount > 0
-    ? `${props.circle.memberCount} 个人在屋里`
-    : '还没人说话，你先来'
+    ? t('circles.card.presence', { count: formatNumber(props.circle.memberCount) })
+    : t('circles.card.presenceEmpty')
 ))
 
 const advanceImage = () => {

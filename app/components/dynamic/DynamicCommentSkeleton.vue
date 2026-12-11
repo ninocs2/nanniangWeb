@@ -5,6 +5,8 @@ withDefaults(defineProps<{
 }>(), {
   count: 3
 })
+
+const { t } = useI18n()
 </script>
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
@@ -13,9 +15,9 @@ withDefaults(defineProps<{
     class="comment-skeleton-list"
     role="status"
     aria-busy="true"
-    aria-label="正在加载评论"
+    :aria-label="t('dynamics.comment.loadingAria')"
   >
-    <span class="skeleton-sr-only">正在加载评论…</span>
+    <span class="skeleton-sr-only">{{ t('dynamics.comment.loadingStatus') }}</span>
     <article
       v-for="index in count"
       :key="index"

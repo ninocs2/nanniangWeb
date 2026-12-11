@@ -1,0 +1,68 @@
+{
+  "brandHome": "男娘网首页",
+  "menuLabel": "侧边菜单",
+  "mobileMenuLabel": "移动端主导航",
+  "accountMenu": "账户菜单",
+  "items": {
+    "home": "首页",
+    "dynamics": "动态",
+    "discover": "发现",
+    "circles": "同好",
+    "people": "人物志",
+    "map": "聚集地-地区分布",
+    "notifications": "消息",
+    "chat": "私聊"
+  },
+  "publish": "发动态",
+  "login": "登录",
+  "logout": "登出",
+  "settings": "设置",
+  "more": "更多",
+  "search": "搜索",
+  "guest": "访客",
+  "guestGreeting": "你好，访客",
+  "userGreeting": "{name} {greeting}",
+  "greeting": {
+    "lateNight": "夜深了",
+    "morning": "早上好",
+    "forenoon": "上午好",
+    "noon": "中午好",
+    "afternoon": "下午好",
+    "evening": "晚上好"
+  },
+  "weather": {
+    "loading": "正在获取天气…",
+    "fallback": "天气加载中…",
+    "unavailable": "天气暂不可用",
+    "loginRequired": "登录后查看天气"
+  },
+  "online": {
+    "guestDesktop": "登录后显示在线人数",
+    "guestMobile": "登录后查看在线人数",
+    "connecting": "在线人数连接中",
+    "connected": "{count} 人在线",
+    "connectingMobile": "在线连接中",
+    "tipConnected": "实时在线连接数",
+    "tipConnecting": "正在连接服务器"
+  },
+  "user": {
+    "current": "当前用户",
+    "loginTip": "未登录",
+    "loginAccount": "登录账户",
+    "viewSpace": "查看{name}的公开空间",
+    "avatarAlt": "{name}的头像",
+    "defaultAvatar": "默认头像",
+    "clickToLogin": "点击登录账户",
+    "accountTip": "{name} (@{account})"
+  },
+  "colorMode": {
+    "light": "浅色模式",
+    "dark": "深色模式",
+    "label": "外观",
+    "system": "跟随系统"
+  },
+  "requiresLogin": "请先登录后再访问",
+  "requiresLoginSuffix": "，需要登录",
+  "loginToUse": "登录后可使用",
+  "unreadCount": "{count} 条未读"
+}

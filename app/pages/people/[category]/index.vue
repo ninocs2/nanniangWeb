@@ -2,29 +2,35 @@
 <script setup lang="ts">
 import { fetchPeopleCategory, type PeopleCategory } from '@/api/people'
 import { useSystemConfig } from '@/api/system'
+import { CONTENT_LOCALES, type ContentLocale } from '@/composables/i18n/useContentLocale'
 import {
   buildPeopleCategorySeo,
-  normalizeSiteBase,
   pickDefaultShareImage
 } from '@/utils/people-seo'
+import { normalizeSiteBase } from '@/utils/site-url'
 
 definePageMeta({
-  title: '人物志分类'
+  titleKey: 'seo.pages.peopleCategory'
 })
 
 const route = useRoute()
+const { t } = useI18n()
+const { contentLocale } = useContentLocale()
 const { $api } = useNuxtApp()
 const { data: systemConfig } = await useSystemConfig()
 
 const categorySlug = String(route.params.category ?? '').trim()
 if (!categorySlug) {
-  throw createError({ statusCode: 404, statusMessage: '分类不存在' })
+  throw createError({ statusCode: 404, statusMessage: t('people.error.categoryNotFound') })
 }
 
+/**
+ * 分类数据按内容语言加载；key 带 locale，切换语言后自动重新请求。
+ */
 const { data, error } = await useAsyncData(
-  `people-category:${categorySlug}`,
-  () => fetchPeopleCategory($api, categorySlug),
-  { server: true, lazy: false }
+  () => `people-category:${categorySlug}:${contentLocale.value}`,
+  () => fetchPeopleCategory($api, categorySlug, contentLocale.value),
+  { server: true, lazy: false, watch: [contentLocale] }
 )
 
 /**
@@ -37,13 +43,15 @@ if (import.meta.server) {
     const statusCode = error.value.statusCode === 404 ? 404 : 502
     throw createError({
       statusCode,
-      statusMessage: statusCode === 404 ? '分类不存在' : '人物志分类加载失败'
+      statusMessage: statusCode === 404
+        ? t('people.error.categoryNotFound')
+        : t('people.error.categoryLoadFailed')
     })
   }
 
   const serverPayload = data.value
   if (!serverPayload || !['0', '200'].includes(String(serverPayload.code)) || !serverPayload.data) {
-    throw createError({ statusCode: 502, statusMessage: '人物志分类数据无效' })
+    throw createError({ statusCode: 502, statusMessage: t('people.error.categoryInvalid') })
   }
 }
 
@@ -69,6 +77,28 @@ const isCanonicalListing = computed(() => {
   return !query.keyword && !query.tag && !query.sort && !query.page
 })
 
+/**
+ * 该分类真实存在的语言版本：原文语言 + 后端确认存在译文的语言。
+ * hreflang 只声明这些，避免为没有译文的页面生成「重复的多语言版本」。
+ */
+const availableLocales = computed<ContentLocale[]>(() => {
+  const current = category.value
+  const available = new Set<ContentLocale>(['zh-CN', contentLocale.value])
+  if (current?.availableLocales) {
+    for (const locale of CONTENT_LOCALES) {
+      if (current.availableLocales.includes(locale)) available.add(locale)
+    }
+  }
+  return CONTENT_LOCALES.filter(locale => available.has(locale))
+})
+
+const seoContext = computed(() => ({
+  locale: contentLocale.value,
+  t,
+  baseUrl: seoBaseUrl,
+  fallbackImage: shareFallback
+}))
+
 const categorySeo = computed(() => {
   const current = category.value
   if (!current) {
@@ -76,24 +106,25 @@ const categorySeo = computed(() => {
     return {
       path: `/people/${encodeURIComponent(categorySlug)}`,
       payload: {
-        title: '人物志分类 - 男娘网',
-        description: '男娘网人物志分类页面正在加载。',
+        title: t('seo.people.loading.categoryTitle'),
+        description: t('seo.people.loading.categoryDescription'),
         image: '',
-        imageAlt: '男娘网人物志',
+        imageAlt: t('seo.people.homeImageAlt'),
         indexable: false
       },
-      ogType: 'website' as const
+      ogType: 'website' as const,
+      locales: availableLocales.value
     }
   }
   const seoPayload = buildPeopleCategorySeo(current, {
-    baseUrl: seoBaseUrl,
-    fallbackImage: shareFallback,
+    ...seoContext.value,
     indexable: isCanonicalListing.value
   })
   return {
     path: `/people/${encodeURIComponent(current.slug)}`,
     payload: seoPayload,
-    ogType: 'website' as const
+    ogType: 'website' as const,
+    locales: availableLocales.value
   }
 })
 
@@ -109,9 +140,9 @@ usePeopleSeo(() => categorySeo.value)
     />
     <PeopleEmpty
       v-else
-      title="分类正在加载"
-      :description="error ? '分类没有加载成功，请稍后重试或刷新页面。' : '正在读取分类数据…'"
-      :action-label="error ? '重新加载' : ''"
+      :title="t('people.loading.categoryTitle')"
+      :description="error ? t('people.loading.categoryErrorDescription') : t('people.loading.categoryDescription')"
+      :action-label="error ? t('people.loading.reload') : ''"
       :variant="error ? 'error' : 'empty'"
       @action="$router.go(0)"
     />

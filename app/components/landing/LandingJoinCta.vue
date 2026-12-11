@@ -5,6 +5,8 @@ import { ArrowRight } from 'lucide-vue-next'
 defineProps<{
   joinTo: RouteLocationRaw
 }>()
+
+const { t } = useI18n()
 </script>
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
@@ -25,16 +27,16 @@ defineProps<{
         <p class="cta__eyebrow">
           <span class="cta__index">07</span>
           <span class="cta__eyebrow-line" />
-          <span>加入社区 · JOIN</span>
+          <span>{{ t('landing.cta.eyebrow') }}</span>
         </p>
 
         <h2 id="home-cta-title">
-          <span>故事还在继续，</span>
-          <span>等你加入。</span>
+          <span>{{ t('landing.cta.titleLead') }}</span>
+          <span>{{ t('landing.cta.titleAccent') }}</span>
         </h2>
 
         <p class="cta__desc">
-          认识同好，分享生活，探索属于自己的兴趣世界。
+          {{ t('landing.cta.description') }}
         </p>
 
         <div class="cta__actions">
@@ -42,7 +44,7 @@ defineProps<{
             :to="joinTo"
             class="cta__btn cta__btn--solid"
           >
-            加入男娘网
+            {{ t('landing.cta.join', { site: t('common.siteName') }) }}
             <ArrowRight
               :size="16"
               aria-hidden="true"
@@ -52,14 +54,14 @@ defineProps<{
             to="/circles"
             class="cta__btn cta__btn--ghost"
           >
-            探索兴趣圈
+            {{ t('landing.cta.explore') }}
           </NuxtLink>
         </div>
 
         <span
           class="cta__word"
           aria-hidden="true"
-        >男娘网</span>
+        >{{ t('common.siteName') }}</span>
       </div>
     </div>
   </section>

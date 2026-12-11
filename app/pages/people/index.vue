@@ -6,30 +6,41 @@ import {
   type PeopleCategory
 } from '@/api/people'
 import { useSystemConfig } from '@/api/system'
+import { CONTENT_LOCALES, type ContentLocale } from '@/composables/i18n/useContentLocale'
 import {
   buildPeopleHomeJsonLd,
   buildPeopleHomeSeo,
-  normalizeSiteBase,
   pickDefaultShareImage
 } from '@/utils/people-seo'
+import { normalizeSiteBase } from '@/utils/site-url'
 
 definePageMeta({
-  title: '人物志'
+  titleKey: 'seo.pages.people'
 })
 
+const { t } = useI18n()
+const { contentLocale } = useContentLocale()
+const { formatNumber } = useLocaleIntl()
 const { $api } = useNuxtApp()
 const { data: systemConfig } = await useSystemConfig()
 
+/**
+ * 数据按内容语言加载：key 里带 locale，切换语言后自动重新请求，
+ * 不会继续展示上一门语言的人物志内容。
+ */
 const {
   data: categories,
   status,
   error,
   refresh
 } = await useAsyncData(
-  'people-categories',
-  () => fetchPeopleCategories($api)
-    .then(response => unwrapPeopleData<PeopleCategory[]>(response, '分类加载失败')),
-  { default: () => [] as PeopleCategory[] }
+  () => `people-categories-${contentLocale.value}`,
+  () => fetchPeopleCategories($api, contentLocale.value)
+    .then(response => unwrapPeopleData<PeopleCategory[]>(
+      response,
+      t('people.home.errorDescription')
+    )),
+  { default: () => [] as PeopleCategory[], watch: [contentLocale] }
 )
 
 const loading = computed(() => status.value === 'pending' && !categories.value.length)
@@ -48,16 +59,27 @@ const totalTags = computed(() => {
 })
 
 const stats = computed(() => [
-  { label: '分类', value: categories.value.length },
-  { label: '收录人物', value: totalPeople.value },
-  { label: '档案记录', value: totalEvents.value },
-  { label: '标签', value: totalTags.value }
+  { label: t('people.home.stats.categories'), value: categories.value.length },
+  { label: t('people.home.stats.persons'), value: totalPeople.value },
+  { label: t('people.home.stats.records'), value: totalEvents.value },
+  { label: t('people.home.stats.tags'), value: totalTags.value }
 ])
 
-function formatCount(value: number) {
-  if (!Number.isFinite(value) || value <= 0) return '0'
-  return new Intl.NumberFormat('zh-CN').format(value)
-}
+/** 首页在哪些语言下真的有内容：原文语言 + 至少一个分类存在译文的语言。 */
+const availableLocales = computed<ContentLocale[]>(() => {
+  const available = new Set<ContentLocale>(['zh-CN', contentLocale.value])
+  for (const category of categories.value) {
+    for (const locale of CONTENT_LOCALES) {
+      if (category.availableLocales?.includes(locale)) available.add(locale)
+    }
+  }
+  return CONTENT_LOCALES.filter(locale => available.has(locale))
+})
+
+/** 首页聚合了多个分类，只要有一个分类缺译文就给出整体提示。 */
+const anyUntranslated = computed(() => (
+  categories.value.length > 0 && categories.value.some(category => !category.translated)
+))
 
 const runtimeConfig = useRuntimeConfig()
 const requestUrl = useRequestURL()
@@ -65,16 +87,21 @@ const seoBaseUrl = normalizeSiteBase(runtimeConfig.public.siteUrl)
   || normalizeSiteBase(requestUrl.origin)
 const shareFallback = pickDefaultShareImage(systemConfig.value)
 
+const seoContext = computed(() => ({
+  locale: contentLocale.value,
+  t,
+  baseUrl: seoBaseUrl,
+  fallbackImage: shareFallback
+}))
+
 const homeSeo = computed(() => {
-  const payload = buildPeopleHomeSeo(categories.value, {
-    baseUrl: seoBaseUrl,
-    fallbackImage: shareFallback
-  })
+  const payload = buildPeopleHomeSeo(categories.value, seoContext.value)
   return {
     path: '/people',
     payload,
     ogType: 'website' as const,
-    jsonLd: buildPeopleHomeJsonLd(categories.value, seoBaseUrl, payload)
+    locales: availableLocales.value,
+    jsonLd: buildPeopleHomeJsonLd(categories.value, seoContext.value, payload)
   }
 })
 
@@ -89,18 +116,17 @@ usePeopleSeo(() => homeSeo.value)
       data-reveal
     >
       <p class="people-kicker">
-        PEOPLE ARCHIVE
+        {{ t('people.home.kicker') }}
       </p>
       <h1 class="people-page-title">
-        人物志
+        {{ t('people.home.title') }}
       </h1>
       <span
         class="people-home-rule"
         aria-hidden="true"
       />
       <p class="people-lede">
-        把人物当成档案来做。分类是一条线索，条目是时间线，
-        每条记录尽量带上出处，并把「已证实事实」「公开评论」「未经证实」分开写。
+        {{ t('people.home.lede') }}
       </p>
 
       <dl class="people-home-stats">
@@ -109,27 +135,36 @@ usePeopleSeo(() => homeSeo.value)
           :key="item.label"
         >
           <dt>{{ item.label }}</dt>
-          <dd>{{ formatCount(item.value) }}</dd>
+          <dd>{{ formatNumber(item.value) }}</dd>
         </div>
       </dl>
     </header>
+
+    <ContentLocaleNotice
+      :translated="!anyUntranslated"
+      :locale="contentLocale"
+    />
 
     <section class="people-section">
       <div
         class="people-section-head"
         data-reveal
       >
-        <h2>分类索引</h2>
+        <h2>{{ t('people.home.sectionTitle') }}</h2>
         <span class="people-section-aside">
-          <template v-if="loading">正在读取分类…</template>
-          <template v-else>共 {{ formatCount(categories.length) }} 个分类，点击进入查看收录人物</template>
+          <template v-if="loading">
+            {{ t('people.home.loadingAside') }}
+          </template>
+          <template v-else>
+            {{ t('people.home.countAside', { count: formatNumber(categories.length) }) }}
+          </template>
         </span>
       </div>
 
       <div
         v-if="loading"
         class="people-home-grid"
-        aria-label="正在加载分类"
+        :aria-label="t('people.home.loadingAria')"
       >
         <div
           v-for="index in 5"
@@ -147,16 +182,16 @@ usePeopleSeo(() => homeSeo.value)
       <PeopleEmpty
         v-else-if="error"
         variant="error"
-        title="分类索引没能打开"
-        description="后端接口暂时没有响应，稍后可以再试一次。"
-        action-label="重新加载"
+        :title="t('people.home.errorTitle')"
+        :description="t('people.home.errorDescription')"
+        :action-label="t('people.home.reload')"
         @action="refresh()"
       />
 
       <PeopleEmpty
         v-else-if="!categories.length"
-        title="还没有可展示的分类"
-        description="等第一批档案整理完成，这里会出现分类索引。"
+        :title="t('people.home.emptyTitle')"
+        :description="t('people.home.emptyDescription')"
       />
 
       <div
@@ -177,10 +212,22 @@ usePeopleSeo(() => homeSeo.value)
       class="people-home-foot"
       data-reveal
     >
-      <p class="people-note">
-        档案中的争议内容按三级标注可信度：<strong>已证实事实</strong>需有可核查来源，
-        <strong>公开评论</strong>只代表公开发表的说法，<strong>未经证实</strong>的信息仅作待查线索保留，不作为事实呈现。
-      </p>
+      <i18n-t
+        keypath="people.home.footNote"
+        tag="p"
+        class="people-note"
+        scope="global"
+      >
+        <template #fact>
+          <strong>{{ t('people.verification.fact') }}</strong>
+        </template>
+        <template #statement>
+          <strong>{{ t('people.verification.statement') }}</strong>
+        </template>
+        <template #unverified>
+          <strong>{{ t('people.verification.unverified') }}</strong>
+        </template>
+      </i18n-t>
     </footer>
   </PeopleShell>
 </template>

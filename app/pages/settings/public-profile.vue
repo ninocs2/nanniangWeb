@@ -18,10 +18,11 @@ import SettingsNav from '@/components/settings/SettingsNav.vue'
 import { settingsProfilePreviewKey } from '@/components/settings/profile-preview'
 
 definePageMeta({
-  title: '账户-公开资料',
+  titleKey: 'settings.profile.pageTitle',
   middleware: 'require-auth'
 })
 
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const { $api } = useNuxtApp()
@@ -121,7 +122,7 @@ const commitUploadedAsset = async (
   type: 'avatar' | 'banner'
 ) => {
   if (!userInfo.value || !session.value || !accessToken.value) {
-    throw new Error('登录状态已失效')
+    throw new Error(t('settings.profile.errors.sessionExpired'))
   }
 
   const response = await updateCurrentUserProfile($api, accessToken.value, profilePayload({
@@ -133,7 +134,7 @@ const commitUploadedAsset = async (
     bannerAssetId: type === 'banner' ? asset.assetId : null
   }))
   if (!isAuthSuccess(response) || !response.data) {
-    throw new Error(response.message || response.msg || '图片保存失败')
+    throw new Error(response.message || response.msg || t('settings.profile.errors.imageSave'))
   }
 
   preserveFormOnNextUserSync = true
@@ -147,11 +148,11 @@ const commitUploadedAsset = async (
 
 const validateImage = (file: File) => {
   if (!/^image\/(png|jpeg|webp|gif)$/i.test(file.type)) {
-    alertService.warning('仅支持 PNG、JPEG、WebP、GIF 图片')
+    alertService.warning(t('settings.profile.toast.imageType'))
     return false
   }
   if (file.size > 20 * 1024 * 1024) {
-    alertService.warning('图片不能超过 20MB')
+    alertService.warning(t('settings.profile.toast.imageSize'))
     return false
   }
   return true
@@ -171,14 +172,16 @@ const handleUploadedAsset = async (
       ? await uploadCurrentUserAvatar($api, accessToken.value, file)
       : await uploadCurrentUserBanner($api, accessToken.value, file)
     if (!isAuthSuccess(response) || !response.data) {
-      throw new Error(response.message || response.msg || '图片上传失败')
+      throw new Error(response.message || response.msg || t('settings.profile.errors.imageUpload'))
     }
     uploadedAsset = response.data
     await commitUploadedAsset(uploadedAsset, type)
-    alertService.success(type === 'avatar' ? '头像已保存' : '横幅已保存')
+    alertService.success(type === 'avatar'
+      ? t('settings.profile.toast.avatarSaved')
+      : t('settings.profile.toast.bannerSaved'))
   } catch {
     if (uploadedAsset) await discardAsset(uploadedAsset.assetId)
-    alertService.error('图片上传或保存失败，请稍后重试')
+    alertService.error(t('settings.profile.toast.imageFailed'))
   } finally {
     uploading.value = false
   }
@@ -239,15 +242,15 @@ const handleSubmit = async () => {
   }
   const userName = form.userName.trim()
   if (!userName) {
-    alertService.warning('昵称不能为空')
+    alertService.warning(t('settings.profile.toast.nicknameRequired'))
     return
   }
   if (userName.length > 64) {
-    alertService.warning('昵称不能超过 64 个字符')
+    alertService.warning(t('settings.profile.toast.nicknameTooLong'))
     return
   }
   if (form.bio.trim().length > 500) {
-    alertService.warning('个人简介不能超过 500 个字符')
+    alertService.warning(t('settings.profile.toast.bioTooLong'))
     return
   }
 
@@ -262,14 +265,14 @@ const handleSubmit = async () => {
       sexualOrientation: form.sexualOrientation.trim()
     }))
     if (!isAuthSuccess(response) || !response.data) {
-      throw new Error(response.message || response.msg || '账户资料保存失败')
+      throw new Error(response.message || response.msg || t('settings.profile.errors.profileSave'))
     }
     setSession({
       ...session.value,
       user: response.data
     })
     fillForm()
-    alertService.success('账户资料已保存')
+    alertService.success(t('settings.profile.toast.saved'))
   } catch {
     // 全局 $api 已展示服务端错误。
   } finally {
@@ -295,8 +298,8 @@ const handleSubmit = async () => {
 
         <header class="settings-header">
           <p>Profile</p>
-          <h1>公开资料</h1>
-          <span>编辑你在网站上公开展示的个人资料</span>
+          <h1>{{ t('settings.profile.title') }}</h1>
+          <span>{{ t('settings.profile.lead') }}</span>
         </header>
 
         <div class="account-layout">
@@ -305,16 +308,16 @@ const handleSubmit = async () => {
             @submit.prevent="handleSubmit"
           >
             <div class="form-heading">
-              <h2>编辑资料</h2>
-              <p>头像和横幅上传后自动保存，其他文字资料点击保存后更新</p>
+              <h2>{{ t('settings.profile.formTitle') }}</h2>
+              <p>{{ t('settings.profile.formLead') }}</p>
             </div>
 
             <section class="avatar-section">
               <div class="avatar-copy">
                 <div class="media-setting-row">
                   <div class="media-setting-copy">
-                    <h3><Camera :size="17" />头像</h3>
-                    <p>拖动或缩放图片，确认裁剪后立即保存。导出为 1:1，不超过 2MB。</p>
+                    <h3><Camera :size="17" />{{ t('settings.profile.avatarTitle') }}</h3>
+                    <p>{{ t('settings.profile.avatarLead') }}</p>
                   </div>
                   <input
                     ref="avatarInput"
@@ -329,16 +332,16 @@ const handleSubmit = async () => {
                     :disabled="imageBusy || saving"
                     @click="chooseAvatar"
                   >
-                    {{ avatarUploading ? '保存中…' : '更换头像' }}
+                    {{ avatarUploading ? t('common.saving') : t('settings.profile.avatarChange') }}
                   </button>
                 </div>
                 <div class="media-setting-row banner-heading">
                   <div class="media-setting-copy">
                     <h3>
                       <Camera :size="17" />
-                      横幅
+                      {{ t('settings.profile.bannerTitle') }}
                     </h3>
-                    <p>选择图片后自动上传并保存。</p>
+                    <p>{{ t('settings.profile.bannerLead') }}</p>
                   </div>
                   <input
                     ref="bannerInput"
@@ -353,7 +356,7 @@ const handleSubmit = async () => {
                     :disabled="imageBusy || saving"
                     @click="chooseBanner"
                   >
-                    {{ bannerUploading ? '保存中…' : '更换横幅' }}
+                    {{ bannerUploading ? t('common.saving') : t('settings.profile.bannerChange') }}
                   </button>
                 </div>
               </div>
@@ -363,7 +366,7 @@ const handleSubmit = async () => {
               for="settings-name"
               class="form-field"
             >
-              <span class="field-label"><UserRound :size="15" />昵称</span>
+              <span class="field-label"><UserRound :size="15" />{{ t('settings.profile.nickname') }}</span>
               <input
                 id="settings-name"
                 v-model="form.userName"
@@ -379,7 +382,7 @@ const handleSubmit = async () => {
               for="settings-birthday"
               class="form-field"
             >
-              <span class="field-label">生日</span>
+              <span class="field-label">{{ t('settings.profile.birthday') }}</span>
               <input
                 id="settings-birthday"
                 v-model="form.birthday"
@@ -393,14 +396,14 @@ const handleSubmit = async () => {
               for="settings-orientation"
               class="form-field"
             >
-              <span class="field-label">性取向</span>
+              <span class="field-label">{{ t('settings.profile.orientation') }}</span>
               <input
                 id="settings-orientation"
                 v-model="form.sexualOrientation"
                 type="text"
                 class="text-input"
                 maxlength="32"
-                placeholder="请输入"
+                :placeholder="t('settings.profile.orientationPlaceholder')"
                 :disabled="saving"
               >
             </label>
@@ -409,7 +412,7 @@ const handleSubmit = async () => {
               for="settings-bio"
               class="form-field"
             >
-              <span class="field-label">个人简介</span>
+              <span class="field-label">{{ t('settings.profile.bio') }}</span>
               <textarea
                 id="settings-bio"
                 ref="bioTextarea"
@@ -417,21 +420,21 @@ const handleSubmit = async () => {
                 class="text-input bio-input"
                 maxlength="500"
                 rows="5"
-                placeholder="介绍一下自己吧"
+                :placeholder="t('settings.profile.bioPlaceholder')"
                 :disabled="saving"
               />
-              <small>{{ form.bio.length }}/500</small>
+              <small>{{ t('settings.profile.bioCounter', { count: form.bio.length }) }}</small>
             </label>
 
             <div class="form-actions">
-              <p><Mail :size="15" />账户不支持修改</p>
+              <p><Mail :size="15" />{{ t('settings.profile.accountLocked') }}</p>
               <button
                 type="submit"
                 class="save-btn"
                 :disabled="saving || imageBusy"
               >
                 <Save :size="17" />
-                {{ saving ? '保存中…' : '保存资料' }}
+                {{ saving ? t('common.saving') : t('settings.profile.submit') }}
               </button>
             </div>
           </form>

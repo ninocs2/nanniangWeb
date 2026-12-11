@@ -1,0 +1,205 @@
+{
+  "seo": {
+    "description": "男娘网是一个属于兴趣、分享与真实连接的社区。分享动态、探索兴趣圈、查看社区聚集地，也可以在人物志里翻阅各圈子的档案。",
+    "ogTitle": "男娘网 · 不必成为谁，做自己就好。"
+  },
+  "brand": {
+    "community": "COMMUNITY"
+  },
+  "media": {
+    "video": "视频",
+    "image": "社区图片",
+    "imageAlt": "社区动态图片",
+    "videoThumbnailAlt": "社区动态视频缩略图",
+    "postImageAlt": "动态图片",
+    "postVideoAlt": "动态视频缩略图",
+    "circleImageAlt": "{name}兴趣圈图片",
+    "circleImageFallbackAlt": "兴趣圈图片",
+    "avatarAlt": "{name}的头像"
+  },
+  "errors": {
+    "feed": "公开动态加载失败",
+    "categories": "人物志分类加载失败"
+  },
+  "masthead": {
+    "publish": "发动态",
+    "join": "加入社区"
+  },
+  "hero": {
+    "titleLead": "不必成为谁，",
+    "titleAccent": "做自己就好。",
+    "lede": "一个属于兴趣、分享与真实连接的社区。记录生活，探索同好，让每一种兴趣都能找到共鸣。",
+    "explore": "探索社区",
+    "join": "加入我们",
+    "caption": "来自社区",
+    "captionWithAccount": "来自社区 · {account}",
+    "collageLabel": "社区图片拼贴",
+    "visualNote": "真实社区内容 · 公开动态",
+    "frames": {
+      "scene": "社区现场",
+      "interests": "兴趣切片",
+      "life": "生活记录"
+    }
+  },
+  "manifesto": {
+    "eyebrow": "品牌理念 · MANIFESTO",
+    "titleLead": "每一种真实的自己，",
+    "titleAccent": "都值得被看见。",
+    "text": "在这里，分享生活、探索兴趣、寻找同好，让每一种兴趣都能找到共鸣。",
+    "principles": {
+      "freedom": {
+        "title": "自由表达",
+        "note": "不必解释，也不必迎合。"
+      },
+      "identity": {
+        "title": "真实自我",
+        "note": "照片、文字和心情，都可以是现在的你。"
+      },
+      "respect": {
+        "title": "尊重与包容",
+        "note": "不同的兴趣和身份，在这里都被认真对待。"
+      }
+    }
+  },
+  "showcase": {
+    "eyebrow": "核心功能 · CAPABILITIES",
+    "title": "在这里，你可以做三件事。",
+    "hint": "记录 · 同频 · 靠近",
+    "features": {
+      "moments": {
+        "label": "动态分享 / MOMENTS",
+        "title": "记录每一个值得分享的瞬间。",
+        "description": "分享照片、视频和生活动态，与社区里的朋友交流。",
+        "link": "进入动态"
+      },
+      "circles": {
+        "label": "兴趣圈子 / CIRCLES",
+        "title": "找到与你同频的人。",
+        "description": "从 Kigurumi、VRChat、Cosplay 到摄影、游戏和音乐，找到与你拥有共同兴趣的人。",
+        "link": "进入兴趣圈"
+      },
+      "atlas": {
+        "label": "社区聚集地 / ATLAS",
+        "title": "看看同好都在哪里。",
+        "description": "通过公开的位置聚合数据，了解社区成员的大致分布，发现更多连接的可能。",
+        "link": "打开聚集地",
+        "gridLabel": "聚合网格"
+      }
+    },
+    "fallbackInterests": {
+      "kigurumi": "Kigurumi",
+      "vrchat": "VRChat",
+      "cosplay": "Cosplay",
+      "photography": "摄影",
+      "gaming": "游戏",
+      "music": "音乐"
+    }
+  },
+  "stories": {
+    "eyebrow": "社区现场 · STORIES",
+    "title": "这里，每天都有新的故事。",
+    "all": "全部动态",
+    "failed": "公开动态暂时读不到。",
+    "failedLink": "去动态页看看",
+    "empty": "还没有人分享公开动态。",
+    "emptyLink": "去发第一条",
+    "mediaOnly": "这条动态只分享了图片或视频。",
+    "mediaOnlyShort": "分享了图片或视频。",
+    "viewStory": "看这条动态"
+  },
+  "archive": {
+    "eyebrow": "人物志 · PEOPLE ARCHIVE",
+    "titleLead": "每个圈子里，",
+    "titleAccent": "都有几个神人。",
+    "hint": "档案 · 出处 · 可信度",
+    "description": "人物志把各圈子里被反复提起的人收进同一份档案：他们做过什么、被谁记住、哪些说法有出处。分类按圈子划分，每条记录都标注可信度——传闻和事实分开写。",
+    "legendLabel": "记录可信度分级",
+    "legend": {
+      "fact": {
+        "label": "已证实事实",
+        "note": "有可核查来源"
+      },
+      "statement": {
+        "label": "公开评论",
+        "note": "公开发表的说法"
+      },
+      "unverified": {
+        "label": "未经证实",
+        "note": "仅作待查线索"
+      }
+    },
+    "link": "打开人物志",
+    "sheetLabel": "人物志分类索引",
+    "sheetTitle": "分类索引",
+    "sheetMeta": "{categories} 个分类 · {people} 人已收录",
+    "sheetMetaEmpty": "索引整理中",
+    "rowCount": "{count} 人",
+    "empty": "分类还在整理。可以先打开人物志，看看已经归档的条目。",
+    "viewAll": "查看全部 {count} 个分类"
+  },
+  "atlas": {
+    "eyebrow": "社区聚集地 · ATLAS",
+    "title": "让兴趣连接更近一点。",
+    "description": "公开位置会汇成一片片区域。看到的是社区的大致分布，而不是某一个人的坐标。",
+    "cta": "打开聚集地",
+    "empty": "还没有公开的聚合位置",
+    "viewLabel": "聚合视图 / AGGREGATED",
+    "legend": "每个亮点是一个公开网格",
+    "legendMuted": "不含具体坐标"
+  },
+  "stats": {
+    "publicLocationsSuffix": " 人公开了位置",
+    "peopleSharedLabel": "位同好公开了位置",
+    "none": "还没有人公开位置",
+    "aggregatedOnly": "公开位置只以聚合网格展示",
+    "privacyNote": "不显示具体坐标"
+  },
+  "roadmap": {
+    "eyebrow": "正在建设 · BUILDING",
+    "title": "有些能力，还在路上。",
+    "note": "下面这些还没有上线。做好了，会出现在这里。",
+    "status": "开发中",
+    "items": {
+      "dglab": {
+        "title": "郊狼连接 DG-LAB",
+        "note": "把设备和社区账号连接起来。还在开发，暂时还不能用。"
+      },
+      "checkin": {
+        "title": "地图打卡",
+        "note": "去过的地方，以后可以留在聚集地上。"
+      },
+      "more": {
+        "title": "更多兴趣连接",
+        "note": "围绕兴趣的更多连接方式，还在设计。"
+      }
+    }
+  },
+  "cta": {
+    "eyebrow": "加入社区 · JOIN",
+    "titleLead": "故事还在继续，",
+    "titleAccent": "等你加入。",
+    "description": "认识同好，分享生活，探索属于自己的兴趣世界。",
+    "join": "加入{site}",
+    "explore": "探索兴趣圈"
+  },
+  "footer": {
+    "tagline": "一个属于兴趣、分享与真实连接的社区。",
+    "slogan": "不必成为谁，做自己就好。",
+    "communityHeading": "社区",
+    "communityNavLabel": "社区页面",
+    "joinHeading": "加入",
+    "joinNavLabel": "加入社区",
+    "nav": {
+      "home": "首页",
+      "dynamics": "动态",
+      "circles": "兴趣圈",
+      "people": "人物志",
+      "map": "聚集地",
+      "login": "登录",
+      "join": "加入社区",
+      "publish": "发动态"
+    },
+    "copyright": "© {year} {site} · 不必成为谁，做自己就好。",
+    "motto": "SHARE · CONNECT · BE YOURSELF"
+  }
+}

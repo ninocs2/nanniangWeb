@@ -61,6 +61,11 @@ export const DF_LAYERS: MapLayer[] = [
   { key: 'cxjy_4f', name: '潮汐监狱', tag: '4F', group: 'firestorm', minLevel: 2, maxLevel: 4, tileSize: 512, zoom: 4.44, cx: 0.25, cy: 0.219, parent: 'map_cxjy', ext: 'jpg' }
 ]
 
+/**
+ * 注意：图层 name/tag 与分组 title 是游戏内地图与区域的**专有名词**，
+ * 按「品牌名与专有名词不翻译」的约定在四种语言下保持原文，
+ * 因此这里不做 i18n 键化；界面框架文字（HUD、按钮、提示）已在 pages.df.* 中多语言化。
+ */
 /** 把图层按「主图 + 子楼层」分组；数据是静态的，结果可安全缓存。 */
 export function buildMapGroups(layers: MapLayer[] = DF_LAYERS): MapGroup[] {
   const groups: MapGroup[] = [

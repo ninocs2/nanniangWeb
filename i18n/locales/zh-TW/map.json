@@ -1,0 +1,82 @@
+{
+  "pageTitle": "社群-聚集地",
+  "description": "依使用者主動公開的經緯度查看聚集地的精確點位與人數。",
+  "mapLoading": "正在載入高德地圖…",
+  "mapLoadingAria": "正在載入高德地圖",
+  "heatmap": {
+    "title": "聚集地熱力圖",
+    "description": "顏色越亮表示該區域公開位置的使用者越多",
+    "descriptionWithGrid": "顏色越亮表示該區域公開位置的使用者越多，伺服器先以約 {meters} 公尺網格聚合",
+    "stats": {
+      "users": "公開位置使用者",
+      "usersShort": "使用者",
+      "grids": "匿名熱力網格",
+      "gridsShort": "網格",
+      "truncated": "網格較多，僅顯示前 {count} 個"
+    },
+    "locate": {
+      "action": "定位到我的城市",
+      "locating": "定位中…",
+      "showCountry": "顯示全國",
+      "located": "已定位",
+      "currentCity": "目前城市",
+      "sourceBrowser": "瀏覽器定位",
+      "sourceIp": "IP 定位",
+      "failed": "無法辨識所在城市，先看全國熱力圖"
+    },
+    "refresh": "重新整理熱力圖",
+    "refreshing": "重新整理中…",
+    "reload": "重新載入",
+    "legend": {
+      "label": "人數由少到多",
+      "low": "少",
+      "high": "多"
+    },
+    "canvasLabel": "高德熱力圖，顯示匿名網格內公開位置使用者的密度",
+    "loading": "正在載入熱力圖…",
+    "loadFailed": "熱力圖人數載入失敗，請稍後再試",
+    "missingKey": "未設定高德地圖 Key，請在系統設定中設定 amap_key",
+    "mapLoadFailed": "高德地圖載入失敗，請檢查 Key、安全金鑰與網域白名單",
+    "empty": {
+      "title": "還沒有人公開位置",
+      "hint": "在設定裡開啟「在聚集地地圖顯示我的位置」，你的位置會以匿名網格計入熱力圖。"
+    },
+    "note": "進入頁面時會請求一次定位，只用於把地圖移到你所在的城市；熱力圖不顯示個別使用者點位，也不會傳輸真實經緯度。僅統計已開啟「在聚集地地圖顯示我的位置」的正常帳號。"
+  },
+  "picker": {
+    "search": "搜尋附近",
+    "searching": "搜尋中…",
+    "searchPlaceholder": "搜尋目前位置附近的地點",
+    "searchLabel": "搜尋附近地點",
+    "locate": "目前位置",
+    "locating": "定位中…",
+    "distanceMeters": "{distance} 公尺",
+    "untitled": "未命名地點",
+    "geolocationFailed": "無法取得目前位置，可以搜尋地點或點擊地圖選擇",
+    "invalidLocation": "目前位置資料無效",
+    "locateFailed": "定位失敗，請稍後再試",
+    "searchFailed": "附近地點搜尋失敗，請稍後再試",
+    "searchEmpty": "附近找不到相關地點",
+    "missingKey": "未設定高德地圖 Key",
+    "mapLoadFailed": "高德地圖載入失敗，請檢查 Key、安全金鑰與網域白名單",
+    "mapLabel": "高德地圖，可拖曳標記微調動態位置",
+    "hint": "搜尋附近地點，或點擊地圖和拖曳標記選擇位置"
+  },
+  "region": {
+    "eyebrow": "地區篩選",
+    "title": "選擇省、市、區縣",
+    "closeLabel": "關閉地區選擇",
+    "summaryPlaceholder": "請選擇地區，省為必選，市區可不選",
+    "province": "省份",
+    "city": "城市",
+    "district": "區縣",
+    "cityEmpty": "該省沒有更細的城市選項",
+    "cityHint": "請先選擇省份",
+    "districtEmpty": "該市沒有更細的區縣選項",
+    "districtHint": "請先選擇城市",
+    "loading": "正在載入行政區…",
+    "clear": "清除地區",
+    "confirm": "使用此地區",
+    "loadFailed": "行政區清單載入失敗，請稍後再試"
+  }
+}

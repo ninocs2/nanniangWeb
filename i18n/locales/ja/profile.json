@@ -1,0 +1,48 @@
+{
+  "card": {
+    "openAria": "「{name}」のプロフィールを開く",
+    "coverAlt": "「{name}」のカバー画像",
+    "featured": "おすすめ",
+    "tagsAria": "人物タグ",
+    "collectedOn": "収録日 {date}"
+  },
+  "hero": {
+    "crumbAria": "パンくずリスト",
+    "crumbRoot": "人物誌",
+    "backToCategory": "カテゴリーに戻る",
+    "coverAlt": "「{name}」のヘッダー画像",
+    "tagsAria": "人物タグ",
+    "socialAria": "ソーシャルアカウント",
+    "socialLabel": "{label}：{value}",
+    "socialCopyAria": "{label}：{value} をコピー",
+    "socialCopyTitle": "クリックして {label}：{value} をコピー",
+    "copied": "コピーしました",
+    "facts": {
+      "category": "カテゴリー",
+      "occupation": "肩書き",
+      "origin": "地域",
+      "active": "活動期間"
+    }
+  },
+  "timeline": {
+    "empty": "収録された内容はまだありません。",
+    "mediaAlt": "{title} のメディア {index}",
+    "mediaOpenAria": {
+      "video": "{title} の動画 {index} のプレビューを開く",
+      "image": "{title} の画像 {index} のプレビューを開く"
+    },
+    "responseLabel": "当事者側のコメント",
+    "sourcesCount": "出典 {count} 件"
+  },
+  "source": {
+    "eventFrom": "「{title}」より"
+  },
+  "eventType": {
+    "experience": "経歴",
+    "milestone": "主な出来事",
+    "statement": "公表された発言",
+    "work": "作品",
+    "controversy": "公開された論争"
+  },
+  "avatarFallbackGlyph": "人"
+}

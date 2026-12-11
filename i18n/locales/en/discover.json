@@ -1,0 +1,60 @@
+{
+  "pageTitle": "Discover people",
+  "header": {
+    "title": "Discover people",
+    "description": "The recommended tab shows online users first; when that is not enough, people are suggested by activity, followers and nearby distance."
+  },
+  "tabs": {
+    "ariaLabel": "Discovery mode",
+    "recommended": "Recommended",
+    "search": "Search"
+  },
+  "count": {
+    "recommended": "{count} recommended",
+    "users": "{count} people"
+  },
+  "search": {
+    "placeholder": "Search by account, nickname or bio",
+    "inputAria": "Search by account, nickname or bio",
+    "submit": "Search",
+    "submitting": "Searching…",
+    "regionPlaceholder": "Choose province / city / district",
+    "nearby": "Same city"
+  },
+  "notice": {
+    "privacySettings": "Privacy settings"
+  },
+  "errors": {
+    "criteriaRequired": "Enter a keyword, pick a region, or turn on same-city users",
+    "nearbyFailed": "Same-city users could not be loaded. Get your current location in privacy settings first.",
+    "searchFailed": "The user search failed. Please try again later."
+  },
+  "loading": {
+    "connectingOnline": "Connecting to online users…",
+    "searching": "Looking for people…"
+  },
+  "user": {
+    "avatarAlt": "Avatar of {name}",
+    "online": "Online",
+    "followers": "{count} followers",
+    "distance": "{distance} away"
+  },
+  "empty": {
+    "idle": {
+      "title": "Enter a keyword or region to start searching",
+      "description": "You can search by account, nickname, bio, province/city/district, or same-city location."
+    },
+    "nearby": {
+      "title": "No one to recommend yet",
+      "description": "New online, active or nearby users will show up here."
+    },
+    "nearbySearch": {
+      "title": "No one in your city has a public location yet",
+      "description": "Make your location public in privacy settings, or switch to a keyword search."
+    },
+    "noResult": {
+      "title": "No matching users",
+      "description": "Try another keyword or region."
+    }
+  }
+}

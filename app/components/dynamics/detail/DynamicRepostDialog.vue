@@ -42,9 +42,13 @@ const authorName = computed(() => (
   props.dynamic.userName?.trim() || props.dynamic.userAccount
 ))
 
+const { t } = useI18n()
+
 const submitLabel = computed(() => {
-  if (props.submitting) return '处理中…'
-  return props.reposted ? '更新转发' : '转发'
+  if (props.submitting) return t('dynamics.repost.processing')
+  return props.reposted
+    ? t('dynamics.repost.updateSubmit')
+    : t('dynamics.repost.submit')
 })
 
 const requestClose = () => {
@@ -124,16 +128,16 @@ onBeforeUnmount(() => {
           <header class="repost-dialog-header">
             <div class="repost-dialog-heading">
               <h2 id="repost-dialog-title">
-                {{ reposted ? '编辑转发' : '转发动态' }}
+                {{ reposted ? t('dynamics.repost.editTitle') : t('dynamics.repost.title') }}
               </h2>
               <p id="repost-dialog-desc">
-                可以添加自己的想法，转发后会显示在你的用户空间。
+                {{ t('dynamics.repost.description') }}
               </p>
             </div>
             <button
               type="button"
               class="repost-dialog-close"
-              aria-label="关闭转发窗口"
+              :aria-label="t('dynamics.repost.closeAria')"
               :disabled="submitting"
               @click="requestClose"
             >
@@ -147,7 +151,7 @@ onBeforeUnmount(() => {
           <div class="repost-quote-preview">
             <img
               :src="dynamic.userAvatarUrl || defaultAvatar"
-              :alt="`${authorName}的头像`"
+              :alt="t('dynamics.user.avatarAlt', { name: authorName })"
               width="36"
               height="36"
               decoding="async"
@@ -157,7 +161,7 @@ onBeforeUnmount(() => {
                 <strong>{{ authorName }}</strong>
                 <small>@{{ dynamic.userAccount }}</small>
               </span>
-              <p>{{ dynamic.content || '这条动态没有文字内容。' }}</p>
+              <p>{{ dynamic.content || t('dynamics.repost.quoteEmpty') }}</p>
             </div>
           </div>
 
@@ -166,8 +170,8 @@ onBeforeUnmount(() => {
             v-model="draft"
             rows="5"
             :maxlength="limit"
-            placeholder="说说你的想法…"
-            aria-label="转发想法"
+            :placeholder="t('dynamics.repost.placeholder')"
+            :aria-label="t('dynamics.repost.ariaLabel')"
             :disabled="submitting"
           />
 
@@ -179,7 +183,7 @@ onBeforeUnmount(() => {
               :disabled="submitting"
               @click="emit('remove')"
             >
-              撤销转发
+              {{ t('dynamics.repost.remove') }}
             </button>
             <span class="repost-count">{{ draft.length }}/{{ limit }}</span>
             <button
@@ -188,7 +192,7 @@ onBeforeUnmount(() => {
               :disabled="submitting"
               @click="requestClose"
             >
-              取消
+              {{ t('common.cancel') }}
             </button>
             <button
               type="button"

@@ -25,9 +25,10 @@ import LandingJoinCta from '@/components/landing/LandingJoinCta.vue'
 import LandingSiteFooter from '@/components/landing/LandingSiteFooter.vue'
 
 definePageMeta({
-  title: '首页'
+  titleKey: 'seo.pages.home'
 })
 
+const { t } = useI18n()
 const { $api } = useNuxtApp()
 const { isLoggedIn } = useAuthSession()
 const { data: systemConfig } = useSystemConfig()
@@ -40,7 +41,7 @@ const {
 } = useAsyncData<HomeFeed>('home-live-feed', async () => {
   const response = await fetchPublicDynamicsFeed($api, 60)
   if (!['0', '200'].includes(String(response.code))) {
-    throw new Error(response.message || '公开动态加载失败')
+    throw new Error(response.message || t('landing.errors.feed'))
   }
   return buildHomeFeed(response.data)
 }, {
@@ -79,7 +80,7 @@ const { data: peopleCategories } = await useAsyncData<PeopleCategory[]>(
   async () => {
     try {
       const response = await fetchPeopleCategories($api)
-      return unwrapPeopleData<PeopleCategory[]>(response, '人物志分类加载失败')
+      return unwrapPeopleData<PeopleCategory[]>(response, t('landing.errors.categories'))
     } catch {
       return []
     }
@@ -112,12 +113,14 @@ const joinTo = computed<RouteLocationRaw>(() => {
   return '/taffy'
 })
 
-const description = '男娘网是一个属于兴趣、分享与真实连接的社区。分享动态、探索兴趣圈、查看社区聚集地，也可以在人物志里翻阅各圈子的档案。'
-
+/**
+ * 首页 SEO：页面标题由 definePageMeta 的 titleKey（seo.pages.home）交给 app.vue 拼站名后缀，
+ * 这里只补描述与分享卡片文案，全部取自 landing.seo，不写死任何一种语言。
+ */
 useSeoMeta({
-  description,
-  ogTitle: '男娘网 · 不必成为谁，做自己就好。',
-  ogDescription: description
+  description: () => t('landing.seo.description'),
+  ogTitle: () => t('landing.seo.ogTitle'),
+  ogDescription: () => t('landing.seo.description')
 })
 
 const pageEl = ref<HTMLElement | null>(null)

@@ -30,10 +30,12 @@ import {
 } from '@/utils/oauth'
 
 definePageMeta({
-  title: '账户-账户信息',
+  titleKey: 'settings.account.pageTitle',
   middleware: 'require-auth'
 })
 
+const { t } = useI18n()
+const { formatDate, formatDateTime } = useLocaleIntl()
 const route = useRoute()
 const router = useRouter()
 const { $api } = useNuxtApp()
@@ -93,18 +95,18 @@ const deletionForm = reactive({
 })
 
 const accountStatus = computed(() => {
-  if (userInfo.value?.status === 1) return '正常'
-  if (userInfo.value?.status === 0) return '未激活'
-  if (userInfo.value?.status === 2) return '注销冷静期'
-  if (userInfo.value?.status === 3) return '已注销'
-  return '已停用'
+  if (userInfo.value?.status === 1) return t('settings.account.status.active')
+  if (userInfo.value?.status === 0) return t('settings.account.status.inactive')
+  if (userInfo.value?.status === 2) return t('settings.account.status.coolingDown')
+  if (userInfo.value?.status === 3) return t('settings.account.status.deleted')
+  return t('settings.account.status.disabled')
 })
 
 const createdAt = computed(() => {
   const value = userInfo.value?.createdAt
   if (!value) return '—'
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('zh-CN')
+  return Number.isNaN(date.getTime()) ? value : formatDate(date)
 })
 
 const redirectToLogin = () => {
@@ -138,7 +140,7 @@ const loadBindings = async () => {
   try {
     const response = await fetchOAuthBindings($api, accessToken.value)
     if (!isAuthSuccess(response) || !response.data) {
-      throw new Error(response.message || response.msg || '绑定状态加载失败')
+      throw new Error(response.message || response.msg || t('settings.account.binding.errorLoad'))
     }
     bindings.value = response.data
   } catch {
@@ -179,18 +181,20 @@ const displayBindings = computed<OAuthBinding[]>(() => {
 })
 
 const bindingStatusText = (binding: OAuthBinding) => {
-  if (bindingsLoading.value) return '正在读取绑定状态…'
-  if (bindingsLoadFailed.value) return '绑定状态读取失败'
-  if (!binding.connected) return '未绑定'
+  if (bindingsLoading.value) return t('settings.account.binding.loading')
+  if (bindingsLoadFailed.value) return t('settings.account.binding.loadFailed')
+  if (!binding.connected) return t('settings.account.binding.unbound')
   return binding.provider === 'telegram'
-    ? '已绑定 Telegram'
-    : binding.email || '已绑定'
+    ? t('settings.account.binding.boundWith', { provider: binding.label })
+    : binding.email || t('settings.account.binding.bound')
 }
 
 const bindingActionText = (binding: OAuthBinding) => {
-  if (bindingsLoading.value) return '读取中…'
-  if (bindingsLoadFailed.value) return '重试'
-  return binding.connected ? '解除绑定' : '立即绑定'
+  if (bindingsLoading.value) return t('settings.account.binding.reading')
+  if (bindingsLoadFailed.value) return t('common.retry')
+  return binding.connected
+    ? t('settings.account.binding.unbind')
+    : t('settings.account.binding.bindNow')
 }
 
 const bindingActionDisabled = (binding: OAuthBinding) => (
@@ -211,16 +215,18 @@ const handleBindingResult = () => {
   const error = queryText(route.query.binding_error)
   if (!provider && !error) return
   if (!consumeOAuthNonce(queryText(route.query.app_nonce))) {
-    alertService.error('第三方账号绑定请求已失效，请重新发起绑定')
+    alertService.error(t('settings.account.binding.toastInvalid'))
     clearBindingQuery()
     return
   }
   if (provider && !['github', 'google', 'telegram', 'x'].includes(provider)) {
-    alertService.error('第三方账号绑定响应无效，请重新发起绑定')
+    alertService.error(t('settings.account.binding.toastInvalidResponse'))
     clearBindingQuery()
     return
   }
-  if (provider) alertService.success(`${oauthProviderLabel(provider)} 绑定成功`)
+  if (provider) {
+    alertService.success(t('settings.account.binding.toastBound', { provider: oauthProviderLabel(provider) }))
+  }
   if (error) alertService.error(error)
   clearBindingQuery()
 }
@@ -235,16 +241,16 @@ const handleBinding = async (binding: OAuthBinding) => {
   try {
     const response = await beginOAuthBinding($api, accessToken.value, binding.provider)
     if (!isAuthSuccess(response) || !response.data?.authorizeUrl) {
-      throw new Error(response.message || response.msg || '无法发起绑定')
+      throw new Error(response.message || response.msg || t('settings.account.binding.errorStart'))
     }
     const authorizeUrl = String(response.data.authorizeUrl).trim()
     if (!/^https:\/\//i.test(authorizeUrl)) {
-      throw new Error('第三方绑定地址无效')
+      throw new Error(t('settings.account.binding.errorInvalidUrl'))
     }
     await startOAuthBindingFlow(binding.provider, authorizeUrl)
   } catch {
     bindingLoading[binding.provider] = false
-    alertService.error('无法发起第三方账号绑定，请稍后重试')
+    alertService.error(t('settings.account.binding.toastStartFailed'))
   }
 }
 
@@ -255,9 +261,9 @@ const confirmUnbind = async () => {
   try {
     const response = await unbindOAuthAccount($api, accessToken.value, binding.provider)
     if (!isAuthSuccess(response)) {
-      throw new Error(response.message || response.msg || '解除绑定失败')
+      throw new Error(response.message || response.msg || t('settings.account.binding.toastUnbindFailed'))
     }
-    alertService.success(`${binding.label} 已解除绑定`)
+    alertService.success(t('settings.account.binding.toastUnbound', { provider: binding.label }))
     await loadBindings()
   } catch {
     // 全局 $api 已展示错误。
@@ -271,11 +277,11 @@ const handleSendEmailCode = async () => {
   const email = emailForm.email.trim()
   if (emailCodeLoading.value || emailCountdown.value > 0) return
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    alertService.warning('请输入正确的新邮箱')
+    alertService.warning(t('settings.account.email.toastInvalid'))
     return
   }
   if (!emailForm.currentPassword) {
-    alertService.warning('请输入当前密码')
+    alertService.warning(t('settings.account.email.toastPasswordRequired'))
     return
   }
   emailCodeLoading.value = true
@@ -285,10 +291,10 @@ const handleSendEmailCode = async () => {
       currentPassword: emailForm.currentPassword
     })
     if (!isAuthSuccess(response) || !response.data) {
-      throw new Error(response.message || response.msg || '验证码发送失败')
+      throw new Error(response.message || response.msg || t('settings.account.email.errorCode'))
     }
     startEmailCountdown(Number(response.data.resendAfter) || 60)
-    alertService.success('验证码已发送到新邮箱')
+    alertService.success(t('settings.account.email.toastCodeSent'))
   } catch {
     // 全局 $api 已展示错误。
   } finally {
@@ -299,11 +305,11 @@ const handleSendEmailCode = async () => {
 const submitEmailChange = async () => {
   const email = emailForm.email.trim()
   if (!/^\d{6}$/.test(emailForm.code.trim())) {
-    alertService.warning('请输入 6 位数字验证码')
+    alertService.warning(t('settings.account.email.toastCodeInvalid'))
     return
   }
   if (!emailForm.currentPassword) {
-    alertService.warning('请输入当前密码')
+    alertService.warning(t('settings.account.email.toastPasswordRequired'))
     return
   }
   emailSaving.value = true
@@ -314,14 +320,14 @@ const submitEmailChange = async () => {
       code: emailForm.code.trim()
     })
     if (!isAuthSuccess(response) || !response.data || !session.value) {
-      throw new Error(response.message || response.msg || '邮箱更换失败')
+      throw new Error(response.message || response.msg || t('settings.account.email.errorChange'))
     }
     setSession({ ...session.value, user: response.data })
     emailForm.email = ''
     emailForm.currentPassword = ''
     emailForm.code = ''
     showEmailForm.value = false
-    alertService.success('邮箱已更换')
+    alertService.success(t('settings.account.email.toastChanged'))
   } catch {
     // 全局 $api 已展示错误。
   } finally {
@@ -331,15 +337,15 @@ const submitEmailChange = async () => {
 
 const submitPasswordChange = async () => {
   if (!passwordForm.currentPassword) {
-    alertService.warning('请输入当前密码')
+    alertService.warning(t('settings.account.password.toastPasswordRequired'))
     return
   }
   if (!/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,72}$/.test(passwordForm.newPassword)) {
-    alertService.warning('新密码至少 8 位，只能包含字母和数字，且两者均需出现')
+    alertService.warning(t('settings.account.password.toastWeak'))
     return
   }
   if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-    alertService.warning('两次输入的新密码不一致')
+    alertService.warning(t('settings.account.password.toastMismatch'))
     return
   }
   passwordSaving.value = true
@@ -349,12 +355,12 @@ const submitPasswordChange = async () => {
       newPassword: passwordForm.newPassword
     })
     if (!isAuthSuccess(response)) {
-      throw new Error(response.message || response.msg || '密码修改失败')
+      throw new Error(response.message || response.msg || t('settings.account.password.errorChange'))
     }
     passwordForm.currentPassword = ''
     passwordForm.newPassword = ''
     passwordForm.confirmPassword = ''
-    alertService.success('密码已修改')
+    alertService.success(t('settings.account.password.toastChanged'))
   } catch {
     // 全局 $api 已展示错误。
   } finally {
@@ -365,7 +371,7 @@ const submitPasswordChange = async () => {
 const handleSendDeletionCode = async () => {
   if (deletionCodeLoading.value || deletionCountdown.value > 0 || deletionSaving.value) return
   if (!deletionForm.password) {
-    alertService.warning('请输入当前密码')
+    alertService.warning(t('settings.account.deletion.toastPasswordRequired'))
     return
   }
   deletionCodeLoading.value = true
@@ -374,10 +380,13 @@ const handleSendDeletionCode = async () => {
       password: deletionForm.password
     })
     if (!isAuthSuccess(response) || !response.data) {
-      throw new Error(response.message || response.msg || '验证码发送失败')
+      throw new Error(response.message || response.msg || t('settings.account.deletion.errorCode'))
     }
     startDeletionCountdown(Number(response.data.resendAfter) || 60)
-    alertService.success(`验证码已发送至 ${userInfo.value?.email || '当前绑定邮箱'}`)
+    const targetEmail = userInfo.value?.email
+    alertService.success(targetEmail
+      ? t('settings.account.deletion.toastCodeSent', { email: targetEmail })
+      : t('settings.account.deletion.toastCodeSentFallback'))
   } catch {
     // 全局 $api 已展示错误。
   } finally {
@@ -387,15 +396,15 @@ const handleSendDeletionCode = async () => {
 
 const submitAccountDeletion = async () => {
   if (!deletionForm.password) {
-    alertService.warning('请输入当前密码')
+    alertService.warning(t('settings.account.deletion.toastPasswordRequired'))
     return
   }
   if (!/^\d{6}$/.test(deletionForm.code.trim())) {
-    alertService.warning('请输入 6 位数字验证码')
+    alertService.warning(t('settings.account.deletion.toastCodeInvalid'))
     return
   }
   if (!deletionAcknowledged.value) {
-    alertService.warning('请确认已了解注销冷静期规则')
+    alertService.warning(t('settings.account.deletion.toastAcknowledge'))
     return
   }
 
@@ -406,19 +415,27 @@ const submitAccountDeletion = async () => {
       code: deletionForm.code.trim()
     })
     if (!isAuthSuccess(response) || !response.data?.scheduledAt) {
-      throw new Error(response.message || response.msg || '注销申请提交失败')
+      throw new Error(response.message || response.msg || t('settings.account.deletion.errorSubmit'))
     }
     const scheduledAt = new Date(response.data.scheduledAt)
     const scheduledText = Number.isNaN(scheduledAt.getTime())
       ? ''
-      : `，预计于 ${scheduledAt.toLocaleString('zh-CN')} 注销`
+      : formatDateTime(scheduledAt, {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit'
+        })
     deletionForm.password = ''
     deletionForm.code = ''
     deletionAcknowledged.value = false
     showDeletionForm.value = false
     deletionSaving.value = false
     clearSession()
-    alertService.success(`注销申请已提交${scheduledText}。冷静期内使用正确凭据登录将撤销申请。`)
+    alertService.success(scheduledText
+      ? t('settings.account.deletion.toastSubmitted', { time: scheduledText })
+      : t('settings.account.deletion.toastSubmittedNoTime'))
   } catch {
     // 全局 $api 已展示错误。
   } finally {
@@ -464,29 +481,29 @@ watch(
         <section class="account-card">
           <header class="account-header">
             <p>Account</p>
-            <h1>账户</h1>
-            <span>管理登录账户、第三方绑定和安全设置</span>
+            <h1>{{ t('settings.account.title') }}</h1>
+            <span>{{ t('settings.account.lead') }}</span>
           </header>
 
           <section
             class="account-details"
           >
             <div class="section-heading">
-              <h2>账户信息</h2>
-              <p>以下信息用于登录和账户识别</p>
+              <h2>{{ t('settings.account.info.title') }}</h2>
+              <p>{{ t('settings.account.info.lead') }}</p>
             </div>
 
             <dl>
               <div>
-                <dt><KeyRound :size="16" />登录账户</dt>
+                <dt><KeyRound :size="16" />{{ t('settings.account.info.account') }}</dt>
                 <dd>{{ userInfo?.account || '—' }}</dd>
               </div>
               <div>
-                <dt><Mail :size="16" />绑定邮箱</dt>
+                <dt><Mail :size="16" />{{ t('settings.account.info.email') }}</dt>
                 <dd>{{ userInfo?.email || '—' }}</dd>
               </div>
               <div>
-                <dt><ShieldCheck :size="16" />账户状态</dt>
+                <dt><ShieldCheck :size="16" />{{ t('settings.account.info.status') }}</dt>
                 <dd>
                   <span
                     class="status-badge"
@@ -497,7 +514,7 @@ watch(
                 </dd>
               </div>
               <div>
-                <dt><CalendarDays :size="16" />注册时间</dt>
+                <dt><CalendarDays :size="16" />{{ t('settings.account.info.createdAt') }}</dt>
                 <dd>{{ createdAt }}</dd>
               </div>
             </dl>
@@ -507,8 +524,8 @@ watch(
             class="settings-section"
           >
             <div class="section-heading">
-              <h2>第三方账号</h2>
-              <p>绑定后可使用对应平台登录当前账户</p>
+              <h2>{{ t('settings.account.binding.title') }}</h2>
+              <p>{{ t('settings.account.binding.lead') }}</p>
             </div>
 
             <div class="binding-list">
@@ -552,15 +569,15 @@ watch(
           >
             <div class="section-heading action-heading">
               <div>
-                <h2>更换邮箱</h2>
-                <p>新邮箱需要验证码确认，修改时需要输入当前密码</p>
+                <h2>{{ t('settings.account.email.title') }}</h2>
+                <p>{{ t('settings.account.email.lead') }}</p>
               </div>
               <button
                 type="button"
                 class="secondary-btn"
                 @click="showEmailForm = !showEmailForm"
               >
-                {{ showEmailForm ? '取消' : '更换邮箱' }}
+                {{ showEmailForm ? t('common.cancel') : t('settings.account.email.action') }}
               </button>
             </div>
 
@@ -570,7 +587,7 @@ watch(
               @submit.prevent="submitEmailChange"
             >
               <label class="form-field">
-                <span>新邮箱</span>
+                <span>{{ t('settings.account.email.field') }}</span>
                 <input
                   v-model="emailForm.email"
                   type="email"
@@ -580,7 +597,7 @@ watch(
                 >
               </label>
               <label class="form-field">
-                <span>当前密码</span>
+                <span>{{ t('settings.account.email.password') }}</span>
                 <input
                   v-model="emailForm.currentPassword"
                   type="password"
@@ -590,7 +607,7 @@ watch(
                 >
               </label>
               <label class="form-field">
-                <span>邮箱验证码</span>
+                <span>{{ t('settings.account.email.code') }}</span>
                 <div class="code-row">
                   <input
                     v-model="emailForm.code"
@@ -607,7 +624,11 @@ watch(
                     :disabled="emailCodeLoading || emailCountdown > 0 || emailSaving"
                     @click="handleSendEmailCode"
                   >
-                    {{ emailCodeLoading ? '发送中…' : emailCountdown > 0 ? `${emailCountdown}s` : '发送验证码' }}
+                    {{ emailCodeLoading
+                      ? t('settings.account.email.sending')
+                      : emailCountdown > 0
+                        ? `${emailCountdown}s`
+                        : t('settings.account.email.send') }}
                   </button>
                 </div>
               </label>
@@ -616,7 +637,7 @@ watch(
                 class="primary-btn"
                 :disabled="emailSaving"
               >
-                {{ emailSaving ? '保存中…' : '确认更换' }}
+                {{ emailSaving ? t('common.saving') : t('settings.account.email.submit') }}
               </button>
             </form>
           </section>
@@ -626,15 +647,15 @@ watch(
           >
             <div class="section-heading action-heading">
               <div>
-                <h2>修改密码</h2>
-                <p>密码至少 8 位，仅限字母和数字，且两者均需出现</p>
+                <h2>{{ t('settings.account.password.title') }}</h2>
+                <p>{{ t('settings.account.password.lead') }}</p>
               </div>
               <button
                 type="button"
                 class="secondary-btn"
                 @click="showPasswordForm = !showPasswordForm"
               >
-                {{ showPasswordForm ? '取消' : '修改密码' }}
+                {{ showPasswordForm ? t('common.cancel') : t('settings.account.password.action') }}
               </button>
             </div>
 
@@ -644,7 +665,7 @@ watch(
               @submit.prevent="submitPasswordChange"
             >
               <label class="form-field">
-                <span>当前密码</span>
+                <span>{{ t('settings.account.password.current') }}</span>
                 <input
                   v-model="passwordForm.currentPassword"
                   type="password"
@@ -655,7 +676,7 @@ watch(
               </label>
               <div class="two-column-grid">
                 <label class="form-field">
-                  <span>新密码</span>
+                  <span>{{ t('settings.account.password.new') }}</span>
                   <input
                     v-model="passwordForm.newPassword"
                     type="password"
@@ -665,7 +686,7 @@ watch(
                   >
                 </label>
                 <label class="form-field">
-                  <span>确认新密码</span>
+                  <span>{{ t('settings.account.password.confirm') }}</span>
                   <input
                     v-model="passwordForm.confirmPassword"
                     type="password"
@@ -680,7 +701,7 @@ watch(
                 class="primary-btn"
                 :disabled="passwordSaving"
               >
-                {{ passwordSaving ? '保存中…' : '修改密码' }}
+                {{ passwordSaving ? t('common.saving') : t('settings.account.password.submit') }}
               </button>
             </form>
           </section>
@@ -690,8 +711,8 @@ watch(
           >
             <div class="section-heading action-heading">
               <div>
-                <h2>注销账户</h2>
-                <p>验证当前密码和绑定邮箱后，账户将进入 7 天注销冷静期</p>
+                <h2>{{ t('settings.account.deletion.title') }}</h2>
+                <p>{{ t('settings.account.deletion.lead') }}</p>
               </div>
               <button
                 type="button"
@@ -699,7 +720,7 @@ watch(
                 :disabled="deletionSaving"
                 @click="showDeletionForm = !showDeletionForm"
               >
-                {{ showDeletionForm ? '取消' : '申请注销' }}
+                {{ showDeletionForm ? t('common.cancel') : t('settings.account.deletion.action') }}
               </button>
             </div>
 
@@ -711,20 +732,20 @@ watch(
               <div class="deletion-warning">
                 <Trash2 :size="20" />
                 <div>
-                  <strong>提交后账户将无法正常使用</strong>
-                  <p>7 天内使用正确密码、邮箱验证码或已绑定的第三方账号成功登录，会立即撤销注销申请并恢复账户。错误密码或无效验证码不会撤销申请。</p>
-                  <p>7 天后账户将自动注销：登录信息、邮箱、昵称、头像和个人资料会被清除，已发布内容将以“已注销用户”保留，避免破坏其他用户的关联记录。</p>
+                  <strong>{{ t('settings.account.deletion.warningTitle') }}</strong>
+                  <p>{{ t('settings.account.deletion.warningLine1') }}</p>
+                  <p>{{ t('settings.account.deletion.warningLine2') }}</p>
                 </div>
               </div>
 
               <div class="deletion-target">
                 <Mail :size="16" />
-                <span>验证码将发送至</span>
+                <span>{{ t('settings.account.deletion.target') }}</span>
                 <strong>{{ userInfo?.email || '—' }}</strong>
               </div>
 
               <label class="form-field">
-                <span>当前密码</span>
+                <span>{{ t('settings.account.deletion.password') }}</span>
                 <input
                   v-model="deletionForm.password"
                   type="password"
@@ -735,7 +756,7 @@ watch(
               </label>
 
               <label class="form-field">
-                <span>邮箱验证码</span>
+                <span>{{ t('settings.account.deletion.code') }}</span>
                 <div class="code-row">
                   <input
                     v-model="deletionForm.code"
@@ -752,7 +773,11 @@ watch(
                     :disabled="deletionCodeLoading || deletionCountdown > 0 || deletionSaving"
                     @click="handleSendDeletionCode"
                   >
-                    {{ deletionCodeLoading ? '发送中…' : deletionCountdown > 0 ? `${deletionCountdown}s` : '发送验证码' }}
+                    {{ deletionCodeLoading
+                      ? t('settings.account.deletion.sending')
+                      : deletionCountdown > 0
+                        ? `${deletionCountdown}s`
+                        : t('settings.account.deletion.send') }}
                   </button>
                 </div>
               </label>
@@ -763,7 +788,7 @@ watch(
                   type="checkbox"
                   :disabled="deletionSaving"
                 >
-                <span>我已了解注销冷静期规则，并确认需要注销当前账户</span>
+                <span>{{ t('settings.account.deletion.acknowledge') }}</span>
               </label>
 
               <button
@@ -771,7 +796,9 @@ watch(
                 class="danger-btn"
                 :disabled="deletionSaving"
               >
-                {{ deletionSaving ? '提交中…' : '确认提交注销申请' }}
+                {{ deletionSaving
+                  ? t('settings.account.deletion.submitting')
+                  : t('settings.account.deletion.submit') }}
               </button>
             </form>
           </section>
@@ -779,10 +806,12 @@ watch(
 
         <ConfirmDialog
           v-model:show="showUnbindConfirm"
-          title="解除第三方绑定"
-          :message="pendingUnbind ? `确定解除 ${pendingUnbind.label} 绑定吗？` : ''"
-          confirm-text="解除绑定"
-          cancel-text="取消"
+          :title="t('settings.account.binding.confirmTitle')"
+          :message="pendingUnbind
+            ? t('settings.account.binding.confirmMessage', { provider: pendingUnbind.label })
+            : ''"
+          :confirm-text="t('settings.account.binding.unbind')"
+          :cancel-text="t('common.cancel')"
           danger
           @confirm="confirmUnbind"
         />

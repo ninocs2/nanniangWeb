@@ -1,0 +1,205 @@
+{
+  "seo": {
+    "description": "男娘ネットは、趣味と共有、そして本当のつながりのためのコミュニティです。つぶやきを投稿し、サークルを巡り、集まる場所を眺め、人物誌で各サークルの記録を読むこともできます。",
+    "ogTitle": "男娘ネット · 誰かにならなくていい。自分らしくいればいい。"
+  },
+  "brand": {
+    "community": "COMMUNITY"
+  },
+  "media": {
+    "video": "動画",
+    "image": "コミュニティ画像",
+    "imageAlt": "コミュニティ投稿の画像",
+    "videoThumbnailAlt": "コミュニティ投稿の動画サムネイル",
+    "postImageAlt": "投稿の画像",
+    "postVideoAlt": "投稿の動画サムネイル",
+    "circleImageAlt": "{name}のサークル画像",
+    "circleImageFallbackAlt": "サークル画像",
+    "avatarAlt": "{name}のアイコン"
+  },
+  "errors": {
+    "feed": "公開中のつぶやきを読み込めませんでした",
+    "categories": "人物誌のカテゴリを読み込めませんでした"
+  },
+  "masthead": {
+    "publish": "投稿する",
+    "join": "コミュニティに参加"
+  },
+  "hero": {
+    "titleLead": "誰かにならなくていい。",
+    "titleAccent": "自分らしくいればいい。",
+    "lede": "趣味と共有、そして本当のつながりのためのコミュニティ。毎日を記録し、同好の人を見つけ、どんな趣味にも共鳴してくれる誰かがいる場所です。",
+    "explore": "コミュニティを見てみる",
+    "join": "参加する",
+    "caption": "コミュニティから",
+    "captionWithAccount": "コミュニティから · {account}",
+    "collageLabel": "コミュニティ画像のコラージュ",
+    "visualNote": "実際の投稿 · 公開中のつぶやき",
+    "frames": {
+      "scene": "コミュニティの風景",
+      "interests": "趣味のワンシーン",
+      "life": "日々の記録"
+    }
+  },
+  "manifesto": {
+    "eyebrow": "ブランドの理念 · MANIFESTO",
+    "titleLead": "ありのままの自分が、",
+    "titleAccent": "ちゃんと見てもらえる。",
+    "text": "ここでは、暮らしを共有し、趣味を探究し、同好の人を探せます。どんな趣味にも、共鳴してくれる誰かがいます。",
+    "principles": {
+      "freedom": {
+        "title": "自由な表現",
+        "note": "説明しなくていい。合わせなくていい。"
+      },
+      "identity": {
+        "title": "素の自分",
+        "note": "写真も、言葉も、気持ちも、いまのあなたのままで。"
+      },
+      "respect": {
+        "title": "尊重と受容",
+        "note": "違う趣味も、違う立場も、ここでは真剣に向き合われます。"
+      }
+    }
+  },
+  "showcase": {
+    "eyebrow": "主な機能 · CAPABILITIES",
+    "title": "ここでできることは、3つ。",
+    "hint": "記録 · 共鳴 · つながり",
+    "features": {
+      "moments": {
+        "label": "つぶやき共有 / MOMENTS",
+        "title": "シェアしたい瞬間を、ひとつ残らず。",
+        "description": "写真や動画、日々のできごとを投稿して、コミュニティの仲間と交流できます。",
+        "link": "つぶやきを見る"
+      },
+      "circles": {
+        "label": "同好サークル / CIRCLES",
+        "title": "波長の合う人に出会える。",
+        "description": "Kigurumi、VRChat、コスプレから写真、ゲーム、音楽まで、同じ趣味を持つ人を見つけられます。",
+        "link": "サークルを見る"
+      },
+      "atlas": {
+        "label": "集まる場所 / ATLAS",
+        "title": "みんながどこにいるか見てみよう。",
+        "description": "公開された位置情報をまとめたデータから、メンバーのおおよその分布がわかり、新しいつながりのきっかけが見つかります。",
+        "link": "集まる場所を開く",
+        "gridLabel": "集約グリッド"
+      }
+    },
+    "fallbackInterests": {
+      "kigurumi": "Kigurumi",
+      "vrchat": "VRChat",
+      "cosplay": "コスプレ",
+      "photography": "写真",
+      "gaming": "ゲーム",
+      "music": "音楽"
+    }
+  },
+  "stories": {
+    "eyebrow": "コミュニティの現場 · STORIES",
+    "title": "ここでは毎日、新しい物語が生まれています。",
+    "all": "すべてのつぶやき",
+    "failed": "公開中のつぶやきを読み込めませんでした。",
+    "failedLink": "つぶやきを見に行く",
+    "empty": "まだ公開されたつぶやきはありません。",
+    "emptyLink": "最初のひとつを投稿する",
+    "mediaOnly": "このつぶやきは画像か動画のみです。",
+    "mediaOnlyShort": "画像か動画をシェアしました。",
+    "viewStory": "このつぶやきを見る"
+  },
+  "archive": {
+    "eyebrow": "人物誌 · PEOPLE ARCHIVE",
+    "titleLead": "どのサークルにも、",
+    "titleAccent": "伝説の人がいる。",
+    "hint": "アーカイブ · 出典 · 信頼度",
+    "description": "人物誌は、各サークルで何度も名前が挙がる人たちを一つのアーカイブにまとめたものです。何をしてきたのか、誰に記憶されているのか、どの話に出典があるのか。分類はサークルごとで、記録には必ず信頼度を付け、噂と事実は分けて書いています。",
+    "legendLabel": "記録の信頼度",
+    "legend": {
+      "fact": {
+        "label": "確認済みの事実",
+        "note": "検証できる出典あり"
+      },
+      "statement": {
+        "label": "公開コメント",
+        "note": "公に発言された内容"
+      },
+      "unverified": {
+        "label": "未確認",
+        "note": "確認待ちの手がかり"
+      }
+    },
+    "link": "人物誌を開く",
+    "sheetLabel": "人物誌のカテゴリ索引",
+    "sheetTitle": "カテゴリ索引",
+    "sheetMeta": "{categories} カテゴリ · {people} 人を収録",
+    "sheetMetaEmpty": "索引を整理中",
+    "rowCount": "{count} 人",
+    "empty": "カテゴリはまだ整理中です。人物誌を開いて、すでに登録された項目をご覧ください。",
+    "viewAll": "全 {count} カテゴリを見る"
+  },
+  "atlas": {
+    "eyebrow": "集まる場所 · ATLAS",
+    "title": "趣味のつながりを、もっと近くに。",
+    "description": "公開された位置は、いくつものエリアにまとまります。見えるのはコミュニティのおおよその分布で、誰か一人の座標ではありません。",
+    "cta": "集まる場所を開く",
+    "empty": "公開された集約位置はまだありません",
+    "viewLabel": "集約ビュー / AGGREGATED",
+    "legend": "ひとつの光点がひとつの公開グリッド",
+    "legendMuted": "具体的な座標は含みません"
+  },
+  "stats": {
+    "publicLocationsSuffix": "人が位置を公開しています",
+    "peopleSharedLabel": "人が位置を公開しています",
+    "none": "まだ誰も位置を公開していません",
+    "aggregatedOnly": "公開位置は集約グリッドでのみ表示されます",
+    "privacyNote": "具体的な座標は表示しません"
+  },
+  "roadmap": {
+    "eyebrow": "制作中 · BUILDING",
+    "title": "まだ途中の機能もあります。",
+    "note": "以下はまだ公開していません。できあがったら、ここに並びます。",
+    "status": "開発中",
+    "items": {
+      "dglab": {
+        "title": "DG-LAB（郊狼）連携",
+        "note": "デバイスとコミュニティのアカウントをつなぎます。開発中で、まだ使えません。"
+      },
+      "checkin": {
+        "title": "マップのチェックイン",
+        "note": "行った場所を、集まる場所のマップに残せるようになります。"
+      },
+      "more": {
+        "title": "趣味のつながりをもっと",
+        "note": "趣味を軸にした新しいつながり方を、まだ設計しています。"
+      }
+    }
+  },
+  "cta": {
+    "eyebrow": "コミュニティに参加 · JOIN",
+    "titleLead": "物語はまだ続いています。",
+    "titleAccent": "あなたの参加を待っています。",
+    "description": "同好の人と出会い、暮らしを共有し、自分だけの趣味の世界を広げましょう。",
+    "join": "{site}に参加する",
+    "explore": "サークルを探す"
+  },
+  "footer": {
+    "tagline": "趣味と共有、そして本当のつながりのためのコミュニティ。",
+    "slogan": "誰かにならなくていい。自分らしくいればいい。",
+    "communityHeading": "コミュニティ",
+    "communityNavLabel": "コミュニティのページ",
+    "joinHeading": "参加",
+    "joinNavLabel": "コミュニティに参加",
+    "nav": {
+      "home": "ホーム",
+      "dynamics": "つぶやき",
+      "circles": "サークル",
+      "people": "人物誌",
+      "map": "集まる場所",
+      "login": "ログイン",
+      "join": "参加する",
+      "publish": "投稿する"
+    },
+    "copyright": "© {year} {site} · 誰かにならなくていい。自分らしくいればいい。",
+    "motto": "シェア · つながる · 自分らしく"
+  }
+}

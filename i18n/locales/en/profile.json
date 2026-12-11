@@ -1,0 +1,48 @@
+{
+  "card": {
+    "openAria": "View profile: {name}",
+    "coverAlt": "{name} profile cover",
+    "featured": "Featured",
+    "tagsAria": "Person tags",
+    "collectedOn": "Added {date}"
+  },
+  "hero": {
+    "crumbAria": "Breadcrumb",
+    "crumbRoot": "People Archive",
+    "backToCategory": "Back to category",
+    "coverAlt": "{name} banner cover",
+    "tagsAria": "Person tags",
+    "socialAria": "Social accounts",
+    "socialLabel": "{label}: {value}",
+    "socialCopyAria": "Copy {label}: {value}",
+    "socialCopyTitle": "Click to copy {label}: {value}",
+    "copied": "Copied",
+    "facts": {
+      "category": "Category",
+      "occupation": "Role",
+      "origin": "Location",
+      "active": "Active years"
+    }
+  },
+  "timeline": {
+    "empty": "No records yet.",
+    "mediaAlt": "{title} media {index}",
+    "mediaOpenAria": {
+      "video": "{title} video {index} — open media preview",
+      "image": "{title} image {index} — open media preview"
+    },
+    "responseLabel": "Response from the party involved",
+    "sourcesCount": "Sources: {count}"
+  },
+  "source": {
+    "eventFrom": "From “{title}”"
+  },
+  "eventType": {
+    "experience": "Experience",
+    "milestone": "Milestone",
+    "statement": "Public statement",
+    "work": "Work",
+    "controversy": "Public controversy"
+  },
+  "avatarFallbackGlyph": "P"
+}

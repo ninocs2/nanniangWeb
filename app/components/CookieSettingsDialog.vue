@@ -1,9 +1,16 @@
 <script setup lang="ts">
 import { X } from 'lucide-vue-next'
+import { COOKIE_SETTINGS_MAX_AGE } from '@/composables/ui/useCookieSettings'
+import { useLocaleIntl } from '@/composables/i18n/useContentLocale'
 
+const { t } = useI18n()
+const { formatNumber } = useLocaleIntl()
 const open = defineModel<boolean>('open', { default: false })
 const { settings, save } = useCookieSettings()
 const preferences = ref(true)
+
+// Cookie 有效期（天）：与 useCookieSettings 写入的 maxAge 保持同一来源。
+const consentDays = computed(() => formatNumber(COOKIE_SETTINGS_MAX_AGE / (60 * 60 * 24)))
 
 watch(open, (shown) => {
   if (!import.meta.client) return
@@ -51,7 +58,7 @@ const keep = () => {
             </h2>
             <button
               type="button"
-              aria-label="关闭"
+              :aria-label="t('common.close')"
               @click="open = false"
             >
               <X :size="18" />
@@ -59,21 +66,21 @@ const keep = () => {
           </header>
 
           <p class="cookie-note">
-            选择保存在这台浏览器里，大约 400 天。登录用的 Cookie 关不掉。
+            {{ t('misc.cookieSettings.intro', { days: consentDays }) }}
           </p>
 
           <ul>
             <li>
               <div>
-                <strong>必要</strong>
-                <span>记住登录。清掉就要重新登录。</span>
+                <strong>{{ t('misc.cookieSettings.necessaryName') }}</strong>
+                <span>{{ t('misc.cookieSettings.necessaryDescription') }}</span>
               </div>
               <button
                 type="button"
                 class="cookie-switch on"
                 role="switch"
                 aria-checked="true"
-                aria-label="必要 Cookie"
+                :aria-label="t('misc.cookieSettings.necessaryAria')"
                 disabled
               >
                 <span />
@@ -81,8 +88,8 @@ const keep = () => {
             </li>
             <li>
               <div>
-                <strong>偏好</strong>
-                <span>记住动态是网格还是列表，以及深色或浅色。</span>
+                <strong>{{ t('misc.cookieSettings.preferenceName') }}</strong>
+                <span>{{ t('misc.cookieSettings.preferenceDescription') }}</span>
               </div>
               <button
                 type="button"
@@ -90,7 +97,7 @@ const keep = () => {
                 :class="{ on: preferences }"
                 role="switch"
                 :aria-checked="preferences"
-                aria-label="偏好 Cookie"
+                :aria-label="t('misc.cookieSettings.preferenceAria')"
                 @click="preferences = !preferences"
               >
                 <span />
@@ -104,7 +111,7 @@ const keep = () => {
               class="cookie-save"
               @click="keep"
             >
-              保存
+              {{ t('common.save') }}
             </button>
           </footer>
         </section>

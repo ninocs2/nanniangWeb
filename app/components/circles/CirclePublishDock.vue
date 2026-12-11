@@ -12,38 +12,40 @@ const emit = defineEmits<{
   select: [type: InterestCircleContentType]
 }>()
 
+const { t } = useI18n()
+
 const entries = [
   {
     key: 'share',
     type: 'TALK',
-    label: '分享',
-    description: '作品、日常和兴趣经历',
+    labelKey: 'circles.dock.entries.share.label',
+    descriptionKey: 'circles.dock.entries.share.description',
     icon: ImagePlus,
-    action: '说说'
+    actionKey: 'circles.dock.entries.share.action'
   },
   {
     key: 'discovery',
     type: 'DISCOVERY',
-    label: '发现',
-    description: '攻略、技巧和新玩法',
+    labelKey: 'circles.dock.entries.discovery.label',
+    descriptionKey: 'circles.dock.entries.discovery.description',
     icon: Compass,
-    action: '写攻略'
+    actionKey: 'circles.dock.entries.discovery.action'
   },
   {
     key: 'recommendation',
     type: 'RECOMMENDATION',
-    label: '种草',
-    description: '装备、商品和好去处',
+    labelKey: 'circles.dock.entries.recommendation.label',
+    descriptionKey: 'circles.dock.entries.recommendation.description',
     icon: ShoppingBag,
-    action: '来推荐'
+    actionKey: 'circles.dock.entries.recommendation.action'
   },
   {
     key: 'meetup',
     type: 'MEETUP',
-    label: '约玩',
-    description: '活动、搭子和线下聚会',
+    labelKey: 'circles.dock.entries.meetup.label',
+    descriptionKey: 'circles.dock.entries.meetup.description',
     icon: CalendarHeart,
-    action: '发起'
+    actionKey: 'circles.dock.entries.meetup.action'
   }
 ] as const
 </script>
@@ -56,9 +58,9 @@ const entries = [
   >
     <header class="section-heading">
       <div>
-        <p>圈内发布</p>
+        <p>{{ t('circles.dock.kicker') }}</p>
         <h2 id="publish-dock-title">
-          今天想分享什么
+          {{ t('circles.dock.title') }}
         </h2>
       </div>
     </header>
@@ -69,7 +71,7 @@ const entries = [
         :key="entry.key"
         type="button"
         class="publish-entry is-available"
-        :aria-label="entry.label"
+        :aria-label="t(entry.labelKey)"
         @click="emit('select', entry.type)"
       >
         <span
@@ -82,10 +84,10 @@ const entries = [
           />
         </span>
         <span class="publish-copy">
-          <strong>{{ entry.label }}</strong>
-          <small>{{ entry.description }}</small>
+          <strong>{{ t(entry.labelKey) }}</strong>
+          <small>{{ t(entry.descriptionKey) }}</small>
         </span>
-        <span class="publish-action">{{ entry.action }}</span>
+        <span class="publish-action">{{ t(entry.actionKey) }}</span>
       </button>
     </div>
   </section>

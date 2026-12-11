@@ -1,0 +1,411 @@
+{
+  "pageTitle": "アカウント-設定",
+  "title": "設定",
+  "lead": "公開プロフィール、ログインアカウント、セキュリティを管理します",
+  "entries": {
+    "publicProfile": "アバター、ニックネーム、自己紹介などの公開情報を編集します。",
+    "account": "外部サービスの連携、メールアドレス、ログインパスワードを管理します。",
+    "privacy": "フォロー・フォロワー一覧、公開コンテンツ、地図上の位置の公開範囲を設定します。",
+    "verification": "コミュニティ参加の証明を提出すると、ダイレクトメッセージとより詳細な地域表示を利用できます。"
+  },
+  "nav": {
+    "ariaLabel": "設定メニュー",
+    "publicProfile": "公開プロフィール",
+    "account": "アカウント",
+    "privacy": "プライバシー設定",
+    "verification": "同好認証"
+  },
+  "preview": {
+    "ariaLabel": "プロフィールのプレビュー",
+    "bannerAlt": "ユーザーのバナー",
+    "bannerEmpty": "既定のバナーが未設定です",
+    "avatarAlt": "ユーザーのアバター",
+    "nameEmpty": "ニックネーム未設定",
+    "bioEmpty": "自己紹介はまだ入力されていません",
+    "email": "登録メールアドレス",
+    "birthday": "誕生日",
+    "orientation": "性的指向",
+    "notSet": "未設定"
+  },
+  "profile": {
+    "pageTitle": "アカウント-公開プロフィール",
+    "title": "公開プロフィール",
+    "lead": "サイト上で公開されるプロフィールを編集します",
+    "formTitle": "プロフィールを編集",
+    "formLead": "アバターとバナーはアップロード後に自動保存され、テキスト項目は「保存」を押すと更新されます",
+    "avatarTitle": "アバター",
+    "avatarLead": "画像をドラッグまたは拡大縮小し、トリミングを確定するとすぐに保存されます。1:1 で書き出し、2MB 以内に収めます。",
+    "avatarChange": "アバターを変更",
+    "bannerTitle": "バナー",
+    "bannerLead": "画像を選ぶと自動でアップロードして保存します。",
+    "bannerChange": "バナーを変更",
+    "nickname": "ニックネーム",
+    "birthday": "誕生日",
+    "orientation": "性的指向",
+    "orientationPlaceholder": "入力してください",
+    "bio": "自己紹介",
+    "bioPlaceholder": "自己紹介を書いてみましょう",
+    "bioCounter": "{count}/500",
+    "accountLocked": "アカウントは変更できません",
+    "submit": "プロフィールを保存",
+    "errors": {
+      "sessionExpired": "ログイン状態が無効になりました",
+      "imageSave": "画像を保存できませんでした",
+      "imageUpload": "画像をアップロードできませんでした",
+      "profileSave": "プロフィールを保存できませんでした"
+    },
+    "toast": {
+      "imageType": "PNG・JPEG・WebP・GIF 画像のみ対応しています",
+      "imageSize": "画像は 20MB 以内にしてください",
+      "avatarSaved": "アバターを保存しました",
+      "bannerSaved": "バナーを保存しました",
+      "imageFailed": "画像のアップロードまたは保存に失敗しました。しばらくしてからもう一度お試しください",
+      "nicknameRequired": "ニックネームを入力してください",
+      "nicknameTooLong": "ニックネームは 64 文字以内にしてください",
+      "bioTooLong": "自己紹介は 500 文字以内にしてください",
+      "saved": "プロフィールを保存しました"
+    }
+  },
+  "account": {
+    "pageTitle": "アカウント-アカウント情報",
+    "title": "アカウント",
+    "lead": "ログイン情報、外部サービス連携、セキュリティを管理します",
+    "info": {
+      "title": "アカウント情報",
+      "lead": "以下の情報はログインとアカウントの識別に使用します",
+      "account": "ログイン ID",
+      "email": "登録メールアドレス",
+      "status": "アカウントの状態",
+      "createdAt": "登録日"
+    },
+    "status": {
+      "active": "正常",
+      "inactive": "未認証",
+      "coolingDown": "削除の猶予期間",
+      "deleted": "削除済み",
+      "disabled": "停止中"
+    },
+    "binding": {
+      "title": "外部サービス連携",
+      "lead": "連携すると、そのサービスのアカウントでこのアカウントにログインできます",
+      "loading": "連携状態を読み込んでいます…",
+      "loadFailed": "連携状態を取得できませんでした",
+      "reading": "読み込み中…",
+      "unbound": "未連携",
+      "bound": "連携済み",
+      "boundWith": "{provider} と連携済み",
+      "unbind": "連携を解除",
+      "bindNow": "今すぐ連携",
+      "confirmTitle": "外部サービス連携の解除",
+      "confirmMessage": "{provider} との連携を解除しますか？",
+      "errorLoad": "連携状態を読み込めませんでした",
+      "errorStart": "連携を開始できませんでした",
+      "errorInvalidUrl": "連携先の URL が無効です",
+      "toastStartFailed": "外部サービス連携を開始できませんでした。しばらくしてからもう一度お試しください",
+      "toastInvalid": "連携リクエストの有効期限が切れました。もう一度連携を開始してください",
+      "toastInvalidResponse": "連携の応答が無効です。もう一度連携を開始してください",
+      "toastBound": "{provider} と連携しました",
+      "toastUnbound": "{provider} との連携を解除しました",
+      "toastUnbindFailed": "連携を解除できませんでした"
+    },
+    "email": {
+      "title": "メールアドレスの変更",
+      "lead": "新しいメールアドレスは認証コードで確認します。変更時は現在のパスワードを入力してください",
+      "action": "メールアドレスを変更",
+      "field": "新しいメールアドレス",
+      "password": "現在のパスワード",
+      "code": "メール認証コード",
+      "send": "認証コードを送信",
+      "sending": "送信中…",
+      "submit": "変更を確定",
+      "errorCode": "認証コードを送信できませんでした",
+      "errorChange": "メールアドレスを変更できませんでした",
+      "toastInvalid": "有効な新しいメールアドレスを入力してください",
+      "toastPasswordRequired": "現在のパスワードを入力してください",
+      "toastCodeInvalid": "6 桁の数字認証コードを入力してください",
+      "toastCodeSent": "認証コードを新しいメールアドレスに送信しました",
+      "toastChanged": "メールアドレスを変更しました"
+    },
+    "password": {
+      "title": "パスワードの変更",
+      "lead": "パスワードは 8 文字以上の英数字で、英字と数字の両方を含めてください",
+      "action": "パスワードを変更",
+      "current": "現在のパスワード",
+      "new": "新しいパスワード",
+      "confirm": "新しいパスワード（確認）",
+      "submit": "パスワードを変更",
+      "errorChange": "パスワードを変更できませんでした",
+      "toastPasswordRequired": "現在のパスワードを入力してください",
+      "toastWeak": "新しいパスワードは 8 文字以上の英数字で、英字と数字の両方を含めてください",
+      "toastMismatch": "新しいパスワードが一致しません",
+      "toastChanged": "パスワードを変更しました"
+    },
+    "deletion": {
+      "title": "アカウントの削除",
+      "lead": "現在のパスワードと登録メールアドレスを確認したうえで、7 日間の削除猶予期間に入ります",
+      "action": "削除を申請",
+      "warningTitle": "送信するとアカウントは通常どおり利用できなくなります",
+      "warningLine1": "7 日以内に正しいパスワード、メール認証コード、または連携済みの外部アカウントでログインすると、削除申請は取り消されアカウントは復元されます。誤ったパスワードや無効な認証コードでは取り消されません。",
+      "warningLine2": "7 日後にアカウントは自動的に削除されます。ログイン情報、メールアドレス、ニックネーム、アバター、プロフィールは消去され、投稿済みのコンテンツは「削除済みユーザー」として残ります。他のユーザーの関連記録を壊さないためです。",
+      "target": "認証コードの送信先",
+      "password": "現在のパスワード",
+      "code": "メール認証コード",
+      "send": "認証コードを送信",
+      "sending": "送信中…",
+      "acknowledge": "削除猶予期間のルールを理解し、このアカウントの削除を希望します",
+      "submit": "削除申請を送信",
+      "submitting": "送信中…",
+      "errorCode": "認証コードを送信できませんでした",
+      "errorSubmit": "削除申請を送信できませんでした",
+      "toastPasswordRequired": "現在のパスワードを入力してください",
+      "toastCodeInvalid": "6 桁の数字認証コードを入力してください",
+      "toastAcknowledge": "削除猶予期間のルールへの同意にチェックを入れてください",
+      "toastCodeSent": "認証コードを {email} に送信しました",
+      "toastCodeSentFallback": "認証コードを登録済みのメールアドレスに送信しました",
+      "toastSubmitted": "削除申請を受け付けました。{time} に削除される予定です。猶予期間内に正しい情報でログインすると申請は取り消されます。",
+      "toastSubmittedNoTime": "削除申請を受け付けました。猶予期間内に正しい情報でログインすると申請は取り消されます。"
+    }
+  },
+  "privacy": {
+    "pageTitle": "アカウント-プライバシー設定",
+    "title": "プライバシー設定",
+    "lead": "フォロー・フォロワー一覧、公開コンテンツ、地図上の位置を他のユーザーに公開するかどうかを個別に設定します",
+    "likes": {
+      "title": "「いいね」一覧の公開を許可",
+      "lead": "オンにすると、公開した「いいね」が他のユーザーにも表示されます。オフにすると自分のみ表示されます。"
+    },
+    "favorites": {
+      "title": "「お気に入り」の公開を許可",
+      "lead": "オンにすると、公開した「お気に入り」が他のユーザーにも表示されます。オフにすると自分のみ表示されます。"
+    },
+    "following": {
+      "title": "フォロー一覧の公開を許可",
+      "lead": "オフにすると、フォローしているユーザーが他のユーザーに表示されません。自分のみ表示されます。"
+    },
+    "followers": {
+      "title": "フォロワー一覧の公開を許可",
+      "lead": "オフにすると、フォロワーの一覧が他のユーザーに表示されません。自分のみ表示されます。"
+    },
+    "location": {
+      "title": "地図に自分の位置を表示",
+      "lead": "オンにすると、今後提供される地図機能で、保存した緯度・経度に基づいて位置が表示されます。オフにすると座標は保持されますが公開されません。"
+    },
+    "social": {
+      "title": "GitHub と X のプロフィールを公開",
+      "lead": "オンにすると、連携済みの GitHub／X のプロフィールリンクがあなたのスペースに表示されます。オフにすると外部プロフィールは公開されません。"
+    },
+    "cityIp": {
+      "title": "市区町村レベルの IP 地域表示",
+      "lead": "同好認証を完了していても、この項目がオフの場合は都道府県レベルの地域しか表示されません。オンにすると市区町村レベルまで表示されます。",
+      "disabled": "同好認証が現在オフのため、この項目は反映されません。",
+      "loading": "現在の認証状態を読み込んでいます…",
+      "approved": "同好認証に合格しています。スイッチの変更はすぐに反映されます。",
+      "pending": "認証に合格すると反映されます。現在の状態：{status}。",
+      "statusFallback": "未申請",
+      "errorSave": "地域表示の設定を保存できませんでした",
+      "toastEnabled": "市区町村レベルの地域表示をオンにしました",
+      "toastDisabled": "市区町村レベルの地域表示をオフにしました"
+    },
+    "locationPanel": {
+      "label": "地図上の位置",
+      "empty": "地図上の位置は未設定です",
+      "resolved": "現在地を取得しました",
+      "hint": "位置情報の利用許可が必要です。位置を公開する際は、この座標をぼかして表示します。",
+      "locating": "位置を取得中…",
+      "locate": "現在地を取得",
+      "relocate": "位置を再取得",
+      "clear": "クリア",
+      "toastLocated": "現在地を取得しました。保存すると反映されます",
+      "toastNeedLocation": "先に現在地を取得してください",
+      "errorUnsupported": "このブラウザは位置情報の取得に対応していません",
+      "errorInsecure": "位置情報の取得には HTTPS 接続が必要です",
+      "errorDenied": "位置情報の利用が拒否されました。ブラウザの設定で許可してください",
+      "errorTimeout": "位置情報の取得がタイムアウトしました。しばらくしてからもう一度お試しください",
+      "errorUnknown": "現在地を取得できませんでした。しばらくしてからもう一度お試しください",
+      "errorResolve": "現在地を特定できませんでした。地図の設定を確認してからもう一度お試しください"
+    },
+    "save": "プライバシー設定を保存",
+    "toast": {
+      "saved": "プライバシー設定を保存しました",
+      "sessionExpired": "ログイン状態が無効になりました。もう一度ログインしてください",
+      "errorSave": "プライバシー設定を保存できませんでした"
+    }
+  },
+  "verification": {
+    "pageTitle": "同好認証",
+    "title": "同好認証",
+    "lead": "コミュニティ参加の証明を提出して、認証同好を申請します。",
+    "disabled": {
+      "title": "同好認証は現在オフです",
+      "lead": "このサイトでは同好認証をまだ開始していません。",
+      "note": "開始するまでコミュニティ参加の証明は収集しません。"
+    },
+    "loadFailed": {
+      "title": "同好認証の状態を読み込めませんでした"
+    },
+    "intro": {
+      "title": "同好認証について",
+      "lead": "興味のあるコミュニティへの参加を確認するもので、実在の身元は確認しません。",
+      "interest": "コミュニティの種類を選び、参加状況を記入します。",
+      "proof": "検証可能な証明を少なくとも 1 件提出します。",
+      "noIdentity": "身分証明書、自撮り、医療資料は不要です。",
+      "reviewOnly": "認証資料は審査担当者のみが閲覧します。"
+    },
+    "status": {
+      "unknown": "不明な状態",
+      "pendingTitle": "審査中",
+      "pendingLead": "申請を受理しました。審査結果をお待ちください。",
+      "approvedTitle": "認証完了",
+      "approvedLead": "同好認証を取得しました。認証メンバー向けの機能を利用できます。",
+      "approvedBadge": "認証済み同好",
+      "approvedBadgeHint": "バッジはプロフィールスペースに表示されます。",
+      "reviewerOnly": "資料は審査担当者のみ閲覧できます。",
+      "edit": "内容を変更",
+      "collapse": "フォームを閉じる",
+      "approvedNote": "再提出すると審査中に戻り、バッジは一時的に無効になります。",
+      "unsupportedTitle": "同好認証の状態：{status}",
+      "unsupportedLead": "この状態ではページから操作できません。再読み込みするか管理者にお問い合わせください。"
+    },
+    "facts": {
+      "submittedAt": "提出日時",
+      "reviewedAt": "承認日時",
+      "reviewer": "審査担当",
+      "interestTypes": "コミュニティの種類",
+      "proofs": "証明資料",
+      "submissionCount": "提出回数",
+      "proofCount": "{count} 件",
+      "submissionTimes": "{count} 回"
+    },
+    "form": {
+      "editTitle": "内容を変更",
+      "submitTitle": "認証を申請",
+      "rejectedLead": "審査コメントに沿って資料を修正し、再提出してください。",
+      "lead": "提出後は審査に入り、審査中は変更できません。",
+      "submitting": "送信中…",
+      "resubmit": "再提出",
+      "submit": "認証を申請",
+      "busy": "資料を処理中です。しばらくお待ちください",
+      "interestTypes": "コミュニティの種類",
+      "interestHint": "1〜3 件選択できます（選択中 {count} 件）。",
+      "statement": "興味と参加状況",
+      "statementPlaceholder": "参加しているコミュニティ、イベント、議論について記入してください。",
+      "statementHint": "{length} / 1000 文字（20 文字以上）。",
+      "motivation": "申請理由",
+      "motivationPlaceholder": "同好認証を申請する理由を簡単に記入してください。",
+      "motivationHint": "{length} / 500 文字（10 文字以上）。",
+      "imageTitle": "画像の証明",
+      "imageTip": "電話番号、第三者の情報、無関係なチャット内容は隠してください。",
+      "linkTitle": "外部リンクの証明",
+      "linkLabel": "リンクの証明",
+      "proofType": "証明の種類",
+      "proofTypePlaceholder": "種類を選択",
+      "uploadImage": "画像をアップロード",
+      "uploading": "アップロード中…",
+      "addLink": "リンクを追加",
+      "adding": "追加中…",
+      "limitReached": "上限に達しました",
+      "imageAlt": "証明資料のローカルプレビュー",
+      "uploaded": "アップロード済み",
+      "localPreview": "ローカルプレビュー",
+      "linkAria": "証明資料のリンク URL",
+      "emptyImages": "画像の証明はまだありません。",
+      "emptyLinks": "リンクの証明はまだありません。公開プロフィール、作品、イベントのリンクを追加できます。",
+      "proofsHint": "画像またはリンクの証明を 1 件以上提出してください（現在 {count} 件）。",
+      "consent": "資料を同好認証の審査に使用することに同意します。",
+      "rejectFallbackTitle": "審査に合格しませんでした",
+      "rejectResubmitLead": "審査コメントに沿って証明を追加してください。",
+      "rejectLead": "審査コメントを確認し、資料を修正して再提出してください。"
+    },
+    "errors": {
+      "sessionExpired": "ログイン状態が無効になりました。もう一度ログインしてください",
+      "loadFailed": "同好認証の状態を読み込めませんでした",
+      "loadFailedRetry": "同好認証の状態を読み込めませんでした。しばらくしてからもう一度お試しください",
+      "imageType": "PNG・JPEG・WebP 形式の画像のみ対応しています",
+      "imageSize": "1 枚あたり 8MB 以内にしてください",
+      "imageLimit": "画像は最大 {count} 枚までアップロードできます",
+      "imageTypeRequired": "画像の種類を選択してください",
+      "uploadFailed": "アップロードに失敗しました",
+      "badImage": "証明資料の形式が想定と異なります",
+      "deleteFailed": "削除に失敗しました",
+      "linkLimit": "リンクは最大 {count} 件まで追加できます",
+      "linkInvalid": "http:// または https:// で始まるリンクを入力してください",
+      "linkTypeRequired": "リンクの種類を選択してください",
+      "addFailed": "追加に失敗しました",
+      "interestLimit": "コミュニティの種類は最大 3 件までです",
+      "interestRequired": "コミュニティの種類を 1〜3 件選択してください",
+      "statementLength": "興味と参加状況は 20〜1000 文字で記入してください",
+      "motivationLength": "申請理由は 10〜500 文字で記入してください",
+      "proofRequired": "画像またはリンクの証明を 1 件以上提出してください",
+      "consentRequired": "プライバシーに関する同意を確認し、チェックを入れてください",
+      "formInvalid": "入力内容を確認してください",
+      "submitFailed": "送信に失敗しました"
+    },
+    "toast": {
+      "imageUploaded": "画像をアップロードしました",
+      "deleted": "削除しました",
+      "linkAdded": "リンクを追加しました",
+      "submitted": "提出しました。審査をお待ちください"
+    },
+    "privacy": {
+      "title": "プライバシー保護",
+      "reviewerOnly": "認証資料は審査権限を持つ管理者のみ閲覧でき、公開されません。",
+      "noSensitive": "身分証明書、医療資料、第三者の個人情報は提出しないでください。",
+      "purposeOnly": "資料は同好認証の審査にのみ使用します。"
+    }
+  },
+  "totp": {
+    "title": "TOTP 認証アプリ",
+    "lead": "認証アプリを使って、パスワード・メール認証コード・外部ログインに二段階認証を追加します。",
+    "enabled": "有効",
+    "disabled": "無効",
+    "summaryEnabled": "ログイン時に、認証アプリで 30 秒ごとに変わる 6 桁のコードの入力が必要になります。",
+    "summaryDisabled": "有効にすると、パスワードや外部アカウントが漏えいしても認証コードがないとログインできなくなります。",
+    "start": "設定を開始",
+    "disable": "認証を解除",
+    "currentPassword": "現在のパスワード",
+    "generate": "シークレットキーを生成",
+    "generating": "生成中…",
+    "qrAlt": "TOTP 認証アプリの QR コード",
+    "scanTitle": "QR コードを読み取る",
+    "scanLead": "Google Authenticator、Microsoft Authenticator などの TOTP アプリで読み取ってください。",
+    "copySecretAria": "シークレットキーをコピー",
+    "code": "認証コード",
+    "codePlaceholder": "6 桁の数字を入力",
+    "verify": "確認して有効化",
+    "verifying": "確認中…",
+    "disableWarning": "解除すると、ログイン時に認証コードを求められなくなります。",
+    "currentCode": "現在の認証コード",
+    "confirmDisable": "認証の解除を確定",
+    "disabling": "解除中…",
+    "errors": {
+      "passwordRequired": "現在のパスワードを入力してください",
+      "codeRequired": "6 桁の認証コードを入力してください",
+      "currentCodeRequired": "現在の認証コードを入力してください",
+      "setupFailed": "シークレットキーを生成できませんでした",
+      "enableFailed": "認証を有効にできませんでした",
+      "disableFailed": "認証を解除できませんでした"
+    },
+    "toast": {
+      "scanQr": "認証アプリで QR コードを読み取ってください",
+      "enabled": "TOTP 認証を有効にしました",
+      "disabled": "TOTP 認証を解除しました",
+      "secretCopied": "シークレットキーをコピーしました",
+      "copyFailed": "コピーできませんでした。キーを手動で選択してください"
+    }
+  },
+  "avatarCrop": {
+    "title": "アバターをトリミング",
+    "lead": "左ボタンでドラッグ、ホイールで拡大縮小します。円の範囲がアバターになり、1:1 で書き出し、2MB 以内に収めます。",
+    "confirm": "このアバターを使う",
+    "processing": "処理中…",
+    "errors": {
+      "exportFailed": "画像を書き出せませんでした",
+      "tooLarge": "圧縮しても 2MB を超えています",
+      "notReady": "画像の準備ができていません。しばらくしてからもう一度お試しください",
+      "compressFailed": "2MB 以内に圧縮できませんでした。別の画像でお試しください"
+    }
+  },
+  "kyc": {
+    "redirecting": "同好認証ページへ移動しています…"
+  }
+}

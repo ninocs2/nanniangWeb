@@ -8,9 +8,10 @@ import {
 } from '@/utils/df-layers'
 
 definePageMeta({
-  title: '航天基地'
+  titleKey: 'pages.dmaTitle'
 })
 
+const { t } = useI18n()
 const stage = ref<HTMLElement | null>(null)
 const viewport = reactive({ w: 0, h: 0 })
 
@@ -77,10 +78,24 @@ const {
   pingTone,
   speedText,
   token,
-  connLabel,
+  connState,
   connTone,
   submitToken
 } = useDfHud()
+
+// 连接状态文案在页面内翻译：composable 只负责状态机，标签由 i18n 决定
+const connText = computed(() => {
+  switch (connState.value) {
+    case 'connecting':
+      return t('pages.df.conn.connecting')
+    case 'ready':
+      return t('pages.df.conn.ready')
+    case 'error':
+      return t('pages.df.conn.error')
+    default:
+      return t('pages.df.conn.idle')
+  }
+})
 
 /* ---------------- 瓦片加载兜底与菜单 ---------------- */
 
@@ -241,8 +256,8 @@ onBeforeUnmount(() => {
             class="df-stat-icon"
           />
           <span class="df-stat-text">
-            <small>连接</small>
-            <b>{{ connLabel }}</b>
+            <small>{{ t('pages.df.connection') }}</small>
+            <b>{{ connText }}</b>
           </span>
         </div>
 
@@ -255,7 +270,7 @@ onBeforeUnmount(() => {
             class="df-stat-icon"
           />
           <span class="df-stat-text">
-            <small>测速</small>
+            <small>{{ t('pages.df.speed') }}</small>
             <b>{{ speedText }}<i> Mbps</i></b>
           </span>
         </div>
@@ -307,7 +322,7 @@ onBeforeUnmount(() => {
         <button
           class="df-icon-btn df-icon-btn--stage"
           type="button"
-          aria-label="全屏"
+          :aria-label="t('pages.df.fullscreen')"
           @pointerdown.stop
           @click.stop="toggleFullscreen"
         >
@@ -349,7 +364,7 @@ onBeforeUnmount(() => {
           v-if="!settings.free"
           class="df-lock-hint"
         >
-          视角已锁定 · 点击下方「自由视角」恢复拖拽
+          {{ t('pages.df.lockHint') }}
         </p>
 
         <div
@@ -378,7 +393,7 @@ onBeforeUnmount(() => {
       <template #fallback>
         <div class="df-stage df-stage--fallback">
           <span class="df-spinner" />
-          <p>正在装载航天基地瓦片…</p>
+          <p>{{ t('pages.df.loading') }}</p>
         </div>
       </template>
     </ClientOnly>
@@ -397,11 +412,11 @@ onBeforeUnmount(() => {
           type="text"
           autocomplete="off"
           spellcheck="false"
-          placeholder="输入 Token"
+          :placeholder="t('pages.df.tokenPlaceholder')"
         >
         <button
           type="submit"
-          aria-label="使用 Token 连接"
+          :aria-label="t('pages.df.tokenSubmit')"
         >
           <UIcon name="i-lucide-arrow-right" />
         </button>
@@ -415,7 +430,7 @@ onBeforeUnmount(() => {
           @click="settings.free = !settings.free"
         >
           <UIcon name="i-lucide-eye" />
-          <span>自由视角</span>
+          <span>{{ t('pages.df.freeView') }}</span>
         </button>
 
         <button
@@ -424,7 +439,7 @@ onBeforeUnmount(() => {
           @click="resetView"
         >
           <UIcon name="i-lucide-rotate-ccw" />
-          <span>重置视角</span>
+          <span>{{ t('pages.df.resetView') }}</span>
         </button>
 
         <button
@@ -434,7 +449,7 @@ onBeforeUnmount(() => {
           @click="panel = !panel"
         >
           <UIcon name="i-lucide-settings" />
-          <span>设置</span>
+          <span>{{ t('pages.df.settings') }}</span>
         </button>
       </div>
     </footer>
@@ -444,10 +459,10 @@ onBeforeUnmount(() => {
       class="df-panel"
     >
       <header class="df-panel-head">
-        <h2>设置</h2>
+        <h2>{{ t('pages.df.settings') }}</h2>
         <button
           type="button"
-          aria-label="关闭设置"
+          :aria-label="t('pages.df.closeSettings')"
           @click="panel = false"
         >
           <UIcon name="i-lucide-x" />
@@ -456,7 +471,7 @@ onBeforeUnmount(() => {
 
       <div class="df-panel-body">
         <section class="df-field">
-          <h3>地图切换</h3>
+          <h3>{{ t('pages.df.mapSwitch') }}</h3>
           <div class="df-map-list">
             <template
               v-for="group in MAP_GROUPS"
@@ -500,45 +515,45 @@ onBeforeUnmount(() => {
         </section>
 
         <section class="df-field">
-          <h3>瓦片源</h3>
+          <h3>{{ t('pages.df.tileSource') }}</h3>
           <p class="df-source-text">
             {{ sourceLabel }}
           </p>
         </section>
 
         <section class="df-field">
-          <h3>画面</h3>
+          <h3>{{ t('pages.df.display') }}</h3>
           <label class="df-switch">
             <input
               v-model="settings.grid"
               type="checkbox"
             >
-            <span>战术网格</span>
+            <span>{{ t('pages.df.tacticalGrid') }}</span>
           </label>
           <label class="df-switch">
             <input
               v-model="settings.readout"
               type="checkbox"
             >
-            <span>坐标读数</span>
+            <span>{{ t('pages.df.readout') }}</span>
           </label>
           <label class="df-switch">
             <input
               v-model="settings.smooth"
               type="checkbox"
             >
-            <span>平滑缩放</span>
+            <span>{{ t('pages.df.smoothZoom') }}</span>
           </label>
         </section>
 
         <section class="df-field">
-          <h3>操作</h3>
+          <h3>{{ t('pages.df.controls') }}</h3>
           <ul class="df-keys">
-            <li><kbd>拖拽</kbd> 平移</li>
-            <li><kbd>滚轮</kbd> 缩放</li>
-            <li><kbd>Shift</kbd> + 拖拽旋转</li>
-            <li><kbd>W A S D</kbd> / 方向键 移动</li>
-            <li><kbd>Q E</kbd> 旋转 · <kbd>R</kbd> 重置 · <kbd>F</kbd> 自由视角</li>
+            <li><kbd>{{ t('pages.df.keys.drag') }}</kbd> {{ t('pages.df.keys.pan') }}</li>
+            <li><kbd>{{ t('pages.df.keys.wheel') }}</kbd> {{ t('pages.df.keys.zoom') }}</li>
+            <li><kbd>Shift</kbd> + {{ t('pages.df.keys.shiftDrag') }}</li>
+            <li><kbd>W A S D</kbd> / {{ t('pages.df.keys.arrows') }} {{ t('pages.df.keys.move') }}</li>
+            <li><kbd>Q E</kbd> {{ t('pages.df.keys.rotate') }} · <kbd>R</kbd> {{ t('pages.df.keys.reset') }} · <kbd>F</kbd> {{ t('pages.df.keys.free') }}</li>
           </ul>
         </section>
       </div>

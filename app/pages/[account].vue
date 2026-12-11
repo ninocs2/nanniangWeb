@@ -31,9 +31,11 @@ import ConfirmDialog from '@/components/window/ConfirmDialog.vue'
 import UserSpacePhotos from '@/components/user-space/UserSpacePhotos.vue'
 
 definePageMeta({
-  title: '用户空间'
+  titleKey: 'space.pageTitle'
 })
 
+const { t } = useI18n()
+const { formatDateTime } = useLocaleIntl()
 const route = useRoute()
 const router = useRouter()
 const { $api } = useNuxtApp()
@@ -53,7 +55,7 @@ const loginRoute = computed(() => ({
 if (!account) {
   throw createError({
     statusCode: 404,
-    statusMessage: '用户空间不存在',
+    statusMessage: t('space.errors.spaceNotFound'),
     fatal: true
   })
 }
@@ -95,8 +97,10 @@ if (error.value) {
   const statusMessage = statusCode === 403
     ? serverMessage.includes('账号限制')
       ? serverMessage
-      : '对方已将你拉黑，无法访问该用户空间'
-    : statusCode === 404 ? '用户空间不存在' : '用户空间暂时无法加载'
+      : t('space.errors.spaceBlocked')
+    : statusCode === 404
+      ? t('space.errors.spaceNotFound')
+      : t('space.errors.spaceLoadFailed')
   throw createError({
     statusCode,
     statusMessage,
@@ -109,12 +113,13 @@ const response = data.value
 if (!response || !['0', '200'].includes(String(response.code)) || !response.data) {
   throw createError({
     statusCode: 502,
-    statusMessage: '用户空间数据无效',
+    statusMessage: t('space.errors.spaceInvalid'),
     fatal: true
   })
 }
 
 const space = response.data
+const accountHandle = computed(() => `@${space.profile.account}`)
 type UserSpaceSection = 'activity' | 'photos' | 'likes' | 'favorites' | 'reposts'
 
 const isOwner = computed(() => (
@@ -201,12 +206,14 @@ const toggleFollow = async () => {
       $api, accessToken.value, space.profile.account
     )
     if (!['0', '200'].includes(String(result.code)) || !result.data) {
-      throw new Error(result.message || result.msg || '关注操作失败')
+      throw new Error(result.message || result.msg || t('space.errors.followFailed'))
     }
     followState.value = result.data
-    alertService.success(result.data.following ? '已关注' : '已取消关注')
+    alertService.success(
+      result.data.following ? t('space.toast.followed') : t('space.toast.unfollowed')
+    )
   } catch {
-    alertService.error('关注操作失败，请稍后重试')
+    alertService.error(t('space.toast.followFailed'))
   } finally {
     followLoading.value = false
   }
@@ -250,13 +257,13 @@ const toggleBlock = async (blocked: boolean) => {
       ? await blockPublicUser($api, accessToken.value, space.profile.account)
       : await unblockPublicUser($api, accessToken.value, space.profile.account)
     if (!['0', '200'].includes(String(result.code)) || !result.data) {
-      throw new Error(result.message || result.msg || '拉黑操作失败')
+      throw new Error(result.message || result.msg || t('space.errors.blockFailed'))
     }
     blockState.value = result.data
     if (blocked) await loadFollowState()
-    alertService.success(blocked ? '已拉黑该用户' : '已解除拉黑')
+    alertService.success(blocked ? t('space.toast.blocked') : t('space.toast.unblocked'))
   } catch {
-    alertService.error('拉黑操作失败，请稍后重试')
+    alertService.error(t('space.toast.blockFailed'))
   } finally {
     blockLoading.value = false
   }
@@ -399,22 +406,22 @@ if (import.meta.client) {
 const emptySection = computed(() => {
   if (activeSection.value === 'likes') {
     return {
-      label: '公开喜欢',
-      title: '暂时没有公开喜欢',
-      message: '这个用户还没有公开喜欢任何动态。'
+      label: t('space.empty.likesLabel'),
+      title: t('space.empty.likesTitle'),
+      message: t('space.empty.likesMessage')
     }
   }
   if (activeSection.value === 'favorites') {
     return {
-      label: '公开收藏',
-      title: '暂时没有公开收藏',
-      message: '这个用户还没有公开收藏任何动态。'
+      label: t('space.empty.favoritesLabel'),
+      title: t('space.empty.favoritesTitle'),
+      message: t('space.empty.favoritesMessage')
     }
   }
   return {
-    label: '公开转发',
-    title: '暂时没有公开转发',
-    message: '这个用户暂时没有公开转发。'
+    label: t('space.empty.repostsLabel'),
+    title: t('space.empty.repostsTitle'),
+    message: t('space.empty.repostsMessage')
   }
 })
 const joinedAt = computed(() => {
@@ -425,10 +432,10 @@ const joinedAt = computed(() => {
 const defaultAvatarUrl = computed(() => systemConfig.value?.defaultAvatarUrl || '/yuban.png')
 const restrictionDeadline = computed(() => {
   const value = space.restriction?.expiresAt
-  if (!value) return '长期有效'
+  if (!value) return t('space.restriction.permanent')
   const date = new Date(/(?:Z|[+-]\d{2}:\d{2})$/i.test(value) ? value : `${value}Z`)
   if (Number.isNaN(date.getTime())) return value
-  return new Intl.DateTimeFormat('zh-CN', {
+  return formatDateTime(date, {
     timeZone: 'Asia/Shanghai',
     year: 'numeric',
     month: '2-digit',
@@ -436,16 +443,16 @@ const restrictionDeadline = computed(() => {
     hour: '2-digit',
     minute: '2-digit',
     hour12: false
-  }).format(date)
+  })
 })
 
 useSeoMeta({
   title: () => `${space.profile.userName} (@${space.profile.account})`,
   description: () => space.profile.bio?.trim()
-    || `${space.profile.userName}在男娘社区的个人空间`,
+    || t('space.seo.description', { name: space.profile.userName }),
   ogTitle: () => `${space.profile.userName} (@${space.profile.account})`,
   ogDescription: () => space.profile.bio?.trim()
-    || `${space.profile.userName}在男娘社区的个人空间`,
+    || t('space.seo.description', { name: space.profile.userName }),
   ogImage: () => space.profile.avatarUrl || undefined,
   twitterCard: () => 'summary'
 })
@@ -487,14 +494,14 @@ useSeoMeta({
       />
       <div>
         <h2 id="space-content-restricted-title">
-          该用户的内容暂不可查看
+          {{ t('space.restriction.title') }}
         </h2>
         <p>
-          个人资料、关注和私信仍可使用；动态、照片墙、转发、喜欢和收藏暂不展示。
+          {{ t('space.restriction.message') }}
         </p>
         <p v-if="space.restriction">
           {{ space.restriction.typeLabel }} · {{ space.restriction.reason }} ·
-          结束时间：{{ restrictionDeadline }}
+          {{ t('space.restriction.deadline', { time: restrictionDeadline }) }}
         </p>
       </div>
     </section>
@@ -581,20 +588,20 @@ useSeoMeta({
 
     <ConfirmDialog
       v-model:show="unfollowDialogOpen"
-      title="取消关注"
-      :message="`确定要取消关注 @${space.profile.account} 吗？`"
-      confirm-text="确认取关"
-      cancel-text="继续关注"
+      :title="t('space.dialogs.unfollowTitle')"
+      :message="t('space.dialogs.unfollowMessage', { handle: accountHandle })"
+      :confirm-text="t('space.dialogs.unfollowConfirm')"
+      :cancel-text="t('space.dialogs.unfollowCancel')"
       danger
       @confirm="toggleFollow"
     />
 
     <ConfirmDialog
       v-model:show="blockDialogOpen"
-      title="拉黑用户"
-      :message="`拉黑 @${space.profile.account} 后，对方将无法访问你的用户空间。`"
-      confirm-text="确认拉黑"
-      cancel-text="取消"
+      :title="t('space.dialogs.blockTitle')"
+      :message="t('space.dialogs.blockMessage', { handle: accountHandle })"
+      :confirm-text="t('space.dialogs.blockConfirm')"
+      :cancel-text="t('common.cancel')"
       danger
       @confirm="toggleBlock(true)"
     />

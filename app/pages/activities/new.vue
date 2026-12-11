@@ -31,9 +31,11 @@ import {
 import { alertService } from '@/utils/alertService'
 
 definePageMeta({
-  title: '发布动态'
+  titleKey: 'dynamics.publishPageTitle'
 })
 
+const { t } = useI18n()
+const { formatDateTime, formatNumber } = useLocaleIntl()
 const route = useRoute()
 const router = useRouter()
 const { $api } = useNuxtApp()
@@ -69,16 +71,18 @@ const videoCount = computed(() => pendingMedia.value.filter(item => item.mediaTy
 const uploadingMedia = computed(() => pendingMedia.value.some(item => item.status === 'UPLOADING'))
 
 const remaining = computed(() => 2000 - content.value.length)
+/* 草稿保存时间按当前语言展示，月/日/时/分的顺序与分隔符交给 Intl。 */
+const DRAFT_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
+  month: 'numeric',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit'
+}
 const draftSavedTime = computed(() => {
   if (!savedDraft.value?.savedAt) return ''
   const date = new Date(savedDraft.value.savedAt)
   if (!Number.isFinite(date.getTime())) return ''
-  return new Intl.DateTimeFormat('zh-CN', {
-    month: 'numeric',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  }).format(date)
+  return formatDateTime(date, DRAFT_TIME_OPTIONS)
 })
 const canSubmit = computed(() => (
   (Boolean(content.value.trim()) || pendingMedia.value.some(item => item.status === 'READY'))
@@ -127,11 +131,11 @@ const uploadedAssetIds = (media: UploadedDynamicMedia[] = pendingMedia.value
 const publish = async () => {
   const text = content.value.trim()
   if (!text && !pendingMedia.value.length) {
-    alertService.warning('请填写文字或上传图片/视频')
+    alertService.warning(t('dynamics.compose.errorEmpty'))
     return
   }
   if (text.length > 2000) {
-    alertService.warning('动态内容不能超过 2000 个字符')
+    alertService.warning(t('dynamics.compose.errorTooLong'))
     return
   }
   if (!isLoggedIn.value || !accessToken.value) {
@@ -139,7 +143,7 @@ const publish = async () => {
     return
   }
   if (uploadingMedia.value) {
-    alertService.warning('请等待媒体上传完成')
+    alertService.warning(t('dynamics.compose.errorUploading'))
     return
   }
 
@@ -166,12 +170,12 @@ const publish = async () => {
   try {
     const response = await createDynamic($api, accessToken.value, body)
     if (!['0', '200'].includes(String(response.code)) || !response.data) {
-      throw new Error(response.message || response.msg || '动态发布失败')
+      throw new Error(response.message || response.msg || t('dynamics.compose.errorPublish'))
     }
     assetsCommitted.value = true
     clearSavedDraft()
     dirty.value = false
-    alertService.success('动态已发布')
+    alertService.success(t('dynamics.compose.published'))
     const account = response.data.userAccount || session.value?.user.account
     await router.push(account ? `/@${account}` : '/')
   } catch {
@@ -189,7 +193,7 @@ const createLocalId = () => (
 const uploadImageFiles = async (files: File[]) => {
   if (!files.length || !accessToken.value) return
   if (imageCount.value + files.length > 9) {
-    alertService.warning('动态最多上传 9 张图片')
+    alertService.warning(t('dynamics.compose.errorImageLimit'))
     return
   }
   await uploadSelectedMedia(files, 'IMAGE')
@@ -198,7 +202,7 @@ const uploadImageFiles = async (files: File[]) => {
 const uploadVideoFiles = async (files: File[]) => {
   if (!files.length || !accessToken.value) return
   if (videoCount.value + files.length > 1) {
-    alertService.warning('动态最多上传 1 个视频')
+    alertService.warning(t('dynamics.compose.errorVideoLimit'))
     return
   }
   await uploadSelectedMedia(files, 'VIDEO')
@@ -232,19 +236,19 @@ const uploadSelectedMedia = async (
 ) => {
   for (const file of files) {
     if (mediaType === 'IMAGE' && !/^image\/(png|jpeg|webp|gif)$/i.test(file.type)) {
-      alertService.warning('仅支持 PNG、JPEG、WebP、GIF 图片')
+      alertService.warning(t('dynamics.compose.errorImageType'))
       continue
     }
     if (mediaType === 'VIDEO' && !/^video\/(mp4|webm)$/i.test(file.type)) {
-      alertService.warning('仅支持 MP4、WebM 视频')
+      alertService.warning(t('dynamics.compose.errorVideoType'))
       continue
     }
     if (mediaType === 'IMAGE' && file.size > 10 * 1024 * 1024) {
-      alertService.warning('单张图片不能超过 10MB')
+      alertService.warning(t('dynamics.compose.errorImageSize'))
       continue
     }
     if (mediaType === 'VIDEO' && file.size > 200 * 1024 * 1024) {
-      alertService.warning('视频不能超过 200MB')
+      alertService.warning(t('dynamics.compose.errorVideoSize'))
       continue
     }
     pendingMedia.value.push({
@@ -265,14 +269,14 @@ const uploadSelectedMedia = async (
             pending.progress = progress
           })
       if (!['0', '200'].includes(String(response.code)) || !response.data) {
-        throw new Error(response.message || response.msg || '媒体上传失败')
+        throw new Error(response.message || response.msg || t('dynamics.compose.errorUpload'))
       }
       pending.uploaded = response.data
       pending.status = 'READY'
     } catch {
       URL.revokeObjectURL(pending.previewUrl)
       pendingMedia.value = pendingMedia.value.filter(item => item.localId !== pending.localId)
-      alertService.error('媒体上传失败，请重试')
+      alertService.error(t('dynamics.compose.errorUpload'))
     }
   }
 }
@@ -429,7 +433,7 @@ onMounted(() => {
   if (stored.draft) {
     savedDraft.value = stored.draft
     if (stored.droppedMedia) {
-      alertService.warning('部分草稿媒体已过期，需要重新上传')
+      alertService.warning(t('dynamics.compose.draftMediaExpired'))
     }
   }
   dirty.value = false
@@ -464,8 +468,8 @@ onBeforeUnmount(() => {
         </div>
         <div>
           <p>NEW MOMENT</p>
-          <h1>发布动态</h1>
-          <span>分享此刻的想法，可选添加高德地图定位。</span>
+          <h1>{{ t('dynamics.compose.title') }}</h1>
+          <span>{{ t('dynamics.compose.subtitle') }}</span>
         </div>
       </header>
 
@@ -477,8 +481,10 @@ onBeforeUnmount(() => {
         <div>
           <Save :size="18" />
           <span>
-            <strong>发现一份未发布草稿</strong>
-            <small v-if="draftSavedTime">保存于 {{ draftSavedTime }}</small>
+            <strong>{{ t('dynamics.compose.draftFound') }}</strong>
+            <small v-if="draftSavedTime">
+              {{ t('dynamics.compose.draftSavedAt', { time: draftSavedTime }) }}
+            </small>
           </span>
         </div>
         <div class="draft-banner-actions">
@@ -487,14 +493,14 @@ onBeforeUnmount(() => {
             class="draft-restore"
             @click="restoreDraft"
           >
-            恢复草稿
+            {{ t('dynamics.compose.restoreDraft') }}
           </button>
           <button
             type="button"
             @click="discardSavedDraft"
           >
             <Trash2 :size="14" />
-            删除
+            {{ t('common.delete') }}
           </button>
         </div>
       </div>
@@ -507,10 +513,10 @@ onBeforeUnmount(() => {
           <header>
             <img
               :src="session?.user.avatarUrl || systemConfig?.defaultAvatarUrl || '/yuban.png'"
-              :alt="session?.user.userName || '用户头像'"
+              :alt="session?.user.userName || t('dynamics.user.defaultAvatarAlt')"
             >
             <div>
-              <strong>{{ session?.user.userName || '用户' }}</strong>
+              <strong>{{ session?.user.userName || t('dynamics.user.defaultName') }}</strong>
               <span v-if="session?.user.account">@{{ session.user.account }}</span>
             </div>
           </header>
@@ -520,8 +526,8 @@ onBeforeUnmount(() => {
               v-model="content"
               rows="7"
               maxlength="2000"
-              placeholder="分享你的此刻…"
-              aria-label="动态内容"
+              :placeholder="t('dynamics.compose.contentPlaceholder')"
+              :aria-label="t('dynamics.compose.contentAria')"
               :disabled="submitting"
             />
             <div
@@ -531,7 +537,7 @@ onBeforeUnmount(() => {
                 'media-grid--single': pendingMedia.length === 1,
                 'media-grid--pair': pendingMedia.length === 2
               }"
-              aria-label="待发布的图片和视频"
+              :aria-label="t('dynamics.compose.mediaGridAria')"
             >
               <figure
                 v-for="item in pendingMedia"
@@ -548,7 +554,7 @@ onBeforeUnmount(() => {
                 <img
                   v-else
                   :src="item.previewUrl"
-                  alt="待发布图片"
+                  :alt="t('dynamics.compose.pendingImageAlt')"
                 >
                 <span
                   v-if="item.status === 'UPLOADING'"
@@ -561,7 +567,7 @@ onBeforeUnmount(() => {
                       class="media-spinner"
                       aria-hidden="true"
                     />
-                    <strong>上传中</strong>
+                    <strong>{{ t('dynamics.compose.uploading') }}</strong>
                     <span>{{ item.progress }}%</span>
                   </span>
                   <span
@@ -575,7 +581,7 @@ onBeforeUnmount(() => {
                   type="button"
                   class="media-remove"
                   :disabled="item.status === 'UPLOADING'"
-                  aria-label="移除媒体"
+                  :aria-label="t('dynamics.compose.removeMedia')"
                   @click="removeMedia(item)"
                 >
                   <X :size="14" />
@@ -588,8 +594,8 @@ onBeforeUnmount(() => {
               <button
                 type="button"
                 :disabled="imageCount >= 9 || uploadingMedia"
-                aria-label="添加图片"
-                :title="`添加图片 ${imageCount}/9`"
+                :aria-label="t('dynamics.compose.addImageAria')"
+                :title="t('dynamics.compose.addImageTitle', { count: imageCount, max: 9 })"
                 @click="chooseImages"
               >
                 <ImagePlus :size="17" />
@@ -601,8 +607,8 @@ onBeforeUnmount(() => {
               <button
                 type="button"
                 :disabled="videoCount >= 1 || uploadingMedia"
-                aria-label="添加视频"
-                :title="`添加视频 ${videoCount}/1`"
+                :aria-label="t('dynamics.compose.addVideoAria')"
+                :title="t('dynamics.compose.addVideoTitle', { count: videoCount, max: 1 })"
                 @click="chooseVideo"
               >
                 <Video :size="17" />
@@ -614,8 +620,8 @@ onBeforeUnmount(() => {
               <button
                 type="button"
                 :class="{ active: Boolean(location) }"
-                aria-label="设置动态定位"
-                :title="location ? '修改定位' : '添加定位'"
+                :aria-label="t('dynamics.compose.setLocationAria')"
+                :title="location ? t('dynamics.compose.changeLocation') : t('dynamics.compose.addLocation')"
                 @click="openLocationDialog"
               >
                 <MapPin :size="17" />
@@ -624,7 +630,7 @@ onBeforeUnmount(() => {
             <span
               class="editor-count"
               :class="{ warning: remaining < 100 }"
-            >{{ remaining }} 字</span>
+            >{{ t('dynamics.compose.remaining', { count: formatNumber(remaining) }, remaining) }}</span>
             <input
               ref="imageInput"
               type="file"
@@ -649,7 +655,7 @@ onBeforeUnmount(() => {
             <span>{{ location.address || `${location.province}${location.city}${location.district}` }}</span>
             <button
               type="button"
-              aria-label="清除定位"
+              :aria-label="t('dynamics.compose.clearLocation')"
               @click="clearLocation"
             >
               <X :size="13" />
@@ -663,7 +669,7 @@ onBeforeUnmount(() => {
             :disabled="!canSubmit"
           >
             <Send :size="17" />
-            {{ submitting ? '发布中…' : '发布动态' }}
+            {{ submitting ? t('dynamics.compose.publishing') : t('dynamics.compose.submit') }}
           </button>
         </div>
       </form>
@@ -686,13 +692,13 @@ onBeforeUnmount(() => {
               <div>
                 <h2 id="location-dialog-title">
                   <MapPin :size="18" />
-                  搜索附近地点与微调
+                  {{ t('dynamics.compose.locationDialog.title') }}
                 </h2>
-                <p>搜索地点后，可拖动地图标记进一步微调位置。</p>
+                <p>{{ t('dynamics.compose.locationDialog.description') }}</p>
               </div>
               <button
                 type="button"
-                aria-label="关闭定位窗口"
+                :aria-label="t('dynamics.compose.locationDialog.closeAria')"
                 @click="closeLocationDialog"
               >
                 <X :size="18" />
@@ -707,7 +713,7 @@ onBeforeUnmount(() => {
               />
               <template #fallback>
                 <div class="map-fallback">
-                  正在加载定位组件…
+                  {{ t('dynamics.compose.locationDialog.loading') }}
                 </div>
               </template>
             </ClientOnly>
@@ -719,21 +725,23 @@ onBeforeUnmount(() => {
                 class="location-dialog-clear"
                 @click="clearDraftLocation"
               >
-                清除定位
+                {{ t('dynamics.compose.clearLocation') }}
               </button>
               <span />
               <button
                 type="button"
                 @click="closeLocationDialog"
               >
-                取消
+                {{ t('common.cancel') }}
               </button>
               <button
                 type="button"
                 class="location-dialog-done"
                 @click="applyLocation"
               >
-                {{ draftLocation ? '使用此位置' : '不使用定位' }}
+                {{ draftLocation
+                  ? t('dynamics.compose.locationDialog.use')
+                  : t('dynamics.compose.locationDialog.skip') }}
               </button>
             </footer>
           </section>
@@ -743,11 +751,11 @@ onBeforeUnmount(() => {
 
     <ConfirmDialog
       v-model:show="leaveDialogOpen"
-      title="有未保存的更改"
-      message="是否保存草稿？保存后下次打开发布动态页面可以继续编辑。"
-      confirm-text="保存草稿并离开"
-      cancel-text="继续编辑"
-      alternative-text="不保存"
+      :title="t('dynamics.compose.leaveConfirm.title')"
+      :message="t('dynamics.compose.leaveConfirm.message')"
+      :confirm-text="t('dynamics.compose.leaveConfirm.save')"
+      :cancel-text="t('dynamics.compose.leaveConfirm.continue')"
+      :alternative-text="t('dynamics.compose.leaveConfirm.discard')"
       alternative-danger
       @confirm="saveDraftAndLeave"
       @cancel="continueEditing"

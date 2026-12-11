@@ -1,0 +1,222 @@
+{
+  "pageTitle": "同好サークル",
+  "index": {
+    "kicker": "今夜はどこへ",
+    "title": "まずはサークルを選ぼう",
+    "seoDescription": "今夜はどこへ？Kigurumi・VRChat・イベント・撮影・ゲーム・音楽のサークルから選べます。",
+    "filterNavLabel": "サークルの絞り込み",
+    "filterAll": "すべて",
+    "loadingLabel": "入室中",
+    "errorTitle": "今夜はまだ扉が開きません",
+    "errorText": "少し待ってから、もう一度お試しください。",
+    "errorRetry": "もう一度ノックする",
+    "emptyTitle": "この部屋はまだ灯りがついていません",
+    "emptyText": "別の行き先を覗いてみましょう。",
+    "categories": {
+      "dressUp": "着せ替え",
+      "nightChat": "夜更かしトーク",
+      "photoShoot": "撮影",
+      "squad": "協力プレイ",
+      "music": "音楽",
+      "other": "その他"
+    }
+  },
+  "card": {
+    "presence": "部屋には{count}人います",
+    "presenceEmpty": "まだ誰も話していません。最初の一人になりませんか"
+  },
+  "room": {
+    "presence": "部屋には{count}人います",
+    "presenceEmpty": "まだ誰も話していません。最初の一人になりませんか",
+    "back": "今夜",
+    "join": "おじゃまする",
+    "joining": "ノック中",
+    "joinedLeave": "参加中 · 退出する",
+    "leaveConfirmTitle": "このサークルを退出しますか？",
+    "leaveConfirmMessage": "退出後も再参加できますが、サークルのメンバー資格はすぐに失われます。",
+    "leaveConfirmOk": "退出する",
+    "leaveConfirmCancel": "このまま残る",
+    "errorTitle": "この部屋はありません",
+    "errorText": "すでに閉室したか、アドレスが違う可能性があります。",
+    "errorBack": "今夜へ戻る",
+    "errorRetry": "もう一度見る",
+    "asideLabel": "サークルの補足情報",
+    "feedUnavailable": "サークル内のコンテンツを読み込めませんでした。",
+    "feedReload": "コンテンツを再読み込み",
+    "talkTooLong": "ひとことは500文字以内にしてください",
+    "talkPlaceholder": "ひとことどうぞ",
+    "sendLabel": "送信",
+    "seoTitle": "{name} · 同好サークル",
+    "seoDescriptionFallback": "共通の趣味について、作品や経験、おすすめアイテム、遊びの誘いをシェアする場所です。"
+  },
+  "dock": {
+    "kicker": "サークル内で投稿",
+    "title": "今日は何をシェアしますか",
+    "entries": {
+      "share": {
+        "label": "シェア",
+        "description": "作品、日常、趣味の体験",
+        "action": "つぶやく"
+      },
+      "discovery": {
+        "label": "発見",
+        "description": "攻略、コツ、新しい遊び方",
+        "action": "攻略を書く"
+      },
+      "recommendation": {
+        "label": "おすすめ",
+        "description": "装備、商品、行ってよかった場所",
+        "action": "紹介する"
+      },
+      "meetup": {
+        "label": "遊びの誘い",
+        "description": "イベント、仲間集め、オフ会",
+        "action": "募集する"
+      }
+    }
+  },
+  "kind": {
+    "share": "シェア",
+    "discovery": "発見",
+    "recommendation": "おすすめ",
+    "meetup": "遊びの誘い"
+  },
+  "status": {
+    "open": "募集中",
+    "full": "満員",
+    "ended": "終了",
+    "unknown": "状態未設定"
+  },
+  "feed": {
+    "kicker": "サークル最新",
+    "title": "最近みんなが話していること",
+    "filterNavLabel": "サークル内コンテンツの絞り込み",
+    "filters": {
+      "all": "すべて",
+      "talk": "つぶやき",
+      "discovery": "発見",
+      "recommendation": "おすすめ",
+      "meetup": "遊びの誘い"
+    },
+    "avatarAlt": "{name}のアイコン",
+    "timeTbd": "日時未設定",
+    "locationTbd": "場所未設定",
+    "participants": "{count}人",
+    "participantsOf": "{count} / {capacity}人",
+    "participantsNone": "参加者0人",
+    "viewDetail": "詳細を見る",
+    "cancelSignup": "参加を取り消す",
+    "signupFull": "定員に達しました",
+    "signupEnded": "終了しました",
+    "signup": "参加申し込み",
+    "empty": "このカテゴリはまだ静かです。別のカテゴリを見るか、最初の投稿をしてみましょう。",
+    "loadingMore": "次のページを読み込み中",
+    "loadMore": "もっと見る"
+  },
+  "featured": {
+    "kicker": "サークル特集",
+    "title": "最近見ておきたいコンテンツ",
+    "note": "新しいシェア順",
+    "smallLabel": "サークルのシェア",
+    "emptySupporting": "特集はサークル内のシェアとともに充実していきます。",
+    "firstPost": "最初の一本を書く",
+    "emptyLead": "まだ特集はありません。最初の作品や経験をここから始めましょう。",
+    "startSharing": "シェアを始める"
+  },
+  "meetup": {
+    "kicker": "近日の遊びの誘い",
+    "title": "一緒に何かしましょう",
+    "timeTbd": "開催日時未設定",
+    "locationTbd": "開催場所未設定",
+    "participants": "{count}人が参加",
+    "participantsPending": "参加人数は準備中",
+    "hostedBy": "{name}が募集",
+    "detail": "詳細",
+    "cancelSignup": "参加を取り消す",
+    "full": "満員",
+    "ended": "終了",
+    "signup": "参加する",
+    "emptyTitle": "まだ遊びの誘いはありません。",
+    "emptyHint": "上の「遊びの誘い」から最初のイベントを募集できます。"
+  },
+  "members": {
+    "kicker": "サークルメンバー",
+    "count": "{count}人のメンバー",
+    "countEmpty": "あなたから始めましょう",
+    "avatarAlt": "{name}のアイコン",
+    "joinedAt": "{time}に参加",
+    "empty": "まだメンバー情報はありません。",
+    "loading": "読み込み中",
+    "loadMore": "メンバーをもっと見る"
+  },
+  "detail": {
+    "close": "閉じる",
+    "timeTbd": "日時未設定",
+    "locationTbd": "場所未設定",
+    "participantRatio": "{count} / {capacity}",
+    "untitled": "{kind}の内容",
+    "participantsTitle": "参加者",
+    "participantCount": "{count}人",
+    "noParticipants": "まだ参加者はいません。",
+    "loadingMore": "読み込み中",
+    "loadMore": "参加者をもっと見る",
+    "acting": "処理中",
+    "cancelSignup": "参加を取り消す",
+    "full": "定員に達しました",
+    "ended": "終了しました",
+    "joinFirst": "先にサークルへ参加",
+    "signup": "参加申し込み"
+  },
+  "composer": {
+    "titles": {
+      "talk": "つぶやきを投稿",
+      "discovery": "発見を投稿",
+      "recommendation": "おすすめを投稿",
+      "meetup": "遊びの誘いを募集"
+    },
+    "descriptions": {
+      "talk": "今この瞬間を記録して、新しく出会った人に挨拶しましょう。",
+      "discovery": "攻略やコツ、試してみたい新しい遊び方をまとめましょう。",
+      "recommendation": "装備や商品、行ってよかった場所を紹介しましょう。",
+      "meetup": "日時・場所・人数をはっきり書いて、仲間の参加を待ちましょう。"
+    },
+    "close": "閉じる",
+    "titleMeetup": "イベント名",
+    "titleOptional": "タイトル（任意）",
+    "titleMeetupPlaceholder": "例：週末に一緒に撮影へ",
+    "titlePlaceholder": "この投稿にタイトルを付ける",
+    "bodyMeetup": "イベントの説明",
+    "body": "本文",
+    "bodyMeetupPlaceholder": "何をするか、誰に向いているか、持ち物は……",
+    "bodyPlaceholder": "シェアしたいことを書いてください……",
+    "startAt": "開始日時",
+    "capacity": "定員",
+    "location": "開催場所",
+    "locationPlaceholder": "集合場所を具体的に書く",
+    "mediaTitle": "画像",
+    "mediaHint": "{count} / 9 · 1枚10MBまで",
+    "uploading": "アップロード中 {count}",
+    "chooseImages": "画像を選ぶ",
+    "removeImage": "{name}を削除",
+    "chooseImagesEmpty": "画像を選んでアップロード",
+    "cancel": "キャンセル",
+    "submitting": "投稿中",
+    "submitMeetup": "遊びの誘いを募集",
+    "submit": "投稿する",
+    "warnMaxImages": "画像は9枚までです",
+    "warnRemainingImages": "あと{count}枚アップロードできます",
+    "warnNotImage": "{name}は画像ファイルではありません",
+    "warnTooLarge": "{name}は10MBを超えています",
+    "warnUploadFailed": "画像のアップロードに失敗しました",
+    "warnLoginRequired": "投稿するにはログインが必要です",
+    "warnDescriptionRequired": "イベントの説明を入力してください",
+    "warnContentRequired": "本文を入力してください",
+    "warnContentTooLong": "本文は{count}文字以内にしてください",
+    "warnMaxAttachments": "画像は9枚まで追加できます",
+    "warnMeetupMetaRequired": "イベント名と場所を入力してください",
+    "warnStartAtInvalid": "開始日時は現在より後にしてください",
+    "warnCapacityRange": "定員は1〜1000の範囲で入力してください",
+    "successMeetup": "遊びの誘いを募集しました",
+    "success": "投稿しました"
+  }
+}

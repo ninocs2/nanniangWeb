@@ -17,12 +17,14 @@ const props = withDefaults(defineProps<{
   order: 0
 })
 
+const { t } = useI18n()
+
 const text = (value: unknown): string => (
   typeof value === 'string' ? value.trim() : ''
 )
 
 const authorName = computed(() => (
-  text(props.item.userName) || text(props.item.userAccount) || '匿名用户'
+  text(props.item.userName) || text(props.item.userAccount) || t('dynamics.user.anonymous')
 ))
 
 const account = computed(() => text(props.item.userAccount))
@@ -75,14 +77,14 @@ const animationOrder = computed(() => Math.min(props.order, 8))
     :to="detailPath"
     class="dynamic-card"
     :style="{ '--card-order': animationOrder }"
-    :aria-label="`${authorName}的动态，进入详情`"
+    :aria-label="t('dynamics.card.openAria', { name: authorName })"
   >
     <div class="card-body">
       <header class="card-head">
         <img
           class="nn-ring card-avatar"
           :src="avatarSrc"
-          :alt="`${authorName}的头像`"
+          :alt="t('dynamics.user.avatarAlt', { name: authorName })"
           width="38"
           height="38"
           loading="lazy"
@@ -95,13 +97,13 @@ const animationOrder = computed(() => Math.min(props.order, 8))
             <em
               v-if="item.pinned"
               class="pin-mark"
-              title="作者置顶"
+              :title="t('dynamics.card.pinnedTitle')"
             >
               <Pin
                 :size="11"
                 aria-hidden="true"
               />
-              置顶
+              {{ t('dynamics.card.pinned') }}
             </em>
           </span>
           <span class="card-sub-row">
@@ -140,7 +142,7 @@ const animationOrder = computed(() => Math.min(props.order, 8))
         v-else-if="!hasContent"
         class="card-empty"
       >
-        这条动态暂时没有可显示的内容。
+        {{ t('dynamics.card.emptyContent') }}
       </p>
 
       <footer class="card-foot">
@@ -156,7 +158,7 @@ const animationOrder = computed(() => Math.min(props.order, 8))
           <span class="card-place-text">{{ location }}</span>
         </span>
         <span class="card-open">
-          查看详情
+          {{ t('dynamics.card.viewDetail') }}
           <ArrowUpRight
             :size="13"
             aria-hidden="true"

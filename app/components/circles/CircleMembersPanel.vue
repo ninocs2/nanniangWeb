@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { UsersRound } from 'lucide-vue-next'
 import type { InterestCircleMember } from '@/api/interestCircles'
-import { formatCircleTime } from '@/utils/interestCircleUi'
+import { circleTimeFormat } from '@/utils/interestCircleUi'
 
 defineProps<{
   members: InterestCircleMember[]
@@ -14,6 +14,11 @@ defineProps<{
 const emit = defineEmits<{
   loadMore: []
 }>()
+
+const { t } = useI18n()
+const { formatDateTime, formatNumber } = useLocaleIntl()
+
+const circleTime = (value: string | null | undefined) => formatDateTime(value, circleTimeFormat)
 </script>
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
@@ -24,9 +29,13 @@ const emit = defineEmits<{
   >
     <header>
       <div>
-        <p>圈内成员</p>
+        <p>{{ t('circles.members.kicker') }}</p>
         <h2 id="member-summary-title">
-          {{ totalCount > 0 ? `${totalCount} 位成员` : '从你先开始' }}
+          {{
+            totalCount > 0
+              ? t('circles.members.count', { count: formatNumber(totalCount) })
+              : t('circles.members.countEmpty')
+          }}
         </h2>
       </div>
       <UsersRound :size="18" />
@@ -44,12 +53,12 @@ const emit = defineEmits<{
       >
         <img
           :src="member.avatarUrl || '/yuban.png'"
-          :alt="`${member.userName}的头像`"
+          :alt="t('circles.members.avatarAlt', { name: member.userName })"
           loading="lazy"
         >
         <span>
           <strong>{{ member.userName }}</strong>
-          <small>@{{ member.account }} · {{ formatCircleTime(member.joinedAt) }}加入</small>
+          <small>@{{ member.account }} · {{ t('circles.members.joinedAt', { time: circleTime(member.joinedAt) }) }}</small>
         </span>
       </NuxtLink>
     </div>
@@ -58,7 +67,7 @@ const emit = defineEmits<{
       v-else
       class="member-empty"
     >
-      还没有成员信息。
+      {{ t('circles.members.empty') }}
     </p>
 
     <button
@@ -68,7 +77,7 @@ const emit = defineEmits<{
       :disabled="loading"
       @click="emit('loadMore')"
     >
-      {{ loading ? '加载中' : '更多成员' }}
+      {{ loading ? t('circles.members.loading') : t('circles.members.loadMore') }}
     </button>
   </section>
 </template>

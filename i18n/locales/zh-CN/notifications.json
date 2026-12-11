@@ -1,0 +1,121 @@
+{
+  "pageTitle": "消息",
+  "timeUnknown": "时间未知",
+  "list": {
+    "title": "消息中心",
+    "description": "关注、评论、点赞和公告会集中出现在这里。",
+    "unreadCount": "{count} 条未读",
+    "allRead": "全部已读",
+    "markAllRead": "全部已读",
+    "markAllReadBusy": "处理中…",
+    "markRead": "标为已读",
+    "loadMore": "加载更早消息",
+    "filtersLabel": "消息分类",
+    "filters": {
+      "all": "全部",
+      "follow": "关注",
+      "comment": "评论",
+      "like": "点赞",
+      "repost": "转发",
+      "favorite": "收藏",
+      "announcement": "公告",
+      "system": "系统通知"
+    },
+    "empty": {
+      "title": "暂时没有消息",
+      "description": "新的互动、公告和系统通知会显示在这里。"
+    },
+    "errors": {
+      "load": "消息加载失败，请稍后重试",
+      "markRead": "标记已读失败，请稍后重试",
+      "markAllRead": "全部标记已读失败，请稍后重试",
+      "action": "操作失败"
+    },
+    "detail": {
+      "close": "关闭",
+      "closeLabel": "关闭消息详情",
+      "participants": "{count} 位用户参与了这条通知",
+      "latestActor": "最近一位：{name}",
+      "viewSpace": "查看用户空间",
+      "openDynamic": "查看互动所在动态：{title}",
+      "openDetail": "查看消息详情：{title}",
+      "moreActors": "还有 {count} 位用户",
+      "avatarAlt": "{name}的头像",
+      "openUserSpace": "在新标签页查看 {name} 的用户空间",
+      "unknownUser": "用户"
+    }
+  },
+  "chat": {
+    "title": "私聊",
+    "me": "我",
+    "conversationsEmpty": "还没有私聊会话",
+    "userMissing": "私聊用户不存在",
+    "avatarAlt": "{name}的头像",
+    "viewSpace": "查看用户空间",
+    "viewUserSpace": "查看 {name} 的用户空间",
+    "loadingPeer": "正在加载私聊用户",
+    "backToList": "返回私聊列表",
+    "emptyMessages": "还没有聊天消息，发一句问候吧。",
+    "emptySelection": "选择一个联系人开始聊天",
+    "emptySelectionHint": "左侧是最近私聊用户列表。",
+    "startVerification": "前往认证",
+    "composer": {
+      "placeholder": "输入私聊内容，Enter 发送，Shift + Enter 换行",
+      "label": "私聊内容",
+      "send": "发送",
+      "sending": "发送中",
+      "sendLabel": "发送私聊",
+      "sendImage": "发送图片",
+      "sendVideo": "发送视频",
+      "shareLocation": "共享位置",
+      "removeMedia": "移除待发送媒体",
+      "removeLocation": "移除待发送位置",
+      "pendingImageAlt": "待发送图片",
+      "uploadProgress": "上传中 {progress}%"
+    },
+    "message": {
+      "uploadingImage": "图片上传中",
+      "zoomImage": "放大查看私聊图片",
+      "uploadingVideo": "视频上传中",
+      "zoomVideo": "放大播放私聊视频",
+      "uploadingImageAlt": "正在上传的私聊图片",
+      "imageAlt": "私聊图片",
+      "videoAlt": "私聊视频",
+      "zoom": "放大",
+      "play": "播放",
+      "sending": "发送中…",
+      "sendFailed": "发送失败，点击移除",
+      "locationShared": "共享位置",
+      "viewLocation": "查看地图位置"
+    },
+    "errors": {
+      "conversationList": "私聊列表加载失败，请稍后重试",
+      "conversation": "私聊加载失败，请稍后重试",
+      "send": "消息发送失败，请稍后重试",
+      "contentTooLong": "私聊内容不能超过 {max} 个字符",
+      "loginExpired": "登录状态已失效，请重新登录",
+      "mediaUpload": "媒体上传失败，请重试",
+      "imageType": "仅支持 PNG、JPEG、WebP、GIF 图片",
+      "imageSize": "图片不能超过 {size}MB",
+      "videoType": "仅支持 MP4、WebM 视频",
+      "videoSize": "视频不能超过 {size}MB"
+    },
+    "location": {
+      "title": "共享位置",
+      "description": "搜索地点，或在地图上调整标记位置。",
+      "close": "关闭位置窗口",
+      "loading": "正在加载定位组件…",
+      "clear": "清除位置",
+      "share": "共享此位置",
+      "noShare": "不共享位置"
+    }
+  },
+  "skeletons": {
+    "conversationsLabel": "正在加载私聊会话",
+    "conversationsText": "正在加载私聊会话…",
+    "messagesLabel": "正在加载私聊消息",
+    "messagesText": "正在加载私聊消息…",
+    "notificationsLabel": "正在加载消息",
+    "notificationsText": "正在加载消息…"
+  }
+}

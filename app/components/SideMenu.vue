@@ -1,15 +1,19 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
 import {
+  Check,
   Home,
+  Languages,
   LogOut,
   CloudSun,
+  Monitor,
   Moon,
   MoreHorizontal,
   Search,
   Settings,
   SquarePen,
   Sun,
+  SunMoon,
   Users
 } from 'lucide-vue-next'
 import {
@@ -43,16 +47,47 @@ const {
 const route = useRoute()
 const router = useRouter()
 const colorMode = useColorMode()
-const isDark = computed(() => colorMode.value !== 'light')
-const toggleColorMode = () => {
-  colorMode.preference = isDark.value ? 'light' : 'dark'
-}
+const { t } = useI18n()
+/** 站内链接统一带语言前缀：当前语言是 ja 时 /dynamics 会解析成 /ja/dynamics。 */
+const localePath = useLocalePath()
+const loginRequiredMessage = computed(() => t('navigation.requiresLogin'))
+
+/**
+ * 外观三种模式：浅色 / 深色 / 跟随系统。
+ * 「跟随系统」写入的是 colorMode.preference = 'system'，
+ * 之后系统切换深色时页面会实时跟随（@nuxtjs/color-mode 会监听 prefers-color-scheme）。
+ */
+const colorModeOptions = [
+  { value: 'light' as const, labelKey: 'navigation.colorMode.light', icon: Sun },
+  { value: 'dark' as const, labelKey: 'navigation.colorMode.dark', icon: Moon },
+  { value: 'system' as const, labelKey: 'navigation.colorMode.system', icon: Monitor }
+]
+const colorModePreference = computed(() => colorMode.preference ?? 'system')
+/** 当前真正生效的配色（跟随系统时随系统变化），用于菜单里的状态提示。 */
+const resolvedColorMode = computed(() => (colorMode.value === 'light' ? 'light' : 'dark'))
 const mobileMoreOpen = ref(false)
 const mobileMoreWrap = ref<HTMLElement | null>(null)
 const desktopMoreWrap = ref<HTMLElement | null>(null)
+
+/** 「更多」菜单里同时只展开一个二级面板（语言 / 外观）。 */
+const openSection = ref<'language' | 'appearance' | null>(null)
+const toggleSection = (section: 'language' | 'appearance') => {
+  openSection.value = openSection.value === section ? null : section
+}
+const selectColorMode = (mode: 'light' | 'dark' | 'system') => {
+  colorMode.preference = mode
+  openSection.value = null
+  mobileMoreOpen.value = false
+}
+// 菜单收起时把二级面板也收起来，下次打开保持简洁
+watch(mobileMoreOpen, (open) => {
+  if (!open) openSection.value = null
+})
 const userInfo = computed(() => session.value?.user ?? null)
 const userDisplayName = computed(() => (
-  isLoggedIn.value ? userInfo.value?.userName || '用户' : '未登录'
+  isLoggedIn.value
+    ? userInfo.value?.userName || t('navigation.user.fallback')
+    : t('navigation.guest')
 ))
 const userAccount = computed(() => userInfo.value?.account ?? '')
 const defaultAvatarUrl = computed(() => systemConfig.value?.defaultAvatarUrl || '/yuban.png')
@@ -72,42 +107,53 @@ const menuItems = computed<SideMenuItem[]>(() => sideMenuItems.map((item) => {
 }))
 const desktopMenuItems = computed(() => menuItems.value)
 const onlinePresenceLabel = computed(() => {
-  if (!isLoggedIn.value) return '登录后显示在线人数'
+  if (!isLoggedIn.value) return t('navigation.online.guestDesktop')
   if (!onlinePresenceConnected.value || onlineCount.value === null) {
-    return '在线人数连接中'
+    return t('navigation.online.connecting')
   }
-  return `${onlineCount.value} 人在线`
+  return t('navigation.online.connected', { count: onlineCount.value })
 })
 const mobileOnlinePresenceLabel = computed(() => {
-  if (!isLoggedIn.value) return '登录后查看在线人数'
+  if (!isLoggedIn.value) return t('navigation.online.guestMobile')
   return onlinePresenceConnected.value && onlineCount.value !== null
-    ? `${onlineCount.value} 人在线`
-    : '在线连接中'
+    ? t('navigation.online.connected', { count: onlineCount.value })
+    : t('navigation.online.connectingMobile')
 })
 const mobileProfilePath = computed(() => (
   isLoggedIn.value && userAccount.value ? `/@${userAccount.value}` : '/taffy'
 ))
-const greeting = ref('你好')
+/** 登录页真实路由文件名是 Taffy.vue，统一输出小写地址 /taffy。 */
+const loginLinkTarget = computed(() => localePath('/taffy').replace(/\/taffy$/i, '/taffy'))
+/** 头像/昵称链接同样带语言前缀；未登录时指向当前语言的登录页。 */
+const profileLinkTarget = computed(() => (
+  isLoggedIn.value && userAccount.value
+    ? localePath(mobileProfilePath.value)
+    : loginLinkTarget.value
+))
+const greetingKey = ref('navigation.greeting.noon')
 const updateGreeting = () => {
   const hour = new Date().getHours()
-  if (hour < 5) greeting.value = '夜深了'
-  else if (hour < 9) greeting.value = '早上好'
-  else if (hour < 11) greeting.value = '上午好'
-  else if (hour < 13) greeting.value = '中午好'
-  else if (hour < 18) greeting.value = '下午好'
-  else if (hour < 23) greeting.value = '晚上好'
-  else greeting.value = '夜深了'
+  if (hour < 5) greetingKey.value = 'navigation.greeting.lateNight'
+  else if (hour < 9) greetingKey.value = 'navigation.greeting.morning'
+  else if (hour < 11) greetingKey.value = 'navigation.greeting.forenoon'
+  else if (hour < 13) greetingKey.value = 'navigation.greeting.noon'
+  else if (hour < 18) greetingKey.value = 'navigation.greeting.afternoon'
+  else if (hour < 23) greetingKey.value = 'navigation.greeting.evening'
+  else greetingKey.value = 'navigation.greeting.lateNight'
 }
 const greetingText = computed(() => (
-  `${isLoggedIn.value ? userDisplayName.value : '访客'} ${greeting.value}`
+  t('navigation.userGreeting', {
+    name: isLoggedIn.value ? userDisplayName.value : t('navigation.guest'),
+    greeting: t(greetingKey.value)
+  })
 ))
 const weatherText = computed(() => {
-  if (!isLoggedIn.value) return '登录后查看天气'
-  if (weatherStatus.value === 'loading') return '正在获取天气…'
+  if (!isLoggedIn.value) return t('navigation.weather.loginRequired')
+  if (weatherStatus.value === 'loading') return t('navigation.weather.loading')
   if (weatherStatus.value === 'ready' && weatherSummary.value) {
     return weatherSummary.value
   }
-  return '天气暂不可用'
+  return t('navigation.weather.unavailable')
 })
 const mobileNavItems = computed<SideMenuItem[]>(() => {
   const hiddenMobilePaths = new Set(['/', '/activities/new', '/discover'])
@@ -119,7 +165,7 @@ const mobileNavItems = computed<SideMenuItem[]>(() => {
   return isLoggedIn.value
     ? items
     : [...items, {
-        label: '登录',
+        labelKey: 'navigation.login',
         icon: 'i-lucide-log-in',
         to: '/taffy',
         requiresAuth: false
@@ -129,7 +175,7 @@ const mobileNavItems = computed<SideMenuItem[]>(() => {
 const isMobileNavActive = (item: SideMenuItem) => {
   if (!isLoggedIn.value && sideMenuItemRequiresAuth(item)) return false
   if (!item.to) return false
-  const resolvedPath = router.resolve(item.to).path
+  const resolvedPath = router.resolve(localePath(item.to)).path
   if (resolvedPath === '/' || item.exact) return route.path === resolvedPath
   return route.path === resolvedPath || route.path.startsWith(`${resolvedPath}/`)
 }
@@ -137,23 +183,19 @@ const isMobileNavLocked = (item: SideMenuItem) => (
   !isLoggedIn.value && sideMenuItemRequiresAuth(item)
 )
 const handleMobileNavClick = (event: MouseEvent, item: SideMenuItem) => {
-  if (!guardSideMenuAccess(item, isLoggedIn.value)) {
+  if (!guardSideMenuAccess(item, isLoggedIn.value, loginRequiredMessage.value)) {
     event.preventDefault()
   }
 }
 const handleProtectedNavigation = (event: MouseEvent) => {
   if (isLoggedIn.value) return
   event.preventDefault()
-  promptSideMenuLoginRequired()
+  promptSideMenuLoginRequired(loginRequiredMessage.value)
 }
 
 const requestLogout = () => {
   mobileMoreOpen.value = false
   emit('logout')
-}
-const toggleColorModeFromMenu = () => {
-  toggleColorMode()
-  mobileMoreOpen.value = false
 }
 const handleMobileMoreOutside = (event: PointerEvent) => {
   if (!mobileMoreOpen.value) return
@@ -219,25 +261,25 @@ if (import.meta.client) {
     <aside
       id="app-side-menu"
       class="side-menu-panel"
-      aria-label="侧边菜单"
+      :aria-label="t('navigation.menuLabel')"
     >
       <NuxtLink
-        to="/"
+        :to="localePath('/')"
         class="side-menu-brand"
-        aria-label="男娘网首页"
-        title="男娘网首页"
+        :aria-label="t('navigation.brandHome')"
+        :title="t('navigation.brandHome')"
       >
         <img
           src="/emoji_u1f365.svg"
-          alt="男娘网"
+          :alt="t('common.siteName')"
         >
         <span class="side-menu-brand-copy">
           <ClientOnly>
             <template #fallback>
               <span class="side-menu-greeting">
-                {{ isLoggedIn ? `${userDisplayName} 你好` : '你好，访客' }}
+                {{ isLoggedIn ? t('navigation.userGreeting', { name: userDisplayName, greeting: '' }) : t('navigation.guestGreeting') }}
               </span>
-              <span class="side-menu-weather">天气加载中…</span>
+              <span class="side-menu-weather">{{ t('navigation.weather.fallback') }}</span>
             </template>
             <span class="side-menu-greeting">{{ greetingText }}</span>
             <span
@@ -257,7 +299,7 @@ if (import.meta.client) {
       <nav class="side-menu-content">
         <SideMenuItem
           v-for="item in desktopMenuItems"
-          :key="item.to || item.label"
+          :key="item.to || item.labelKey"
           :item="item"
           :is-logged-in="isLoggedIn"
         />
@@ -268,7 +310,7 @@ if (import.meta.client) {
         :class="{ connected: onlinePresenceConnected }"
         role="status"
         aria-live="polite"
-        :title="onlinePresenceConnected ? '实时在线连接数' : '正在连接服务器'"
+        :title="onlinePresenceConnected ? t('navigation.online.tipConnected') : t('navigation.online.tipConnecting')"
       >
         <span
           class="side-menu-online-dot"
@@ -279,33 +321,33 @@ if (import.meta.client) {
       </div>
 
       <NuxtLink
-        to="/activities/new"
+        :to="localePath('/activities/new')"
         class="side-menu-publish"
         :class="{
           active: route.path === '/activities/new' && isLoggedIn,
           locked: !isLoggedIn
         }"
-        aria-label="发动态"
+        :aria-label="t('navigation.publish')"
         :aria-disabled="!isLoggedIn || undefined"
         @click.capture="handleProtectedNavigation"
       >
         <SquarePen :size="18" />
-        <span>发动态</span>
+        <span>{{ t('navigation.publish') }}</span>
       </NuxtLink>
 
       <div
         class="side-menu-user"
-        :title="isLoggedIn ? `${userDisplayName} (@${userAccount})` : '未登录'"
-        aria-label="当前用户"
+        :title="isLoggedIn ? t('navigation.user.accountTip', { name: userDisplayName, account: userAccount }) : t('navigation.user.loginTip')"
+        :aria-label="t('navigation.user.current')"
       >
         <NuxtLink
-          :to="mobileProfilePath"
+          :to="profileLinkTarget"
           class="side-menu-user-profile"
-          :aria-label="isLoggedIn ? `查看${userDisplayName}的公开空间` : '登录账户'"
+          :aria-label="isLoggedIn ? t('navigation.user.viewSpace', { name: userDisplayName }) : t('navigation.user.loginAccount')"
         >
           <img
             :src="userAvatar"
-            :alt="isLoggedIn ? `${userDisplayName}的头像` : '默认头像'"
+            :alt="isLoggedIn ? t('navigation.user.avatarAlt', { name: userDisplayName }) : t('navigation.user.defaultAvatar')"
             class="side-menu-user-avatar"
           >
           <div class="side-menu-user-details">
@@ -326,8 +368,8 @@ if (import.meta.client) {
               type="button"
               class="mobile-more"
               :class="{ active: mobileMoreOpen }"
-              aria-label="更多"
-              title="更多"
+              :aria-label="t('navigation.more')"
+              :title="t('navigation.more')"
               :aria-expanded="mobileMoreOpen"
               aria-haspopup="menu"
               @click="mobileMoreOpen = !mobileMoreOpen"
@@ -340,53 +382,104 @@ if (import.meta.client) {
                 v-if="mobileMoreOpen"
                 class="mobile-more-menu side-menu-more-menu"
                 role="menu"
-                aria-label="账户菜单"
+                :aria-label="t('navigation.accountMenu')"
               >
-                <button
-                  type="button"
-                  class="mobile-more-item"
-                  role="menuitem"
-                  @click="toggleColorModeFromMenu"
+                <div class="mobile-more-actions" role="group">
+                  <button
+                    type="button"
+                    class="mobile-more-action"
+                    :class="{ active: openSection === 'language' }"
+                    role="menuitem"
+                    :title="t('locale.label')"
+                    :aria-label="t('locale.label')"
+                    :aria-expanded="openSection === 'language'"
+                    @click="toggleSection('language')"
+                  >
+                    <Languages :size="18" />
+                  </button>
+                  <button
+                    type="button"
+                    class="mobile-more-action"
+                    :class="{ active: openSection === 'appearance' }"
+                    role="menuitem"
+                    :title="t('navigation.colorMode.label')"
+                    :aria-label="t('navigation.colorMode.label')"
+                    :aria-expanded="openSection === 'appearance'"
+                    @click="toggleSection('appearance')"
+                  >
+                    <SunMoon :size="18" />
+                  </button>
+                  <NuxtLink
+                    v-if="isLoggedIn"
+                    :to="localePath('/settings')"
+                    class="mobile-more-action"
+                    role="menuitem"
+                    :title="t('navigation.settings')"
+                    :aria-label="t('navigation.settings')"
+                    @click="mobileMoreOpen = false"
+                  >
+                    <Settings :size="18" />
+                  </NuxtLink>
+                  <button
+                    v-if="isLoggedIn"
+                    type="button"
+                    class="mobile-more-action mobile-more-action--danger"
+                    role="menuitem"
+                    :title="t('navigation.logout')"
+                    :aria-label="t('navigation.logout')"
+                    @click="requestLogout"
+                  >
+                    <LogOut :size="18" />
+                  </button>
+                </div>
+                <div
+                  v-if="openSection === 'language'"
+                  class="mobile-more-panel"
                 >
-                  <Sun
-                    v-if="isDark"
-                    :size="17"
-                  />
-                  <Moon
-                    v-else
-                    :size="17"
-                  />
-                  {{ isDark ? '浅色模式' : '深色模式' }}
-                </button>
-                <NuxtLink
-                  v-if="isLoggedIn"
-                  to="/settings"
-                  class="mobile-more-item"
-                  role="menuitem"
-                  @click="mobileMoreOpen = false"
+                  <LocaleSwitcher />
+                </div>
+                <div
+                  v-if="openSection === 'appearance'"
+                  class="mobile-more-panel"
                 >
-                  <Settings :size="17" />
-                  设置
-                </NuxtLink>
-                <button
-                  v-if="isLoggedIn"
-                  type="button"
-                  class="mobile-more-item mobile-more-logout"
-                  role="menuitem"
-                  @click="requestLogout"
-                >
-                  <LogOut :size="17" />
-                  登出
-                </button>
+                  <button
+                    v-for="option in colorModeOptions"
+                    :key="option.value"
+                    type="button"
+                    class="mobile-more-item"
+                    role="menuitemradio"
+                    :aria-checked="colorModePreference === option.value"
+                    @click="selectColorMode(option.value)"
+                  >
+                    <component
+                      :is="option.icon"
+                      :size="17"
+                    />
+                    <span>{{ t(option.labelKey) }}</span>
+                    <Check
+                      v-if="colorModePreference === option.value"
+                      :size="15"
+                      class="color-mode-check"
+                    />
+                  </button>
+                  <span
+                    v-if="colorModePreference === 'system'"
+                    class="mobile-more-hint"
+                  >
+                    {{ resolvedColorMode === 'dark'
+                      ? t('navigation.colorMode.dark')
+                      : t('navigation.colorMode.light') }}
+                  </span>
+                </div>
               </div>
             </Transition>
           </div>
           <NuxtLink
             v-if="!isLoggedIn"
-            to="/taffy"
+            :to="loginLinkTarget"
             class="side-menu-login"
           >
-            登录
+            {{ t('navigation.login') }}
           </NuxtLink>
         </div>
       </div>
@@ -394,13 +487,13 @@ if (import.meta.client) {
 
     <header class="mobile-header">
       <NuxtLink
-        :to="mobileProfilePath"
+        :to="profileLinkTarget"
         class="mobile-user-profile"
-        :aria-label="isLoggedIn ? `账户：${userDisplayName}` : '登录账户'"
+        :aria-label="isLoggedIn ? t('navigation.user.accountTip', { name: userDisplayName, account: userAccount }) : t('navigation.user.loginAccount')"
       >
         <img
           :src="userAvatar"
-          :alt="isLoggedIn ? `${userDisplayName}的头像` : '默认头像'"
+          :alt="isLoggedIn ? t('navigation.user.avatarAlt', { name: userDisplayName }) : t('navigation.user.defaultAvatar')"
           class="mobile-user-avatar"
         >
         <span class="mobile-user-copy">
@@ -426,7 +519,7 @@ if (import.meta.client) {
             v-else
             class="mobile-user-meta"
           >
-            <span>点击登录账户</span>
+            <span>{{ t('navigation.user.clickToLogin') }}</span>
             <span aria-hidden="true">·</span>
             <span
               class="mobile-user-online"
@@ -445,20 +538,20 @@ if (import.meta.client) {
       <div class="mobile-header-actions">
         <NuxtLink
           v-if="!isLoggedIn"
-          to="/"
+          :to="localePath('/')"
           class="mobile-notification"
           :class="{ active: route.path === '/' }"
-          aria-label="首页"
-          title="首页"
+          :aria-label="t('navigation.items.home')"
+          :title="t('navigation.items.home')"
         >
           <Home :size="19" />
         </NuxtLink>
         <NuxtLink
-          to="/discover"
+          :to="localePath('/discover')"
           class="mobile-notification"
           :class="{ active: route.path.startsWith('/discover') }"
-          aria-label="搜索"
-          title="搜索"
+          :aria-label="t('navigation.search')"
+          :title="t('navigation.search')"
         >
           <Search :size="19" />
         </NuxtLink>
@@ -470,8 +563,8 @@ if (import.meta.client) {
             type="button"
             class="mobile-more"
             :class="{ active: mobileMoreOpen }"
-            aria-label="更多"
-            title="更多"
+            :aria-label="t('navigation.more')"
+            :title="t('navigation.more')"
             :aria-expanded="mobileMoreOpen"
             aria-haspopup="menu"
             @click="mobileMoreOpen = !mobileMoreOpen"
@@ -484,66 +577,117 @@ if (import.meta.client) {
               v-if="mobileMoreOpen"
               class="mobile-more-menu"
               role="menu"
-              aria-label="账户菜单"
+              :aria-label="t('navigation.accountMenu')"
             >
-              <button
-                type="button"
-                class="mobile-more-item"
-                role="menuitem"
-                @click="toggleColorModeFromMenu"
+              <div class="mobile-more-actions" role="group">
+                <button
+                  type="button"
+                  class="mobile-more-action"
+                  :class="{ active: openSection === 'language' }"
+                  role="menuitem"
+                  :title="t('locale.label')"
+                  :aria-label="t('locale.label')"
+                  :aria-expanded="openSection === 'language'"
+                  @click="toggleSection('language')"
+                >
+                  <Languages :size="18" />
+                </button>
+                <button
+                  type="button"
+                  class="mobile-more-action"
+                  :class="{ active: openSection === 'appearance' }"
+                  role="menuitem"
+                  :title="t('navigation.colorMode.label')"
+                  :aria-label="t('navigation.colorMode.label')"
+                  :aria-expanded="openSection === 'appearance'"
+                  @click="toggleSection('appearance')"
+                >
+                  <SunMoon :size="18" />
+                </button>
+                <NuxtLink
+                  v-if="isLoggedIn"
+                  :to="localePath('/settings')"
+                  class="mobile-more-action"
+                  role="menuitem"
+                  :title="t('navigation.settings')"
+                  :aria-label="t('navigation.settings')"
+                  @click="mobileMoreOpen = false"
+                >
+                  <Settings :size="18" />
+                </NuxtLink>
+                <button
+                  v-if="isLoggedIn"
+                  type="button"
+                  class="mobile-more-action mobile-more-action--danger"
+                  role="menuitem"
+                  :title="t('navigation.logout')"
+                  :aria-label="t('navigation.logout')"
+                  @click="requestLogout"
+                >
+                  <LogOut :size="18" />
+                </button>
+              </div>
+              <div
+                v-if="openSection === 'language'"
+                class="mobile-more-panel"
               >
-                <Sun
-                  v-if="isDark"
-                  :size="17"
-                />
-                <Moon
-                  v-else
-                  :size="17"
-                />
-                {{ isDark ? '浅色模式' : '深色模式' }}
-              </button>
-              <NuxtLink
-                v-if="isLoggedIn"
-                to="/settings"
-                class="mobile-more-item"
-                role="menuitem"
-                @click="mobileMoreOpen = false"
+                <LocaleSwitcher />
+              </div>
+              <div
+                v-if="openSection === 'appearance'"
+                class="mobile-more-panel"
               >
-                <Settings :size="17" />
-                设置
-              </NuxtLink>
-              <button
-                v-if="isLoggedIn"
-                type="button"
-                class="mobile-more-item mobile-more-logout"
-                role="menuitem"
-                @click="requestLogout"
-              >
-                <LogOut :size="17" />
-                登出
-              </button>
+                <button
+                  v-for="option in colorModeOptions"
+                  :key="option.value"
+                  type="button"
+                  class="mobile-more-item"
+                  role="menuitemradio"
+                  :aria-checked="colorModePreference === option.value"
+                  @click="selectColorMode(option.value)"
+                >
+                  <component
+                    :is="option.icon"
+                    :size="17"
+                  />
+                  <span>{{ t(option.labelKey) }}</span>
+                  <Check
+                    v-if="colorModePreference === option.value"
+                    :size="15"
+                    class="color-mode-check"
+                  />
+                </button>
+                <span
+                  v-if="colorModePreference === 'system'"
+                  class="mobile-more-hint"
+                >
+                  {{ resolvedColorMode === 'dark'
+                    ? t('navigation.colorMode.dark')
+                    : t('navigation.colorMode.light') }}
+                </span>
+              </div>
             </div>
           </Transition>
         </div>
         <NuxtLink
           v-if="!isLoggedIn"
-          to="/taffy"
+          :to="loginLinkTarget"
           class="mobile-login"
         >
-          登录
+          {{ t('navigation.login') }}
         </NuxtLink>
       </div>
     </header>
 
     <NuxtLink
-      to="/activities/new"
+      :to="localePath('/activities/new')"
       class="mobile-publish-fab"
       :class="{
         active: route.path === '/activities/new' && isLoggedIn,
         locked: !isLoggedIn
       }"
-      aria-label="发动态"
-      title="发动态"
+      :aria-label="t('navigation.publish')"
+      :title="t('navigation.publish')"
       :aria-disabled="!isLoggedIn || undefined"
       @click.capture="handleProtectedNavigation"
     >
@@ -552,18 +696,18 @@ if (import.meta.client) {
 
     <nav
       class="mobile-bottom-nav"
-      aria-label="移动端主导航"
+      :aria-label="t('navigation.mobileMenuLabel')"
     >
       <NuxtLink
         v-for="item in mobileNavItems"
         :key="item.to"
-        :to="item.to"
+        :to="localePath(item.to ?? '/')"
         class="mobile-nav-item"
         :class="{
           active: isMobileNavActive(item),
           locked: isMobileNavLocked(item)
         }"
-        :aria-label="isMobileNavLocked(item) ? `${item.label}，需要登录` : item.label"
+        :aria-label="isMobileNavLocked(item) ? `${t(item.labelKey)}${t('navigation.requiresLoginSuffix')}` : t(item.labelKey)"
         :aria-current="isMobileNavActive(item) ? 'page' : undefined"
         :aria-disabled="isMobileNavLocked(item) || undefined"
         @click.capture="handleMobileNavClick($event, item)"
@@ -573,7 +717,7 @@ if (import.meta.client) {
           :name="item.icon"
           class="mobile-nav-icon"
         />
-        <span class="sr-only">{{ item.label }}</span>
+        <span class="sr-only">{{ t(item.labelKey) }}</span>
         <span
           v-if="(item.badge ?? 0) > 0"
           class="mobile-nav-badge"
@@ -600,7 +744,12 @@ if (import.meta.client) {
   width: var(--side-menu-width, 240px);
   flex-direction: column;
   pointer-events: auto;
-  overflow: hidden;
+  /*
+   * 不能设 overflow: hidden ——「更多」菜单是绝对定位的浮层，
+   * 面板一旦裁剪，菜单超出侧边栏的部分就会被切掉（表现为"超出浏览器范围"）。
+   * 侧边栏自身的滚动交给内部的 .side-menu-content。
+   */
+  overflow: visible;
   background: color-mix(in srgb, var(--nn-raised) 96%, transparent);
   border-right: 1px solid rgb(148 163 184 / 14%);
   box-shadow: 12px 0 30px rgb(0 0 0 / 14%);
@@ -887,13 +1036,105 @@ if (import.meta.client) {
   top: calc(100% + 0.55rem);
   right: 0;
   z-index: 70;
-  width: 168px;
+  /* 菜单里要放下两列语言按钮，168px 会挤成一列 */
+  width: 208px;
+  /* 窄屏时不允许超出浏览器左右边缘 */
+  max-width: calc(100vw - 1.25rem);
+  /*
+   * 展开「语言 / 外观」二级面板后菜单会变高：
+   * 限制高度并允许内部滚动，保证整个菜单始终留在可视区域内。
+   * 先写 vh（旧浏览器兜底），再写 dvh（移动端地址栏收放时不越界）。
+   */
+  max-height: calc(100vh - var(--nn-chrome-top, 64px) - 1.5rem);
+  max-height: calc(100dvh - var(--nn-chrome-top, 64px) - 1.5rem);
   gap: 0.2rem;
   padding: 0.35rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--nn-well);
   border: 1px solid rgb(148 163 184 / 18%);
   border-radius: 11px;
   box-shadow: 0 16px 40px rgb(0 0 0 / 42%);
+  scrollbar-width: thin;
+}
+
+/* 「更多」菜单里的语言切换分组 */
+.mobile-more-section {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.mobile-more-caption {
+  padding: 0.1rem 0.5rem 0.15rem;
+  color: var(--nn-text-muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+/* 一级操作只显示图标，语言和外观的具体选项在下方面板展开。 */
+.mobile-more-actions {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0.3rem;
+  padding: 0.1rem;
+}
+
+.mobile-more-action {
+  display: grid;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0;
+  color: var(--nn-text-soft);
+  cursor: pointer;
+  background: rgb(148 163 184 / 7%);
+  border: 1px solid rgb(148 163 184 / 16%);
+  border-radius: 8px;
+  place-items: center;
+  transition:
+    color 0.16s ease,
+    background-color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.mobile-more-action:hover,
+.mobile-more-action.active {
+  color: var(--nn-text);
+  background: rgb(91 206 250 / 14%);
+  border-color: rgb(91 206 250 / 32%);
+}
+
+.mobile-more-action--danger {
+  color: #fca5a5;
+}
+
+.mobile-more-action--danger:hover {
+  color: #fecaca;
+  background: rgb(239 68 68 / 12%);
+  border-color: rgb(239 68 68 / 28%);
+}
+
+.mobile-more-panel {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.15rem 0.2rem 0.3rem 0.5rem;
+  margin-left: 0.35rem;
+  border-left: 1px solid rgb(148 163 184 / 18%);
+}
+
+/* 当前选中的外观模式打勾，占位保证文字左对齐 */
+.color-mode-check {
+  margin-left: auto;
+  color: var(--nn-sky);
+  flex: 0 0 auto;
+}
+
+.mobile-more-hint {
+  padding: 0 0.6rem 0.15rem;
+  color: var(--nn-text-muted);
+  font-size: 0.68rem;
+  opacity: 0.85;
 }
 
 .mobile-more-item {
@@ -919,15 +1160,6 @@ if (import.meta.client) {
   background: rgb(91 206 250 / 14%);
 }
 
-.mobile-more-logout {
-  color: #fca5a5;
-}
-
-.mobile-more-logout:hover {
-  color: #fecaca;
-  background: rgb(239 68 68 / 12%);
-}
-
 .mobile-more-enter-active,
 .mobile-more-leave-active {
   transition:
@@ -944,12 +1176,17 @@ if (import.meta.client) {
 
 .side-menu-user .side-menu-more-menu {
   top: auto;
+  right: auto;
   bottom: calc(100% + 0.45rem);
+  left: 0;
+  /* 侧边栏是从下往上弹的，高度受上方可视空间限制，同样内部滚动 */
+  max-height: min(70vh, calc(100vh - 6rem));
+  max-height: min(70dvh, calc(100dvh - 6rem));
 }
 
 .side-menu-user .mobile-more-enter-active,
 .side-menu-user .mobile-more-leave-active {
-  transform-origin: bottom right;
+  transform-origin: bottom left;
 }
 
 .side-menu-user .mobile-more-enter-from,

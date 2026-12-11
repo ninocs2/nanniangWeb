@@ -28,13 +28,15 @@ import ChatMessageSkeleton from '@/components/notifications/ChatMessageSkeleton.
 import { normalizePublicAccount, publicProfilePath } from '@/api/users'
 import { useNotificationUnread } from '@/composables/realtime/useNotificationUnread'
 import { useSystemConfig } from '@/api/system'
-import { formatDateTimeShort } from '@/utils/api-time'
+import { parseApiDate } from '@/utils/api-time'
 import { isVerificationRequiredError, verificationRequiredMessage } from '@/utils/verificationError'
 
 definePageMeta({
-  title: '私聊'
+  titleKey: 'notifications.chat.title'
 })
 
+const { t } = useI18n()
+const { formatDateTime, formatNumber } = useLocaleIntl()
 const route = useRoute()
 const router = useRouter()
 const { $api } = useNuxtApp()
@@ -99,7 +101,17 @@ const canSend = computed(() => (
   )
 ))
 
-const formatTime = formatDateTimeShort
+/** 后端时间不带时区，展示时沿用原来的 Asia/Shanghai 时区与字段顺序，月份文字交给 Intl。 */
+const TIME_DISPLAY_OPTIONS: Intl.DateTimeFormatOptions = {
+  month: 'numeric',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Asia/Shanghai'
+}
+const formatTime = (value: string) => (
+  formatDateTime(parseApiDate(value), TIME_DISPLAY_OPTIONS) || t('notifications.timeUnknown')
+)
 
 const scrollToLatest = async () => {
   await nextTick()
@@ -120,7 +132,7 @@ const loadConversation = async () => {
       account
     )
     if (!['0', '200'].includes(String(response.code)) || !response.data) {
-      throw new Error(response.message || response.msg || '私聊加载失败')
+      throw new Error(response.message || response.msg || t('notifications.chat.errors.conversation'))
     }
     conversation.value = response.data
     verificationNotice.value = ''
@@ -129,10 +141,10 @@ const loadConversation = async () => {
   } catch (error) {
     if (isVerificationRequiredError(error)) {
       // 后端在部分场景会直接拦截私聊读取，这里不当作通用加载失败。
-      verificationNotice.value = verificationRequiredMessage(error)
+      verificationNotice.value = verificationRequiredMessage(error, t('message.verificationRequired'))
       errorMessage.value = ''
     } else {
-      errorMessage.value = '私聊加载失败，请稍后重试'
+      errorMessage.value = t('notifications.chat.errors.conversation')
     }
   } finally {
     loading.value = false
@@ -143,7 +155,7 @@ const sendMessage = async () => {
   const text = content.value.trim()
   if (!canSend.value || !accessToken.value || !account) return
   if (text.length > 5000) {
-    errorMessage.value = '私聊内容不能超过 5000 个字符'
+    errorMessage.value = t('notifications.chat.errors.contentTooLong', { max: formatNumber(5000) })
     return
   }
   sending.value = true
@@ -156,7 +168,7 @@ const sendMessage = async () => {
       optimistic = {
         id: `local-${activeMedia.localId}`,
         senderAccount: '',
-        senderName: '我',
+        senderName: t('notifications.chat.me'),
         senderAvatarUrl: '',
         content: text,
         messageType: activeMedia.mediaType,
@@ -213,7 +225,7 @@ const sendMessage = async () => {
       }
     )
     if (!['0', '200'].includes(String(response.code))) {
-      throw new Error(response.message || response.msg || '消息发送失败')
+      throw new Error(response.message || response.msg || t('notifications.chat.errors.send'))
     }
     content.value = ''
     location.value = null
@@ -226,13 +238,13 @@ const sendMessage = async () => {
     if (optimisticMessage.value) optimisticMessage.value.uploadStatus = 'FAILED'
     if (isVerificationRequiredError(error)) {
       // 同好认证门槛拦截：保留已输入内容与待发送媒体，只提示去认证。
-      verificationNotice.value = verificationRequiredMessage(error)
+      verificationNotice.value = verificationRequiredMessage(error, t('message.verificationRequired'))
       errorMessage.value = ''
       return
     }
     errorMessage.value = error instanceof Error
       ? error.message
-      : '消息发送失败，请稍后重试'
+      : t('notifications.chat.errors.send')
   } finally {
     sending.value = false
   }
@@ -278,7 +290,7 @@ const uploadChatMedia = async (
   media: ChatMedia,
   onProgress?: (progress: number) => void
 ) => {
-  if (!accessToken.value) throw new Error('登录状态已失效，请重新登录')
+  if (!accessToken.value) throw new Error(t('notifications.chat.errors.loginExpired'))
   media.status = 'UPLOADING'
   media.progress = 0
   try {
@@ -292,7 +304,7 @@ const uploadChatMedia = async (
           onProgress?.(progress)
         })
     if (!['0', '200'].includes(String(response.code)) || !response.data) {
-      throw new Error(response.message || response.msg || '媒体上传失败')
+      throw new Error(response.message || response.msg || t('notifications.chat.errors.mediaUpload'))
     }
     media.uploaded = response.data
     media.status = 'READY'
@@ -301,7 +313,7 @@ const uploadChatMedia = async (
   } catch {
     media.status = 'PENDING'
     media.progress = 0
-    throw new Error('媒体上传失败，请重试')
+    throw new Error(t('notifications.chat.errors.mediaUpload'))
   }
 }
 
@@ -315,11 +327,11 @@ const handleImage = async (event: Event) => {
 const selectImageFile = (file: File | undefined) => {
   if (!file) return
   if (!/^image\/(png|jpeg|webp|gif)$/i.test(file.type)) {
-    errorMessage.value = '仅支持 PNG、JPEG、WebP、GIF 图片'
+    errorMessage.value = t('notifications.chat.errors.imageType')
     return
   }
   if (file.size > 10 * 1024 * 1024) {
-    errorMessage.value = '图片不能超过 10MB'
+    errorMessage.value = t('notifications.chat.errors.imageSize', { size: formatNumber(10) })
     return
   }
   selectMedia(file, 'IMAGE')
@@ -335,11 +347,11 @@ const handleVideo = async (event: Event) => {
 const selectVideoFile = (file: File | undefined) => {
   if (!file) return
   if (!/^video\/(mp4|webm)$/i.test(file.type)) {
-    errorMessage.value = '仅支持 MP4、WebM 视频'
+    errorMessage.value = t('notifications.chat.errors.videoType')
     return
   }
   if (file.size > 200 * 1024 * 1024) {
-    errorMessage.value = '视频不能超过 200MB'
+    errorMessage.value = t('notifications.chat.errors.videoSize', { size: formatNumber(200) })
     return
   }
   selectMedia(file, 'VIDEO')
@@ -380,7 +392,9 @@ const openMessageMedia = (message: PrivateChatMessage) => {
   mediaViewer.value = {
     src: message.mediaUrl,
     mediaType: message.messageType,
-    alt: message.messageType === 'VIDEO' ? '私聊视频' : '私聊图片'
+    alt: message.messageType === 'VIDEO'
+      ? t('notifications.chat.message.videoAlt')
+      : t('notifications.chat.message.imageAlt')
   }
   mediaViewerOpen.value = true
 }
@@ -405,7 +419,7 @@ useEscapeKey(closeLocationDialog, () => locationDialogOpen.value)
 
 onMounted(() => {
   if (!account) {
-    errorMessage.value = '私聊用户不存在'
+    errorMessage.value = t('notifications.chat.userMissing')
     return
   }
   if (!isLoggedIn.value) {
@@ -455,7 +469,7 @@ watch(isLoggedIn, (loggedIn) => {
         <NuxtLink
           to="/notifications/chat"
           class="chat-back"
-          aria-label="返回私聊列表"
+          :aria-label="t('notifications.chat.backToList')"
         >
           <ArrowLeft :size="19" />
         </NuxtLink>
@@ -470,18 +484,18 @@ watch(isLoggedIn, (loggedIn) => {
           <img
             class="nn-ring"
             :src="peer.avatarUrl || '/yuban.png'"
-            :alt="`${peer.userName || peer.account}的头像`"
+            :alt="t('notifications.chat.avatarAlt', { name: peer.userName || peer.account })"
           >
           <span>
             <strong>{{ peer.userName || peer.account }}</strong>
-            <small>@{{ peer.account }} · 查看用户空间</small>
+            <small>@{{ peer.account }} · {{ t('notifications.chat.viewSpace') }}</small>
           </span>
         </NuxtLink>
         <span
           v-else-if="loading"
           class="chat-peer chat-peer--skeleton"
           role="status"
-          aria-label="正在加载私聊用户"
+          :aria-label="t('notifications.chat.loadingPeer')"
         >
           <span class="nn-skeleton chat-peer-skeleton-avatar" />
           <span class="chat-peer-skeleton-copy">
@@ -492,7 +506,7 @@ watch(isLoggedIn, (loggedIn) => {
         <span
           v-else
           class="chat-peer chat-peer--placeholder"
-        >私聊</span>
+        >{{ t('notifications.chat.title') }}</span>
       </header>
 
       <section
@@ -506,7 +520,7 @@ watch(isLoggedIn, (loggedIn) => {
           to="/settings/verification"
           class="chat-verification-notice-link"
         >
-          前往认证
+          {{ t('notifications.chat.startVerification') }}
         </NuxtLink>
       </section>
 
@@ -530,7 +544,7 @@ watch(isLoggedIn, (loggedIn) => {
             type="button"
             @click="loadConversation"
           >
-            重新加载
+            {{ t('common.reload') }}
           </button>
         </div>
 
@@ -539,7 +553,7 @@ watch(isLoggedIn, (loggedIn) => {
           class="chat-empty"
         >
           <MessageCircle :size="28" />
-          <p>还没有聊天消息，发一句问候吧。</p>
+          <p>{{ t('notifications.chat.emptyMessages') }}</p>
         </div>
 
         <ol
@@ -558,12 +572,12 @@ watch(isLoggedIn, (loggedIn) => {
               target="_blank"
               rel="noopener noreferrer"
               class="chat-message-avatar"
-              :aria-label="`查看 ${peer.userName || peer.account} 的用户空间`"
+              :aria-label="t('notifications.chat.viewUserSpace', { name: peer.userName || peer.account })"
             >
               <img
                 class="nn-ring"
                 :src="message.senderAvatarUrl || '/yuban.png'"
-                :alt="`${message.senderName || message.senderAccount}的头像`"
+                :alt="t('notifications.chat.avatarAlt', { name: message.senderName || message.senderAccount })"
               >
             </NuxtLink>
             <div class="chat-message-body">
@@ -581,12 +595,12 @@ watch(isLoggedIn, (loggedIn) => {
                   type="button"
                   class="chat-message-media-trigger"
                   :disabled="Boolean(optimisticFor(message))"
-                  :aria-label="optimisticFor(message) ? '图片上传中' : '放大查看私聊图片'"
+                  :aria-label="optimisticFor(message) ? t('notifications.chat.message.uploadingImage') : t('notifications.chat.message.zoomImage')"
                   @click="openMessageMedia(message)"
                 >
                   <img
                     :src="message.mediaUrl"
-                    :alt="optimisticFor(message) ? '正在上传的私聊图片' : '私聊图片'"
+                    :alt="optimisticFor(message) ? t('notifications.chat.message.uploadingImageAlt') : t('notifications.chat.message.imageAlt')"
                     loading="lazy"
                   >
                   <span
@@ -594,7 +608,7 @@ watch(isLoggedIn, (loggedIn) => {
                     class="chat-media-open-hint"
                   >
                     <Maximize2 :size="14" />
-                    放大
+                    {{ t('notifications.chat.message.zoom') }}
                   </span>
                 </button>
                 <span
@@ -606,8 +620,8 @@ watch(isLoggedIn, (loggedIn) => {
                   <span class="chat-media-upload-spinner" />
                   <span>
                     {{ optimisticFor(message)?.uploadStatus === 'UPLOADING'
-                      ? `${optimisticFor(message)?.progress ?? 0}%`
-                      : '发送中…' }}
+                      ? `${formatNumber(optimisticFor(message)?.progress ?? 0)}%`
+                      : t('notifications.chat.message.sending') }}
                   </span>
                 </span>
                 <button
@@ -616,7 +630,7 @@ watch(isLoggedIn, (loggedIn) => {
                   class="chat-media-upload-failed"
                   @click="dismissOptimisticMessage"
                 >
-                  发送失败，点击移除
+                  {{ t('notifications.chat.message.sendFailed') }}
                 </button>
               </div>
               <div
@@ -627,7 +641,7 @@ watch(isLoggedIn, (loggedIn) => {
                   type="button"
                   class="chat-message-media-trigger"
                   :disabled="Boolean(optimisticFor(message))"
-                  :aria-label="optimisticFor(message) ? '视频上传中' : '放大播放私聊视频'"
+                  :aria-label="optimisticFor(message) ? t('notifications.chat.message.uploadingVideo') : t('notifications.chat.message.zoomVideo')"
                   @click="openMessageMedia(message)"
                 >
                   <video
@@ -641,7 +655,7 @@ watch(isLoggedIn, (loggedIn) => {
                     class="chat-media-open-hint"
                   >
                     <Maximize2 :size="14" />
-                    播放
+                    {{ t('notifications.chat.message.play') }}
                   </span>
                 </button>
                 <span
@@ -653,8 +667,8 @@ watch(isLoggedIn, (loggedIn) => {
                   <span class="chat-media-upload-spinner" />
                   <span>
                     {{ optimisticFor(message)?.uploadStatus === 'UPLOADING'
-                      ? `${optimisticFor(message)?.progress ?? 0}%`
-                      : '发送中…' }}
+                      ? `${formatNumber(optimisticFor(message)?.progress ?? 0)}%`
+                      : t('notifications.chat.message.sending') }}
                   </span>
                 </span>
                 <button
@@ -663,7 +677,7 @@ watch(isLoggedIn, (loggedIn) => {
                   class="chat-media-upload-failed"
                   @click="dismissOptimisticMessage"
                 >
-                  发送失败，点击移除
+                  {{ t('notifications.chat.message.sendFailed') }}
                 </button>
               </div>
               <a
@@ -675,8 +689,8 @@ watch(isLoggedIn, (loggedIn) => {
               >
                 <MapPin :size="17" />
                 <span>
-                  <small>共享位置</small>
-                  <strong>{{ message.address || '查看地图位置' }}</strong>
+                  <small>{{ t('notifications.chat.message.locationShared') }}</small>
+                  <strong>{{ message.address || t('notifications.chat.message.viewLocation') }}</strong>
                 </span>
               </a>
               <time :datetime="message.occurredAt">
@@ -716,16 +730,18 @@ watch(isLoggedIn, (loggedIn) => {
             <img
               v-else
               :src="pendingMedia.previewUrl"
-              alt="待发送图片"
+              :alt="t('notifications.chat.composer.pendingImageAlt')"
             >
             <span
               v-if="pendingMedia.status === 'UPLOADING'"
               class="chat-upload-progress"
-            >上传中 {{ pendingMedia.progress }}%</span>
+            >
+              {{ t('notifications.chat.composer.uploadProgress', { progress: formatNumber(pendingMedia.progress) }) }}
+            </span>
             <button
               v-if="mediaUploadEnabled"
               type="button"
-              aria-label="移除待发送媒体"
+              :aria-label="t('notifications.chat.composer.removeMedia')"
               :disabled="pendingMedia.status === 'UPLOADING'"
               @click="clearMedia()"
             >
@@ -742,7 +758,7 @@ watch(isLoggedIn, (loggedIn) => {
             <button
               v-if="mediaUploadEnabled"
               type="button"
-              aria-label="移除待发送位置"
+              :aria-label="t('notifications.chat.composer.removeLocation')"
               @click="location = null"
             >
               <X :size="14" />
@@ -754,8 +770,8 @@ watch(isLoggedIn, (loggedIn) => {
           <div class="chat-compose-tools">
             <button
               type="button"
-              aria-label="发送图片"
-              title="发送图片"
+              :aria-label="t('notifications.chat.composer.sendImage')"
+              :title="t('notifications.chat.composer.sendImage')"
               :disabled="uploadingMedia || sending"
               @click="chooseImage"
             >
@@ -763,8 +779,8 @@ watch(isLoggedIn, (loggedIn) => {
             </button>
             <button
               type="button"
-              aria-label="发送视频"
-              title="发送视频"
+              :aria-label="t('notifications.chat.composer.sendVideo')"
+              :title="t('notifications.chat.composer.sendVideo')"
               :disabled="uploadingMedia || sending"
               @click="chooseVideo"
             >
@@ -772,8 +788,8 @@ watch(isLoggedIn, (loggedIn) => {
             </button>
             <button
               type="button"
-              aria-label="共享位置"
-              title="共享位置"
+              :aria-label="t('notifications.chat.composer.shareLocation')"
+              :title="t('notifications.chat.composer.shareLocation')"
               :disabled="uploadingMedia || sending"
               @click="openLocationDialog"
             >
@@ -784,8 +800,8 @@ watch(isLoggedIn, (loggedIn) => {
             v-model="content"
             rows="1"
             maxlength="5000"
-            placeholder="输入私聊内容，Enter 发送，Shift + Enter 换行"
-            aria-label="私聊内容"
+            :placeholder="t('notifications.chat.composer.placeholder')"
+            :aria-label="t('notifications.chat.composer.label')"
             :disabled="sending"
             @keydown="handleComposerKeydown"
           />
@@ -793,11 +809,11 @@ watch(isLoggedIn, (loggedIn) => {
             type="submit"
             class="chat-send"
             :disabled="!canSend"
-            aria-label="发送私聊"
-            title="发送"
+            :aria-label="t('notifications.chat.composer.sendLabel')"
+            :title="t('notifications.chat.composer.send')"
           >
             <Send :size="18" />
-            <span>{{ sending ? '发送中' : '发送' }}</span>
+            <span>{{ sending ? t('notifications.chat.composer.sending') : t('notifications.chat.composer.send') }}</span>
           </button>
           <input
             ref="imageInput"
@@ -834,13 +850,13 @@ watch(isLoggedIn, (loggedIn) => {
               <div>
                 <h2 id="chat-location-title">
                   <MapPin :size="18" />
-                  共享位置
+                  {{ t('notifications.chat.location.title') }}
                 </h2>
-                <p>搜索地点，或在地图上调整标记位置。</p>
+                <p>{{ t('notifications.chat.location.description') }}</p>
               </div>
               <button
                 type="button"
-                aria-label="关闭位置窗口"
+                :aria-label="t('notifications.chat.location.close')"
                 @click="closeLocationDialog"
               >
                 <X :size="18" />
@@ -855,7 +871,7 @@ watch(isLoggedIn, (loggedIn) => {
               />
               <template #fallback>
                 <div class="map-fallback">
-                  正在加载定位组件…
+                  {{ t('notifications.chat.location.loading') }}
                 </div>
               </template>
             </ClientOnly>
@@ -867,21 +883,21 @@ watch(isLoggedIn, (loggedIn) => {
                 class="location-clear"
                 @click="draftLocation = null"
               >
-                清除位置
+                {{ t('notifications.chat.location.clear') }}
               </button>
               <span />
               <button
                 type="button"
                 @click="closeLocationDialog"
               >
-                取消
+                {{ t('common.cancel') }}
               </button>
               <button
                 type="button"
                 class="location-done"
                 @click="applyLocation"
               >
-                {{ draftLocation ? '共享此位置' : '不共享位置' }}
+                {{ draftLocation ? t('notifications.chat.location.share') : t('notifications.chat.location.noShare') }}
               </button>
             </footer>
           </section>

@@ -28,8 +28,10 @@ const text = (value: unknown): string => (
   typeof value === 'string' ? value.trim() : ''
 )
 
+const { t } = useI18n()
+
 const authorName = computed(() => (
-  text(props.item.userName) || text(props.item.userAccount) || '匿名用户'
+  text(props.item.userName) || text(props.item.userAccount) || t('dynamics.user.anonymous')
 ))
 const account = computed(() => text(props.item.userAccount))
 
@@ -77,13 +79,13 @@ const detailPath = computed(() => (
   <NuxtLink
     :to="detailPath"
     class="dynamic-row"
-    :aria-label="`${authorName}的动态，进入详情`"
+    :aria-label="t('dynamics.card.openAria', { name: authorName })"
   >
     <span class="row-avatar">
       <img
         class="nn-ring row-avatar-image"
         :src="avatarSrc"
-        :alt="`${authorName}的头像`"
+        :alt="t('dynamics.user.avatarAlt', { name: authorName })"
         width="48"
         height="48"
         loading="lazy"
@@ -99,13 +101,13 @@ const detailPath = computed(() => (
           <em
             v-if="item.pinned"
             class="pin-mark"
-            title="作者置顶"
+            :title="t('dynamics.card.pinnedTitle')"
           >
             <Pin
               :size="11"
               aria-hidden="true"
             />
-            置顶
+            {{ t('dynamics.card.pinned') }}
           </em>
           <span
             v-if="account"
@@ -137,7 +139,7 @@ const detailPath = computed(() => (
         v-else-if="!hasContent"
         class="row-empty"
       >
-        这条动态暂时没有可显示的内容。
+        {{ t('dynamics.card.emptyContent') }}
       </p>
 
       <div class="row-foot">
@@ -153,7 +155,7 @@ const detailPath = computed(() => (
           <span class="row-place-text">{{ location }}</span>
         </span>
         <span class="row-open">
-          查看详情
+          {{ t('dynamics.card.viewDetail') }}
           <ArrowUpRight
             :size="13"
             aria-hidden="true"
@@ -164,7 +166,7 @@ const detailPath = computed(() => (
 
     <aside
       class="row-comments"
-      :aria-label="`${authorName}动态的评论摘要`"
+      :aria-label="t('dynamics.card.commentsAria', { name: authorName })"
     >
       <DynamicCommentPreview
         :summary="summary"

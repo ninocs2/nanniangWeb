@@ -48,11 +48,11 @@ export function isVerificationRequiredError(error: unknown): boolean {
   return verificationRequiredBody(error) !== null
 }
 
-/** 后端 message 可直接展示，缺失时用统一的兜底文案。 */
-export function verificationRequiredMessage(error: unknown): string {
+/** 后端 message 可直接展示，缺失时用调用方传入的已翻译兜底文案。 */
+export function verificationRequiredMessage(error: unknown, fallback: string = FALLBACK_MESSAGE): string {
   const body = verificationRequiredBody(error)
   const message = typeof body?.message === 'string' ? body.message.trim() : ''
-  return message || FALLBACK_MESSAGE
+  return message || fallback
 }
 
 export function verificationRequiredDetail(error: unknown): VerificationRequiredDetail | null {

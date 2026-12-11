@@ -44,6 +44,9 @@ const emit = defineEmits<{
   switchView: []
 }>()
 
+const { t } = useI18n()
+const { formatNumber, formatDateTime } = useLocaleIntl()
+
 const bannerFailed = ref(false)
 const avatarFailed = ref(false)
 const avatarViewerOpen = ref(false)
@@ -97,7 +100,7 @@ const displayedFollowerCount = computed(() => (
 const locationLabel = computed(() => (
   props.profile.location?.trim()
   || props.profile.ipProvince?.trim()
-  || '位置未公开'
+  || t('space.banner.locationHidden')
 ))
 
 /**
@@ -125,24 +128,21 @@ watch(() => props.chatRequiresVerification, (required) => {
 })
 
 function formatCount(value: number) {
-  if (!Number.isFinite(value) || value <= 0) return '0'
-  if (value >= 10000) {
-    return new Intl.NumberFormat('zh-CN', {
-      notation: 'compact',
-      maximumFractionDigits: 1
-    }).format(value)
-  }
-  return new Intl.NumberFormat('zh-CN').format(value)
+  const count = Number(value ?? 0)
+  if (!Number.isFinite(count) || count <= 0) return formatNumber(0)
+  return count >= 10000
+    ? formatNumber(count, { notation: 'compact', maximumFractionDigits: 1 })
+    : formatNumber(count)
 }
 
 function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOptions) {
   if (!value) return ''
   const date = new Date(value.length === 10 ? `${value}T00:00:00+08:00` : value)
   if (Number.isNaN(date.getTime())) return ''
-  return new Intl.DateTimeFormat('zh-CN', {
+  return formatDateTime(date, {
     ...options,
     timeZone: 'Asia/Shanghai'
-  }).format(date)
+  })
 }
 </script>
 
@@ -152,7 +152,7 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
     <img
       v-if="bannerUrl"
       :src="bannerUrl"
-      :alt="`${profile.userName}的空间横幅`"
+      :alt="t('space.banner.bannerAlt', { name: profile.userName })"
       class="space-banner-image"
       fetchpriority="high"
       @error="bannerFailed = true"
@@ -161,7 +161,7 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
       v-else
       class="space-banner-fallback"
       role="img"
-      :aria-label="`${profile.userName}的默认空间横幅`"
+      :aria-label="t('space.banner.bannerFallbackAlt', { name: profile.userName })"
     />
     <div class="space-banner-shade" />
 
@@ -170,12 +170,12 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
         <button
           type="button"
           class="space-avatar-trigger"
-          :aria-label="`放大查看 ${profile.userName} 的头像`"
+          :aria-label="t('space.banner.avatarZoom', { name: profile.userName })"
           @click="avatarViewerOpen = true"
         >
           <img
             :src="avatarUrl"
-            :alt="`${profile.userName}的头像`"
+            :alt="t('space.banner.avatarAlt', { name: profile.userName })"
             class="space-avatar"
             @error="avatarFailed = true"
           >
@@ -183,7 +183,7 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
         <div class="space-identity-copy">
           <p class="space-kicker">
             <Link2 :size="14" />
-            公开空间
+            {{ t('space.banner.kicker') }}
           </p>
           <h1>
             {{ profile.userName }}
@@ -191,11 +191,11 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
               v-if="communityVerified"
               class="space-verified-badge"
               role="img"
-              aria-label="已通过同好认证"
-              title="已通过同好认证"
+              :aria-label="t('space.banner.verifiedLabel')"
+              :title="t('space.banner.verifiedLabel')"
             >
               <ShieldCheck :size="15" />
-              已认证同好
+              {{ t('space.banner.verified') }}
             </span>
           </h1>
           <p class="space-account">
@@ -222,17 +222,17 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
               v-else
               :size="16"
             />
-            {{ visitorView ? '返回本人视角' : '访客视角' }}
+            {{ visitorView ? t('space.banner.ownerView') : t('space.banner.visitorView') }}
           </button>
           <button
             v-if="canChat && chatRequiresVerification"
             type="button"
             class="space-chat-button"
-            title="该功能需要完成同好认证后才能使用"
+            :title="t('space.banner.chatNeedsVerification')"
             @click="handleChatClick"
           >
             <MessageCircle :size="16" />
-            私聊
+            {{ t('space.banner.chat') }}
           </button>
           <NuxtLink
             v-else-if="canChat && chatPath"
@@ -240,7 +240,7 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
             class="space-chat-button"
           >
             <MessageCircle :size="16" />
-            私聊
+            {{ t('space.banner.chat') }}
           </NuxtLink>
           <button
             v-if="canFollow"
@@ -258,7 +258,9 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
               v-else
               :size="16"
             />
-            {{ followLoading ? '处理中…' : (following ? '取关' : '关注') }}
+            {{ followLoading
+              ? t('space.processing')
+              : (following ? t('space.banner.unfollow') : t('space.banner.follow')) }}
           </button>
           <button
             v-if="canBlock"
@@ -269,7 +271,9 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
             @click="emit('block')"
           >
             <UserX :size="16" />
-            {{ blockLoading ? '处理中…' : (blocked ? '解除拉黑' : '拉黑') }}
+            {{ blockLoading
+              ? t('space.processing')
+              : (blocked ? t('space.banner.unblock') : t('space.banner.block')) }}
           </button>
         </div>
       </div>
@@ -280,17 +284,17 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
         role="status"
       >
         <ShieldAlert :size="16" />
-        <span>该功能需要完成同好认证后才能使用。</span>
+        <span>{{ t('space.banner.chatNeedsVerificationNotice') }}</span>
         <NuxtLink
           to="/settings/verification"
           class="space-verification-notice-link"
         >
-          前往认证
+          {{ t('space.banner.goVerify') }}
         </NuxtLink>
         <button
           type="button"
           class="space-verification-notice-close"
-          aria-label="关闭同好认证提示"
+          :aria-label="t('space.banner.closeVerificationNotice')"
           @click="closeChatVerificationNotice"
         >
           <X :size="14" />
@@ -298,13 +302,13 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
       </div>
 
       <p class="space-bio">
-        {{ profile.bio?.trim() || '这个用户还没有填写个人简介。' }}
+        {{ profile.bio?.trim() || t('space.banner.bioEmpty') }}
       </p>
 
       <div
         v-if="socialLinks.length"
         class="space-social-links"
-        aria-label="用户的第三方主页"
+        :aria-label="t('space.banner.socialLabel')"
       >
         <NuxtLink
           v-for="link in socialLinks"
@@ -313,7 +317,7 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
           target="_blank"
           rel="noopener noreferrer"
           class="space-social-link"
-          :aria-label="`在新标签页打开该用户的 ${link.label || link.provider} 主页`"
+          :aria-label="t('space.banner.socialLinkLabel', { name: link.label || link.provider })"
         >
           <UIcon
             :name="link.provider === 'github'
@@ -338,31 +342,31 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
             v-if="showProtectedLocationHint"
             class="space-location-hint"
           >
-            完成同好认证后可见更精确属地
+            {{ t('space.banner.locationHint') }}
           </small>
         </div>
         <span class="space-stat">
           <Users :size="15" />
           <strong>{{ formatCount(profile.followingCount) }}</strong>
-          关注
+          {{ t('space.banner.statFollowing') }}
         </span>
         <span class="space-stat">
           <UserPlus :size="15" />
           <strong>{{ formatCount(displayedFollowerCount) }}</strong>
-          粉丝
+          {{ t('space.banner.statFollowers') }}
         </span>
         <span
           v-if="joinedAt"
           class="space-fact"
         >
           <CalendarDays :size="15" />
-          {{ joinedAt }}加入
+          {{ t('space.banner.joined', { date: joinedAt }) }}
         </span>
         <span
           v-if="birthday"
           class="space-fact"
         >
-          生日 {{ birthday }}
+          {{ t('space.banner.birthday', { date: birthday }) }}
         </span>
         <span
           v-for="fact in publicFacts"
@@ -378,7 +382,7 @@ function formatProfileDate(value: string | null, options: Intl.DateTimeFormatOpt
       v-model:show="avatarViewerOpen"
       :src="avatarUrl"
       media-type="IMAGE"
-      :alt="`${profile.userName}的头像`"
+      :alt="t('space.banner.avatarAlt', { name: profile.userName })"
     />
   </header>
 </template>

@@ -25,6 +25,9 @@ const emit = defineEmits<{
   click: [event: MouseEvent]
 }>()
 
+/** 标签上的人数按当前语言格式化。 */
+const { formatNumber } = useLocaleIntl()
+
 const isButton = computed(() => props.as === 'button')
 const dotStyle = computed(() => ({
   background: props.color?.trim() || 'var(--people-accent)'
@@ -56,7 +59,7 @@ const handleClick = (event: MouseEvent) => {
     <span
       v-if="typeof count === 'number'"
       class="people-tag-count"
-    >{{ count }}</span>
+    >{{ formatNumber(count) }}</span>
   </component>
 </template>
 

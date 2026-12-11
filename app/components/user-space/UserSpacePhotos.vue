@@ -18,6 +18,7 @@ const props = defineProps<{
 }>()
 
 const { $api } = useNuxtApp()
+const { t } = useI18n()
 const { isLoggedIn, accessToken } = useAuthSession()
 const route = useRoute()
 const loginRoute = computed(() => ({
@@ -518,12 +519,12 @@ const persistOrder = async () => {
   try {
     const response = await reorderUserPhotos($api, accessToken.value, ids)
     if (!['0', '200'].includes(String(response.code))) {
-      throw new Error(response.message || response.msg || '顺序保存失败')
+      throw new Error(response.message || response.msg || t('space.errors.photoOrderFailed'))
     }
     savedOrderIds.value = ids.join(',')
   } catch {
     restoreSavedOrder()
-    alertService.error('照片顺序保存失败，请稍后重试')
+    alertService.error(t('space.toast.photoOrderFailed'))
   } finally {
     savingOrder.value = false
   }
@@ -673,12 +674,12 @@ const loadPhotos = async () => {
       accessToken.value || undefined
     )
     if (!['0', '200'].includes(String(response.code)) || !response.data) {
-      throw new Error(response.message || response.msg || '照片加载失败')
+      throw new Error(response.message || response.msg || t('space.errors.photoLoadFailed'))
     }
     photos.value = response.data
     rememberSavedOrder()
   } catch {
-    errorMessage.value = '照片加载失败，请稍后重试'
+    errorMessage.value = t('space.toast.photoLoadFailed')
   } finally {
     loading.value = false
   }
@@ -705,11 +706,11 @@ const handlePhotoClick = (photo: UserPhoto) => {
 const uploadPhotoFile = async (file: File | undefined) => {
   if (!file || !props.isOwner) return
   if (!/^image\/(png|jpeg|webp|gif)$/i.test(file.type)) {
-    alertService.warning('仅支持 PNG、JPEG、WebP、GIF 图片')
+    alertService.warning(t('space.photos.unsupportedType'))
     return
   }
   if (file.size > 20 * 1024 * 1024) {
-    alertService.warning('照片不能超过 20MB')
+    alertService.warning(t('space.photos.tooLarge'))
     return
   }
   if (!isLoggedIn.value || !accessToken.value) {
@@ -726,12 +727,12 @@ const uploadPhotoFile = async (file: File | undefined) => {
       file,
       (progress) => { uploadProgress.value = progress }
     )
-    if (!response.data) throw new Error('照片保存失败')
+    if (!response.data) throw new Error(t('space.errors.photoSaveFailed'))
     photos.value = [response.data, ...photos.value]
     rememberSavedOrder()
-    alertService.success('照片已上传')
+    alertService.success(t('space.toast.photoUploaded'))
   } catch {
-    alertService.error('照片上传失败，请稍后重试')
+    alertService.error(t('space.toast.photoUploadFailed'))
   } finally {
     uploading.value = false
     uploadProgress.value = 0
@@ -752,13 +753,13 @@ const confirmDelete = async () => {
   try {
     const response = await deleteUserPhoto($api, accessToken.value, target.id)
     if (!['0', '200'].includes(String(response.code))) {
-      throw new Error(response.message || response.msg || '照片删除失败')
+      throw new Error(response.message || response.msg || t('space.errors.photoDeleteFailed'))
     }
     photos.value = photos.value.filter(photo => photo.id !== target.id)
     rememberSavedOrder()
-    alertService.success('照片已删除')
+    alertService.success(t('space.toast.photoDeleted'))
   } catch {
-    alertService.error('照片删除失败，请稍后重试')
+    alertService.error(t('space.toast.photoDeleteFailed'))
   } finally {
     deleting.value = false
     deleteTarget.value = null
@@ -799,8 +800,8 @@ onBeforeUnmount(() => {
       class="user-photos-header"
     >
       <p class="photo-hint">
-        <span class="photo-hint-pointer">拖动照片可调整顺序</span>
-        <span class="photo-hint-touch">长按照片可拖动排序</span>
+        <span class="photo-hint-pointer">{{ t('space.photos.dragHintPointer') }}</span>
+        <span class="photo-hint-touch">{{ t('space.photos.dragHintTouch') }}</span>
       </p>
       <input
         ref="fileInput"
@@ -816,7 +817,7 @@ onBeforeUnmount(() => {
         @click="choosePhoto"
       >
         <ImagePlus :size="17" />
-        {{ uploading ? `${uploadProgress}%` : '上传照片' }}
+        {{ uploading ? `${uploadProgress}%` : t('space.photos.upload') }}
       </button>
     </header>
 
@@ -848,7 +849,7 @@ onBeforeUnmount(() => {
         type="button"
         @click="loadPhotos"
       >
-        重新加载
+        {{ t('common.reload') }}
       </button>
     </div>
 
@@ -857,15 +858,15 @@ onBeforeUnmount(() => {
       class="photo-empty"
     >
       <Image :size="30" />
-      <strong>暂时没有照片哦</strong>
-      <p>{{ isOwner ? '上传一张照片，丰富你的个人空间。' : '这个用户还没有公开照片。' }}</p>
+      <strong>{{ t('space.photos.emptyTitle') }}</strong>
+      <p>{{ isOwner ? t('space.photos.emptyOwner') : t('space.photos.emptyVisitor') }}</p>
       <button
         v-if="isOwner"
         type="button"
         @click="choosePhoto"
       >
         <ImagePlus :size="16" />
-        上传第一张照片
+        {{ t('space.photos.uploadFirst') }}
       </button>
     </div>
 
@@ -927,10 +928,10 @@ onBeforeUnmount(() => {
 
     <ConfirmDialog
       :show="Boolean(deleteTarget)"
-      title="删除照片"
-      message="确定要删除这张照片吗？删除后无法恢复。"
-      confirm-text="确认删除"
-      cancel-text="取消"
+      :title="t('space.dialogs.deletePhotoTitle')"
+      :message="t('space.dialogs.deletePhotoMessage')"
+      :confirm-text="t('space.dialogs.confirmDelete')"
+      :cancel-text="t('common.cancel')"
       danger
       @update:show="value => { if (!value) deleteTarget = null }"
       @confirm="confirmDelete"
@@ -940,7 +941,9 @@ onBeforeUnmount(() => {
       v-model:show="lightboxOpen"
       :src="activePhoto?.url"
       media-type="IMAGE"
-      :alt="activePhoto ? `${account} 的照片` : '照片预览'"
+      :alt="activePhoto
+        ? t('space.photos.lightboxAlt', { account })
+        : t('space.photos.lightboxFallbackAlt')"
     />
   </section>
 </template>

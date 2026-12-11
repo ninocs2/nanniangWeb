@@ -3,7 +3,7 @@ import type { RouteLocationRaw } from 'vue-router'
 import { ArrowRight } from 'lucide-vue-next'
 import type { DynamicItem } from '@/api/dynamics'
 import type { LandingMedia } from '@/types/landing'
-import { accountOf, formatCount } from '@/utils/landing'
+import { accountOf } from '@/utils/landing'
 import LandingMediaFrame from '@/components/landing/LandingMediaFrame.vue'
 
 const props = defineProps<{
@@ -13,16 +13,31 @@ const props = defineProps<{
   publicUserCount: number | null
 }>()
 
-const frameLabels = ['社区现场', '兴趣切片', '生活记录']
+const { t } = useI18n()
+const { formatNumber } = useLocaleIntl()
+
+/** 海报位标签只存 i18n 键，渲染时翻译，四语言共用同一份组件。 */
+const frameLabelKeys = [
+  'landing.hero.frames.scene',
+  'landing.hero.frames.interests',
+  'landing.hero.frames.life'
+] as const
 
 const mainFrame = computed(() => props.gallery[0] ?? null)
 const topFrame = computed(() => props.gallery[1] ?? null)
 const wideFrame = computed(() => props.gallery[2] ?? null)
 
+/** 素材只带 i18n 键，这里统一翻译成当前语言的 alt。 */
+const altOf = (media: LandingMedia | null) => (
+  media ? t(media.altKey, media.altParams ?? {}) : ''
+)
+
 const leadCaption = computed(() => {
   if (!props.spotlight) return ''
   const account = accountOf(props.spotlight)
-  return account ? `来自社区 · ${account}` : '来自社区'
+  return account
+    ? t('landing.hero.captionWithAccount', { account })
+    : t('landing.hero.caption')
 })
 </script>
 
@@ -48,24 +63,24 @@ const leadCaption = computed(() => {
             class="hero__brand-bar"
             aria-hidden="true"
           />
-          <span class="hero__brand-name">男娘网</span>
+          <span class="hero__brand-name">{{ t('common.siteName') }}</span>
           <span
             class="hero__brand-sep"
             aria-hidden="true"
           >/</span>
-          <span class="hero__brand-en">COMMUNITY</span>
+          <span class="hero__brand-en">{{ t('landing.brand.community') }}</span>
         </p>
 
         <h1
           id="home-hero-title"
           class="hero__title"
         >
-          <span class="hero__line">不必成为谁，</span>
-          <span class="hero__line hero__line--accent">做自己就好。</span>
+          <span class="hero__line">{{ t('landing.hero.titleLead') }}</span>
+          <span class="hero__line hero__line--accent">{{ t('landing.hero.titleAccent') }}</span>
         </h1>
 
         <p class="hero__lede">
-          一个属于兴趣、分享与真实连接的社区。记录生活，探索同好，让每一种兴趣都能找到共鸣。
+          {{ t('landing.hero.lede') }}
         </p>
 
         <div class="hero__actions">
@@ -73,7 +88,7 @@ const leadCaption = computed(() => {
             to="/circles"
             class="hero__btn hero__btn--primary"
           >
-            探索社区
+            {{ t('landing.hero.explore') }}
             <ArrowRight
               :size="17"
               aria-hidden="true"
@@ -83,7 +98,7 @@ const leadCaption = computed(() => {
             :to="joinTo"
             class="hero__btn hero__btn--ghost"
           >
-            加入我们
+            {{ t('landing.hero.join') }}
           </NuxtLink>
         </div>
 
@@ -99,7 +114,7 @@ const leadCaption = computed(() => {
             to="/map"
             class="hero__stat-link"
           >
-            <strong>{{ formatCount(publicUserCount) }}</strong> 人公开了位置
+            <strong>{{ formatNumber(publicUserCount) }}</strong>{{ t('landing.stats.publicLocationsSuffix') }}
             <span
               class="hero__stat-arrow"
               aria-hidden="true"
@@ -112,7 +127,7 @@ const leadCaption = computed(() => {
         <div
           class="collage"
           role="group"
-          aria-label="社区图片拼贴"
+          :aria-label="t('landing.hero.collageLabel')"
         >
           <figure
             class="collage__frame collage__frame--main"
@@ -121,7 +136,7 @@ const leadCaption = computed(() => {
             <LandingMediaFrame
               v-if="mainFrame"
               :src="mainFrame.url"
-              :alt="mainFrame.alt"
+              :alt="altOf(mainFrame)"
               :video="mainFrame.isVideo"
               eager
               object-position="center 42%"
@@ -132,7 +147,7 @@ const leadCaption = computed(() => {
               aria-hidden="true"
             >
               <span class="collage__poster-mark">01</span>
-              <span class="collage__poster-label">{{ frameLabels[0] }}</span>
+              <span class="collage__poster-label">{{ t(frameLabelKeys[0]) }}</span>
             </div>
             <figcaption
               v-if="leadCaption"
@@ -149,7 +164,7 @@ const leadCaption = computed(() => {
             <LandingMediaFrame
               v-if="topFrame"
               :src="topFrame.url"
-              :alt="topFrame.alt"
+              :alt="altOf(topFrame)"
               :video="topFrame.isVideo"
             />
             <div
@@ -158,7 +173,7 @@ const leadCaption = computed(() => {
               aria-hidden="true"
             >
               <span class="collage__poster-mark">02</span>
-              <span class="collage__poster-label">{{ frameLabels[1] }}</span>
+              <span class="collage__poster-label">{{ t(frameLabelKeys[1]) }}</span>
             </div>
           </figure>
 
@@ -169,7 +184,7 @@ const leadCaption = computed(() => {
             <LandingMediaFrame
               v-if="wideFrame"
               :src="wideFrame.url"
-              :alt="wideFrame.alt"
+              :alt="altOf(wideFrame)"
               :video="wideFrame.isVideo"
             />
             <div
@@ -178,7 +193,7 @@ const leadCaption = computed(() => {
               aria-hidden="true"
             >
               <span class="collage__poster-mark">03</span>
-              <span class="collage__poster-label">{{ frameLabels[2] }}</span>
+              <span class="collage__poster-label">{{ t(frameLabelKeys[2]) }}</span>
             </div>
           </figure>
         </div>
@@ -191,7 +206,7 @@ const leadCaption = computed(() => {
             class="hero__visual-dot"
             aria-hidden="true"
           />
-          真实社区内容 · 公开动态
+          {{ t('landing.hero.visualNote') }}
         </p>
       </div>
     </div>

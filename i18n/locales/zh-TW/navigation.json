@@ -1,0 +1,68 @@
+{
+  "brandHome": "男娘網首頁",
+  "menuLabel": "側邊選單",
+  "mobileMenuLabel": "行動版主導覽",
+  "accountMenu": "帳號選單",
+  "items": {
+    "home": "首頁",
+    "dynamics": "動態",
+    "discover": "發現",
+    "circles": "同好",
+    "people": "人物誌",
+    "map": "聚集地-地區分布",
+    "notifications": "訊息",
+    "chat": "私聊"
+  },
+  "publish": "發動態",
+  "login": "登入",
+  "logout": "登出",
+  "settings": "設定",
+  "more": "更多",
+  "search": "搜尋",
+  "guest": "訪客",
+  "guestGreeting": "你好，訪客",
+  "userGreeting": "{name} {greeting}",
+  "greeting": {
+    "lateNight": "夜深了",
+    "morning": "早安",
+    "forenoon": "上午好",
+    "noon": "中午好",
+    "afternoon": "下午好",
+    "evening": "晚上好"
+  },
+  "weather": {
+    "loading": "正在取得天氣…",
+    "fallback": "天氣載入中…",
+    "unavailable": "天氣暫不可用",
+    "loginRequired": "登入後查看天氣"
+  },
+  "online": {
+    "guestDesktop": "登入後顯示線上人數",
+    "guestMobile": "登入後查看線上人數",
+    "connecting": "線上人數連線中",
+    "connected": "{count} 人在線",
+    "connectingMobile": "線上連線中",
+    "tipConnected": "即時在線連線數",
+    "tipConnecting": "正在連線伺服器"
+  },
+  "user": {
+    "current": "目前使用者",
+    "loginTip": "未登入",
+    "loginAccount": "登入帳號",
+    "viewSpace": "查看{name}的公開空間",
+    "avatarAlt": "{name}的大頭貼",
+    "defaultAvatar": "預設大頭貼",
+    "clickToLogin": "點擊登入帳號",
+    "accountTip": "{name} (@{account})"
+  },
+  "colorMode": {
+    "light": "淺色模式",
+    "dark": "深色模式",
+    "label": "外觀",
+    "system": "跟隨系統"
+  },
+  "requiresLogin": "請先登入後再瀏覽",
+  "requiresLoginSuffix": "，需要登入",
+  "loginToUse": "登入後可使用",
+  "unreadCount": "{count} 筆未讀"
+}

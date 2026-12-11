@@ -21,7 +21,7 @@
           v-if="currentImage"
           :key="currentImage"
           :src="currentImage"
-          alt="登录背景"
+          :alt="t('pages.taffy.backgroundAlt')"
           class="login-bg"
           loading="eager"
           decoding="async"
@@ -55,10 +55,10 @@
     <div class="right-section">
       <div class="welcome-section">
         <h2 class="welcome-title">
-          欢迎来到 Femboy 避难所
+          {{ t('pages.taffy.welcomeTitle') }}
         </h2>
         <p class="welcome-subtitle">
-          Welcome to the Femboy Sanctuary!
+          {{ t('pages.taffy.welcomeSubtitle') }}
         </p>
       </div>
       <div class="buttons-container">
@@ -69,13 +69,13 @@
           <img
             src="/svg/login.svg"
             class="btn-icon"
-            alt="登录"
+            :alt="t('auth.login.submit')"
           >
-          <span>登录账号</span>
+          <span>{{ t('auth.login.submit') }}</span>
         </button>
 
         <div class="divider">
-          <span class="divider-text">或</span>
+          <span class="divider-text">{{ t('pages.taffy.divider') }}</span>
         </div>
 
         <!-- 第三方应用授权登录按钮 -->
@@ -96,7 +96,7 @@
                 d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.6-4-1.6-.5-1.4-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.4 11.4 0 0 1 6 0C17.3 4.8 18.3 5 18.3 5c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3Z"
               />
             </svg>
-            <span>{{ githubLoading ? '正在前往 GitHub…' : '通过 GitHub 继续' }}</span>
+            <span>{{ githubLoading ? t('pages.taffy.oauth.redirecting', { provider: 'GitHub' }) : t('pages.taffy.oauth.continue', { provider: 'GitHub' }) }}</span>
           </button>
 
           <button
@@ -127,7 +127,7 @@
                 d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.5-.4-3.5Z"
               />
             </svg>
-            <span>{{ googleLoading ? '正在前往 Google…' : '通过 Google 继续' }}</span>
+            <span>{{ googleLoading ? t('pages.taffy.oauth.redirecting', { provider: 'Google' }) : t('pages.taffy.oauth.continue', { provider: 'Google' }) }}</span>
           </button>
 
           <button
@@ -146,7 +146,7 @@
                 d="M21.8 3.1 2.9 10.4c-1.3.5-1.3 1.3-.2 1.6l4.8 1.5 1.9 5.8c.2.7.1 1 .9 1 .6 0 .9-.3 1.3-.7l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.2-15.2c.3-1.2-.5-1.8-1.8-1.8Zm-13.7 10 10.8-6.8c.5-.3 1-.1.6.2L10 15l-.4 3.5-1.5-5.4Z"
               />
             </svg>
-            <span>{{ telegramLoading ? '正在前往 Telegram…' : '通过 Telegram 继续' }}</span>
+            <span>{{ telegramLoading ? t('pages.taffy.oauth.redirecting', { provider: 'Telegram' }) : t('pages.taffy.oauth.continue', { provider: 'Telegram' }) }}</span>
           </button>
 
           <button
@@ -165,15 +165,15 @@
                 d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.451-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117l11.966 15.644Z"
               />
             </svg>
-            <span>{{ xLoading ? '正在前往 X…' : '通过 X 继续' }}</span>
+            <span>{{ xLoading ? t('pages.taffy.oauth.redirecting', { provider: 'X' }) : t('pages.taffy.oauth.continue', { provider: 'X' }) }}</span>
           </button>
         </div>
         <p class="social-login-note">
-          不支持"简中区"第三方登录,我已经怕了(
+          {{ t('pages.taffy.socialNote') }}
         </p>
         <template v-if="registrationEnabled">
           <h2 class="section-title">
-            没有账号？
+            {{ t('auth.login.noAccount') }}
           </h2>
           <button
             class="action-btn register-btn"
@@ -182,26 +182,26 @@
             <img
               src="/svg/profile_fill.svg"
               class="btn-icon"
-              alt="注册"
+              :alt="t('auth.register.submit')"
             >
-            <span>立即注册</span>
+            <span>{{ t('auth.login.registerNow') }}</span>
           </button>
         </template>
       </div>
       <div class="footer-text">
         <p>
-          登录即代表您同意我们的
+          {{ t('pages.taffy.agreementPrefix') }}
           <a
             href="/protocal/agreement.html"
             target="_blank"
             class="link"
-          >用户协议</a>
-          和
+          >{{ t('auth.agreement.terms') }}</a>
+          {{ t('auth.agreement.and') }}
           <a
             href="/protocal/privacyPolicy.html"
             target="_blank"
             class="link"
-          >隐私政策</a>
+          >{{ t('auth.agreement.privacy') }}</a>
         </p>
       </div>
     </div>
@@ -260,10 +260,10 @@
     aria-live="polite"
   >
     <p class="denied-title">
-      您已登录
+      {{ t('pages.taffy.alreadySignedIn') }}
     </p>
     <p class="denied-description">
-      无需重复访问登录页面，正在返回首页…
+      {{ t('pages.taffy.alreadySignedInHint') }}
     </p>
   </div>
 </template>
@@ -298,7 +298,7 @@ import {
 } from '@/utils/oauth'
 
 definePageMeta({
-  title: '账户-登录',
+  titleKey: 'seo.pages.taffy',
   middleware: 'already-authenticated'
 })
 
@@ -318,6 +318,7 @@ useHead({
 
 type AuthModalMode = 'login' | 'register' | null
 
+const { locale, t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const { $api } = useNuxtApp()
@@ -412,7 +413,7 @@ const handleLoginClick = () => {
 
 const handleRegisterClick = () => {
   if (!registrationEnabled.value) {
-    alertService.info('新用户注册暂未开放')
+    alertService.info(t('pages.taffy.registerClosed'))
     return
   }
   void switchAuthModal('register')
@@ -420,7 +421,7 @@ const handleRegisterClick = () => {
 
 const handleOpenRegister = () => {
   if (!registrationEnabled.value) {
-    alertService.info('新用户注册暂未开放')
+    alertService.info(t('pages.taffy.registerClosed'))
     return
   }
   void switchAuthModal('register')
@@ -458,8 +459,8 @@ const oauthSuccessMessage = (
   result: LoginResult
 ) => (
   result.pendingDeletionCancelled
-    ? `${provider} 登录成功，注销申请已撤销`
-    : `${provider} 登录成功`
+    ? t('pages.taffy.oauth.loginSuccessRevoked', { provider })
+    : t('pages.taffy.oauth.loginSuccess', { provider })
 )
 
 const finishOAuthLogin = (
@@ -486,7 +487,7 @@ const finishOAuthExchange = (
     return false
   }
   if (!result.login) {
-    throw new Error('第三方登录响应无效')
+    throw new Error(t('pages.taffy.oauth.responseInvalid'))
   }
   return finishOAuthLogin(provider, result.login)
 }
@@ -495,7 +496,9 @@ const handleOAuthRegistrationSuccess = (result: LoginResult) => {
   const provider = oauthRegistrationChallenge.value?.provider
   accessDenied = true
   setSession(result)
-  alertService.success(`${oauthRegistrationChallenge.value?.providerLabel || '第三方'} 账户创建成功`)
+  alertService.success(t('pages.taffy.oauth.accountCreated', {
+    provider: oauthRegistrationChallenge.value?.providerLabel || t('pages.taffy.oauth.thirdParty')
+  }))
   oauthRegistrationChallenge.value = null
   clearOAuthProviderQuery(provider)
   void router.replace(authReturnTo())
@@ -541,7 +544,7 @@ const handleGithubCallback = async () => {
   const code = queryText(route.query.github_code)
   if (!callbackError && !code) return
   if (!consumeOAuthNonce(queryText(route.query.app_nonce), 'github')) {
-    alertService.error('GitHub 登录请求已失效，请重新发起登录')
+    alertService.error(t('pages.taffy.oauth.nonceExpired', { provider: 'GitHub' }))
     clearGithubQuery()
     return
   }
@@ -556,7 +559,7 @@ const handleGithubCallback = async () => {
   try {
     const response = await exchangeGithubCode($api, code)
     if (!isAuthSuccess(response) || !response.data) {
-      throw new Error(response.message || response.msg || 'GitHub 登录失败')
+      throw new Error(response.message || response.msg || t('pages.taffy.oauth.loginFailed', { provider: 'GitHub' }))
     }
 
     const loginFinished = finishOAuthExchange('GitHub', response.data)
@@ -567,7 +570,7 @@ const handleGithubCallback = async () => {
   } catch (error) {
     console.error('GitHub 登录失败:', error)
     if (typeof error === 'object' && error !== null && 'response' in error) return
-    alertService.error(error instanceof Error ? error.message : 'GitHub 登录失败，请重试')
+    alertService.error(error instanceof Error ? error.message : t('pages.taffy.oauth.loginFailedRetry', { provider: 'GitHub' }))
   } finally {
     githubLoading.value = false
     if (!keepCallbackQuery) clearGithubQuery()
@@ -593,7 +596,7 @@ const handleGoogleCallback = async () => {
   const code = queryText(route.query.google_code)
   if (!callbackError && !code) return
   if (!consumeOAuthNonce(queryText(route.query.app_nonce), 'google')) {
-    alertService.error('Google 登录请求已失效，请重新发起登录')
+    alertService.error(t('pages.taffy.oauth.nonceExpired', { provider: 'Google' }))
     clearGoogleQuery()
     return
   }
@@ -608,7 +611,7 @@ const handleGoogleCallback = async () => {
   try {
     const response = await exchangeGoogleCode($api, code)
     if (!isAuthSuccess(response) || !response.data) {
-      throw new Error(response.message || response.msg || 'Google 登录失败')
+      throw new Error(response.message || response.msg || t('pages.taffy.oauth.loginFailed', { provider: 'Google' }))
     }
 
     const loginFinished = finishOAuthExchange('Google', response.data)
@@ -619,7 +622,7 @@ const handleGoogleCallback = async () => {
   } catch (error) {
     console.error('Google 登录失败:', error)
     if (typeof error === 'object' && error !== null && 'response' in error) return
-    alertService.error(error instanceof Error ? error.message : 'Google 登录失败，请重试')
+    alertService.error(error instanceof Error ? error.message : t('pages.taffy.oauth.loginFailedRetry', { provider: 'Google' }))
   } finally {
     googleLoading.value = false
     if (!keepCallbackQuery) clearGoogleQuery()
@@ -645,7 +648,7 @@ const handleTelegramCallback = async () => {
   const code = queryText(route.query.telegram_code)
   if (!callbackError && !code) return
   if (!consumeOAuthNonce(queryText(route.query.app_nonce), 'telegram')) {
-    alertService.error('Telegram 登录请求已失效，请重新发起登录')
+    alertService.error(t('pages.taffy.oauth.nonceExpired', { provider: 'Telegram' }))
     clearTelegramQuery()
     return
   }
@@ -660,7 +663,7 @@ const handleTelegramCallback = async () => {
   try {
     const response = await exchangeTelegramCode($api, code)
     if (!isAuthSuccess(response) || !response.data) {
-      throw new Error(response.message || response.msg || 'Telegram 登录失败')
+      throw new Error(response.message || response.msg || t('pages.taffy.oauth.loginFailed', { provider: 'Telegram' }))
     }
 
     const loginFinished = finishOAuthExchange('Telegram', response.data)
@@ -671,7 +674,7 @@ const handleTelegramCallback = async () => {
   } catch (error) {
     console.error('Telegram 登录失败:', error)
     if (typeof error === 'object' && error !== null && 'response' in error) return
-    alertService.error(error instanceof Error ? error.message : 'Telegram 登录失败，请重试')
+    alertService.error(error instanceof Error ? error.message : t('pages.taffy.oauth.loginFailedRetry', { provider: 'Telegram' }))
   } finally {
     telegramLoading.value = false
     if (!keepCallbackQuery) clearTelegramQuery()
@@ -704,7 +707,7 @@ const handleXCallback = async () => {
   const code = queryText(route.query.x_code)
   if (!callbackError && !code) return
   if (!consumeOAuthNonce(queryText(route.query.app_nonce), 'x')) {
-    alertService.error('X 登录请求已失效，请重新发起登录')
+    alertService.error(t('pages.taffy.oauth.nonceExpired', { provider: 'X' }))
     clearXQuery()
     return
   }
@@ -719,7 +722,7 @@ const handleXCallback = async () => {
   try {
     const response = await exchangeXCode($api, code)
     if (!isAuthSuccess(response) || !response.data) {
-      throw new Error(response.message || response.msg || 'X 登录失败')
+      throw new Error(response.message || response.msg || t('pages.taffy.oauth.loginFailed', { provider: 'X' }))
     }
 
     const loginFinished = finishOAuthExchange('X', response.data)
@@ -730,7 +733,7 @@ const handleXCallback = async () => {
   } catch (error) {
     console.error('X 登录失败:', error)
     if (typeof error === 'object' && error !== null && 'response' in error) return
-    alertService.error(error instanceof Error ? error.message : 'X 登录失败，请重试')
+    alertService.error(error instanceof Error ? error.message : t('pages.taffy.oauth.loginFailedRetry', { provider: 'X' }))
   } finally {
     xLoading.value = false
     if (!keepCallbackQuery) clearXQuery()
@@ -742,7 +745,7 @@ const denyAuthenticatedAccess = () => {
   accessDenied = true
   showLoginModal.value = false
   showRegisterModal.value = false
-  alertService.info('您已登录，无需重复访问登录页面')
+  alertService.info(t('pages.taffy.alreadySignedInToast'))
   void router.replace(authReturnTo())
 }
 
@@ -789,15 +792,15 @@ watch(registrationEnabled, (enabled) => {
   if (route.query.register !== undefined) syncAuthQuery(null)
 })
 
-// 打字机效果相关
-const texts = [
-  'Sensei~欢迎回来！',
-  '永远相信美好的事情即将发生！',
-  '一切奇迹的起点',
-  '科技不是高高在上，而是服务人民。——雷军'
-]
+// 打字机效果相关：文案由 i18n 提供，切换语言后重启打字机避免残留上一语言
+const texts = computed(() => [
+  t('pages.taffy.typewriter.line1'),
+  t('pages.taffy.typewriter.line2'),
+  t('pages.taffy.typewriter.line3'),
+  t('pages.taffy.typewriter.line4')
+])
 const typedTextEl = ref<HTMLElement | null>(null)
-const currentFullText = ref(texts[0] ?? '')
+const currentFullText = ref(texts.value[0] ?? '')
 const reducedMotion = ref(false)
 let typed: { destroy: () => void } | null = null
 
@@ -864,7 +867,7 @@ const startTypewriter = async () => {
   const { default: Typed } = await import('typed.js')
   if (disposed || !typedTextEl.value) return
   typed = new Typed(typedTextEl.value, {
-    strings: texts,
+    strings: [...texts.value],
     typeSpeed: 72,
     backSpeed: 38,
     backDelay: 1800,
@@ -874,10 +877,18 @@ const startTypewriter = async () => {
     cursorChar: '|',
     autoInsertCss: false,
     onStringTyped: (index) => {
-      currentFullText.value = texts[index] ?? currentFullText.value
+      currentFullText.value = texts.value[index] ?? currentFullText.value
     }
   })
 }
+
+// 语言切换后重建打字机实例，让屏幕上的文案立刻换成当前语言
+watch(locale, () => {
+  currentFullText.value = texts.value[0] ?? ''
+  typed?.destroy()
+  typed = null
+  void startTypewriter()
+})
 
 // 组件挂载时选择随机图片并启动打字机效果
 onMounted(() => {
@@ -906,7 +917,7 @@ const handleGithubLogin = async () => {
     await startOAuthFlow('github', route.query.return_to)
   } catch {
     githubLoading.value = false
-    alertService.error('无法打开 GitHub 登录页面')
+    alertService.error(t('pages.taffy.oauth.openFailed', { provider: 'GitHub' }))
   }
 }
 
@@ -917,7 +928,7 @@ const handleGoogleLogin = async () => {
     await startOAuthFlow('google', route.query.return_to)
   } catch {
     googleLoading.value = false
-    alertService.error('无法打开 Google 登录页面')
+    alertService.error(t('pages.taffy.oauth.openFailed', { provider: 'Google' }))
   }
 }
 
@@ -928,7 +939,7 @@ const handleTelegramLogin = async () => {
     await startOAuthFlow('telegram', route.query.return_to)
   } catch {
     telegramLoading.value = false
-    alertService.error('无法打开 Telegram 登录页面')
+    alertService.error(t('pages.taffy.oauth.openFailed', { provider: 'Telegram' }))
   }
 }
 
@@ -939,7 +950,7 @@ const handleXLogin = async () => {
     await startOAuthFlow('x', route.query.return_to)
   } catch {
     xLoading.value = false
-    alertService.error('无法打开 X 登录页面')
+    alertService.error(t('pages.taffy.oauth.openFailed', { provider: 'X' }))
   }
 }
 </script>

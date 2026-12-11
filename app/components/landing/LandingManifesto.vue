@@ -1,19 +1,22 @@
 <script setup lang="ts">
+const { t } = useI18n()
+
+/** 品牌理念三条：只保留序号与 i18n 键，标题和说明都交给 `t()` 渲染。 */
 const principles = [
   {
     index: '01',
-    title: '自由表达',
-    note: '不必解释，也不必迎合。'
+    titleKey: 'landing.manifesto.principles.freedom.title',
+    noteKey: 'landing.manifesto.principles.freedom.note'
   },
   {
     index: '02',
-    title: '真实自我',
-    note: '照片、文字和心情，都可以是现在的你。'
+    titleKey: 'landing.manifesto.principles.identity.title',
+    noteKey: 'landing.manifesto.principles.identity.note'
   },
   {
     index: '03',
-    title: '尊重与包容',
-    note: '不同的兴趣和身份，在这里都被认真对待。'
+    titleKey: 'landing.manifesto.principles.respect.title',
+    noteKey: 'landing.manifesto.principles.respect.note'
   }
 ]
 </script>
@@ -37,7 +40,7 @@ const principles = [
         >
           <span class="manifesto__index">01</span>
           <span class="manifesto__eyebrow-line" />
-          <span>品牌理念 · MANIFESTO</span>
+          <span>{{ t('landing.manifesto.eyebrow') }}</span>
         </p>
 
         <h2
@@ -46,8 +49,8 @@ const principles = [
           data-reveal
           style="--reveal-delay: 80ms"
         >
-          <span>每一种真实的自己，</span>
-          <em>都值得被看见。</em>
+          <span>{{ t('landing.manifesto.titleLead') }}</span>
+          <em>{{ t('landing.manifesto.titleAccent') }}</em>
         </h2>
 
         <span
@@ -60,7 +63,7 @@ const principles = [
           data-reveal
           style="--reveal-delay: 160ms"
         >
-          在这里，分享生活、探索兴趣、寻找同好，让每一种兴趣都能找到共鸣。
+          {{ t('landing.manifesto.text') }}
         </p>
       </div>
 
@@ -74,8 +77,8 @@ const principles = [
         >
           <span class="manifesto__principle-index">{{ item.index }}</span>
           <span class="manifesto__principle-copy">
-            <strong>{{ item.title }}</strong>
-            <small>{{ item.note }}</small>
+            <strong>{{ t(item.titleKey) }}</strong>
+            <small>{{ t(item.noteKey) }}</small>
           </span>
         </li>
       </ul>

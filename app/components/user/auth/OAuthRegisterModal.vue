@@ -22,6 +22,7 @@ const emit = defineEmits<{
   cancel: []
 }>()
 
+const { t } = useI18n()
 const { $api } = useNuxtApp()
 const form = reactive({
   account: '',
@@ -49,14 +50,14 @@ const {
 } = useRegistrationAccountAvailability()
 
 const locationHint = computed(() => {
-  if (locationStatus.value === 'locating') return '正在获取当前位置…'
+  if (locationStatus.value === 'locating') return t('auth.location.locating')
   if (locationStatus.value === 'granted') {
-    return '已获取位置，默认不会公开；如需展示可在隐私设置中开启。'
+    return t('auth.location.granted')
   }
   if (locationStatus.value === 'unavailable') {
-    return '未获取到位置，本次注册不会提交经纬度。'
+    return t('auth.location.unavailable')
   }
-  return '注册时会请求一次定位，位置默认不公开，可稍后在隐私设置中开启'
+  return t('auth.location.idle')
 })
 
 const requiresEmail = computed(() => (
@@ -99,7 +100,7 @@ watch(() => form.email, () => {
 const sendEmailCode = async () => {
   if (emailCodeLoading.value || emailCodeCountdown.value > 0) return
   if (!validEmail.value) {
-    alertService.warning('请输入有效邮箱')
+    alertService.warning(t('auth.validation.emailInvalid'))
     return
   }
   emailCodeLoading.value = true
@@ -113,9 +114,9 @@ const sendEmailCode = async () => {
       }
     )
     if (!isAuthSuccess(response) || !response.data) {
-      throw new Error(response.message || response.msg || '验证码发送失败')
+      throw new Error(response.message || response.msg || t('auth.errors.codeSendFailed'))
     }
-    alertService.success('邮箱验证码已发送')
+    alertService.success(t('auth.messages.oauthCodeSent'))
     startEmailCodeCountdown(response.data.resendAfter)
   } catch {
     // 全局 $api 已显示服务端错误。
@@ -129,36 +130,36 @@ const submit = async () => {
   const account = form.account.trim().toLowerCase()
   const userName = form.userName.trim()
   if (!/^[a-z0-9_-]{4,32}$/.test(account)) {
-    alertService.warning('登录账户须为 4 至 32 位字母、数字、下划线或连字符')
+    alertService.warning(t('auth.validation.accountFormat'))
     return
   }
   const email = form.email.trim().toLowerCase()
   if (requiresEmail.value && !validEmail.value) {
-    alertService.warning('请输入有效邮箱')
+    alertService.warning(t('auth.validation.emailInvalid'))
     return
   }
   if (requiresEmail.value && !/^\d{6}$/.test(form.emailCode.trim())) {
-    alertService.warning('请输入 6 位数字邮箱验证码')
+    alertService.warning(t('auth.validation.emailCodeInvalid'))
     return
   }
   if (!userName || userName.length > 64) {
-    alertService.warning('显示名称不能为空且不能过长')
+    alertService.warning(t('auth.validation.displayNameInvalid'))
     return
   }
   if (form.password.length < 8) {
-    alertService.warning('密码至少需要 8 个字符')
+    alertService.warning(t('auth.validation.passwordMin', { min: 8 }))
     return
   }
   if (new TextEncoder().encode(form.password).byteLength > 72) {
-    alertService.warning('密码过长')
+    alertService.warning(t('auth.validation.passwordMaxBytes', { max: 72 }))
     return
   }
   if (!/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]+$/.test(form.password)) {
-    alertService.warning('密码只能包含字母和数字，且两者均需出现')
+    alertService.warning(t('auth.validation.passwordCharset'))
     return
   }
   if (form.password !== form.confirmPassword) {
-    alertService.warning('两次输入的密码不一致')
+    alertService.warning(t('auth.validation.passwordMismatch'))
     return
   }
 
@@ -166,7 +167,7 @@ const submit = async () => {
   try {
     const accountAvailable = await checkAccount(account)
     if (accountAvailable === false) {
-      alertService.warning('该登录账户已被占用，请更换一个')
+      alertService.warning(t('auth.validation.accountTaken'))
       return
     }
     const [coordinates, ipLocation] = await Promise.all([
@@ -194,7 +195,7 @@ const submit = async () => {
       }
     )
     if (!isAuthSuccess(response) || !response.data) {
-      throw new Error(response.message || response.msg || '第三方账户注册失败')
+      throw new Error(response.message || response.msg || t('auth.errors.oauthRegisterFailed'))
     }
     emit('success', response.data)
   } catch {
@@ -219,7 +220,7 @@ const submit = async () => {
         <button
           type="button"
           class="oauth-register-close"
-          aria-label="关闭第三方注册"
+          :aria-label="t('auth.oauthRegister.close')"
           :disabled="loading"
           @click="emit('cancel')"
         >
@@ -232,8 +233,8 @@ const submit = async () => {
           </span>
           <div>
             <p>{{ challenge.providerLabel }} OAUTH</p>
-            <h2>完成账户注册</h2>
-            <span>第三方身份已验证，请设置网站登录账户参数。</span>
+            <h2>{{ t('auth.oauthRegister.title') }}</h2>
+            <span>{{ t('auth.oauthRegister.description') }}</span>
           </div>
         </header>
 
@@ -254,27 +255,27 @@ const submit = async () => {
           v-if="!requiresEmail"
           class="oauth-register-email"
         >
-          <span>已验证邮箱</span>
+          <span>{{ t('auth.oauthRegister.verifiedEmail') }}</span>
           <strong>{{ challenge.email }}</strong>
         </div>
 
         <template v-else>
           <label>
-            <span>邮箱</span>
+            <span>{{ t('auth.oauthRegister.email') }}</span>
             <input
               v-model="form.email"
               type="email"
               autocomplete="email"
               maxlength="254"
               required
-              placeholder="Telegram 未提供邮箱，请填写真实邮箱"
+              :placeholder="t('auth.oauthRegister.emailPlaceholder')"
               :disabled="loading || emailCodeLoading"
             >
-            <small>用于账户通知和安全验证，请填写可正常接收邮件的地址</small>
+            <small>{{ t('auth.oauthRegister.emailHint') }}</small>
           </label>
 
           <label>
-            <span>邮箱验证码</span>
+            <span>{{ t('auth.oauthRegister.emailCode') }}</span>
             <span class="oauth-register-email-code">
               <input
                 v-model="form.emailCode"
@@ -283,7 +284,7 @@ const submit = async () => {
                 pattern="[0-9]{6}"
                 maxlength="6"
                 autocomplete="one-time-code"
-                placeholder="6 位数字验证码"
+                :placeholder="t('auth.oauthRegister.emailCodePlaceholder')"
                 :disabled="loading"
               >
               <button
@@ -292,23 +293,23 @@ const submit = async () => {
                 @click="sendEmailCode"
               >
                 {{ emailCodeLoading
-                  ? '发送中…'
+                  ? t('auth.oauthRegister.sending')
                   : emailCodeCountdown > 0
                     ? `${emailCodeCountdown}s`
-                    : '发送验证码' }}
+                    : t('auth.oauthRegister.sendCode') }}
               </button>
             </span>
           </label>
         </template>
 
         <label>
-          <span>登录账户</span>
+          <span>{{ t('auth.oauthRegister.account') }}</span>
           <input
             v-model="form.account"
             type="text"
             autocomplete="username"
             maxlength="32"
-            placeholder="由你设置，不会自动生成"
+            :placeholder="t('auth.oauthRegister.accountPlaceholder')"
             :disabled="loading"
             @input="resetAccountStatus"
             @blur="handleAccountBlur"
@@ -322,12 +323,12 @@ const submit = async () => {
             }"
             aria-live="polite"
           >
-            {{ accountStatusMessage || '4 至 32 位字母、数字、下划线或连字符' }}
+            {{ accountStatusMessage || t('auth.oauthRegister.accountHint') }}
           </small>
         </label>
 
         <label>
-          <span>显示名称</span>
+          <span>{{ t('auth.oauthRegister.displayName') }}</span>
           <input
             v-model="form.userName"
             type="text"
@@ -338,7 +339,7 @@ const submit = async () => {
         </label>
 
         <label>
-          <span>登录密码</span>
+          <span>{{ t('auth.oauthRegister.password') }}</span>
           <span class="oauth-register-password">
             <input
               v-model="form.password"
@@ -348,7 +349,7 @@ const submit = async () => {
             >
             <button
               type="button"
-              :aria-label="showPassword ? '隐藏密码' : '显示密码'"
+              :aria-label="showPassword ? t('auth.password.hide') : t('auth.password.show')"
               :disabled="loading"
               @click="showPassword = !showPassword"
             >
@@ -362,11 +363,11 @@ const submit = async () => {
               />
             </button>
           </span>
-          <small>至少 8 位，只能包含字母和数字，且两者均需出现</small>
+          <small>{{ t('auth.oauthRegister.passwordHint') }}</small>
         </label>
 
         <label>
-          <span>确认密码</span>
+          <span>{{ t('auth.oauthRegister.confirmPassword') }}</span>
           <span class="oauth-register-password">
             <input
               v-model="form.confirmPassword"
@@ -376,7 +377,7 @@ const submit = async () => {
             >
             <button
               type="button"
-              :aria-label="showConfirmPassword ? '隐藏确认密码' : '显示确认密码'"
+              :aria-label="showConfirmPassword ? t('auth.password.hideConfirm') : t('auth.password.showConfirm')"
               :disabled="loading"
               @click="showConfirmPassword = !showConfirmPassword"
             >
@@ -405,18 +406,19 @@ const submit = async () => {
             />
           </span>
           <span>
-            我已阅读并同意
+            {{ t('auth.agreement.prefix') }}
             <a
               href="/protocal/agreement.html"
               target="_blank"
               rel="noopener noreferrer"
-            >用户协议</a>
-            和
+            >{{ t('auth.agreement.terms') }}</a>
+            {{ t('auth.agreement.and') }}
             <a
               href="/protocal/privacyPolicy.html"
               target="_blank"
               rel="noopener noreferrer"
-            >隐私政策</a>
+            >{{ t('auth.agreement.privacy') }}</a>
+            {{ t('auth.agreement.suffix') }}
           </span>
         </label>
 
@@ -427,7 +429,9 @@ const submit = async () => {
             || accountStatus === 'taken'
             || !isFormComplete"
         >
-          {{ loading ? '正在创建账户…' : `创建 ${challenge.providerLabel} 账户` }}
+          {{ loading
+            ? t('auth.oauthRegister.submitting')
+            : t('auth.oauthRegister.submit', { provider: challenge.providerLabel }) }}
         </button>
       </form>
     </div>

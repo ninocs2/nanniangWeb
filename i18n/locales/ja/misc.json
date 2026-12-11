@@ -1,0 +1,50 @@
+{
+  "cookieConsent": {
+    "title": "Cookie を利用しています",
+    "description": "{site}はこのブラウザに少数の Cookie を保存し、ログイン状態の維持とページ設定の記憶に使用します。広告は配信しておらず、他のサイトでの閲覧を追跡する目的で Cookie を使うこともありません。",
+    "preferencesNote": "すべて許可するか、ログインに必要な Cookie だけを残すかを選べます。この選択は約 {days} 日間保存され、その後もページ下部の Cookie から変更できます。詳細は",
+    "privacyPolicy": "プライバシーポリシー",
+    "privacySuffix": "をご覧ください。",
+    "necessaryName": "必須 Cookie",
+    "necessaryState": "常にオン",
+    "necessaryDescription": "ログイン状態を記憶します。削除すると再ログインが必要になるため、オフにはできません。",
+    "preferenceName": "設定 Cookie",
+    "preferenceState": "任意",
+    "preferenceDescription": "つぶやきの表示（グリッド／リスト）とダーク／ライトの配色を記憶します。オフにすると既定の表示になり、閲覧や投稿には影響しません。",
+    "necessaryOnly": "必須のみ",
+    "acceptAll": "すべて許可"
+  },
+  "cookieSettings": {
+    "intro": "このブラウザに保存する内容を選べます。保存期間は約 {days} 日間です。ログイン用の Cookie はオフにできません。",
+    "necessaryName": "必須",
+    "necessaryDescription": "ログイン状態を記憶します。削除すると再ログインが必要です。",
+    "necessaryAria": "必須 Cookie",
+    "preferenceName": "設定",
+    "preferenceDescription": "つぶやきの表示（グリッド／リスト）とダーク／ライトの配色を記憶します。",
+    "preferenceAria": "設定 Cookie"
+  },
+  "confirmDialog": {
+    "title": "操作の確認",
+    "closeAria": "確認ダイアログを閉じる"
+  },
+  "headerAnnouncement": {
+    "closeAria": "ヘッダーのお知らせを閉じる",
+    "closeTitle": "お知らせを閉じる"
+  },
+  "loading": {
+    "label": "読み込み中",
+    "aria": "ページを読み込み中"
+  },
+  "alert": {
+    "close": "通知を閉じる",
+    "type": {
+      "error": "エラー",
+      "warning": "警告",
+      "success": "成功",
+      "info": "お知らせ"
+    }
+  },
+  "captcha": {
+    "loadFailed": "認証の読み込みに失敗しました。ネットワーク接続を確認するか、しばらくしてから再度お試しください。"
+  }
+}

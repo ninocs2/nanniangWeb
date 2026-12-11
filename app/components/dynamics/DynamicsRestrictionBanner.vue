@@ -8,6 +8,8 @@ const props = defineProps<{
   deadline: string
 }>()
 
+const { t } = useI18n()
+
 type BannerTone = 'freeze' | 'mute' | 'login' | 'neutral'
 
 const tone = computed<BannerTone>(() => {
@@ -19,23 +21,27 @@ const tone = computed<BannerTone>(() => {
 
 const contentActionLabel = computed(() => (
   props.restriction.contentActionLabel
-  || (props.restriction.contentAction === 'HIDE_ALL' ? '已有动态全部隐藏' : '已有动态保留')
+  || (props.restriction.contentAction === 'HIDE_ALL'
+    ? t('dynamics.restriction.contentHidden')
+    : t('dynamics.restriction.contentKept'))
 ))
 
 const spaceLabel = computed(() => (
-  props.restriction.spaceVisible ? '用户空间仍公开' : '用户空间不展示'
+  props.restriction.spaceVisible
+    ? t('dynamics.restriction.spacePublic')
+    : t('dynamics.restriction.spaceHidden')
 ))
 
 const spaceSentence = computed(() => (
   props.restriction.spaceVisible
-    ? '你的空间仍可被公开访问。'
-    : '你的用户空间暂不展示。'
+    ? t('dynamics.restriction.spacePublicNote')
+    : t('dynamics.restriction.spaceHiddenNote')
 ))
 
 const contentSentence = computed(() => (
   props.restriction.contentAction === 'HIDE_ALL'
-    ? '已有动态已全部隐藏。'
-    : '已有动态仍然保留。'
+    ? t('dynamics.restriction.contentHiddenNote')
+    : t('dynamics.restriction.contentKeptNote')
 ))
 </script>
 
@@ -60,7 +66,7 @@ const contentSentence = computed(() => (
 
     <div class="restriction-body">
       <strong class="restriction-title">
-        账号当前处于{{ restriction.typeLabel }}状态
+        {{ t('dynamics.restriction.title', { type: restriction.typeLabel }) }}
       </strong>
       <p class="restriction-reason">
         {{ restriction.reason }}

@@ -2,7 +2,6 @@
 import { ArrowRight } from 'lucide-vue-next'
 import type { InterestCircle } from '@/api/interestCircles'
 import type { HeatDot, LandingMedia } from '@/types/landing'
-import { formatCount } from '@/utils/landing'
 import LandingMediaFrame from '@/components/landing/LandingMediaFrame.vue'
 
 const props = defineProps<{
@@ -12,7 +11,18 @@ const props = defineProps<{
   publicUserCount: number | null
 }>()
 
-const FALLBACK_INTERESTS = ['Kigurumi', 'VRChat', 'Cosplay', '摄影', '游戏', '音乐']
+const { t } = useI18n()
+const { formatNumber } = useLocaleIntl()
+
+/** 没有真实圈子时的兜底兴趣类型，同样只存 i18n 键。 */
+const FALLBACK_INTEREST_KEYS = [
+  'landing.showcase.fallbackInterests.kigurumi',
+  'landing.showcase.fallbackInterests.vrchat',
+  'landing.showcase.fallbackInterests.cosplay',
+  'landing.showcase.fallbackInterests.photography',
+  'landing.showcase.fallbackInterests.gaming',
+  'landing.showcase.fallbackInterests.music'
+]
 
 const momentPrimary = computed(() => props.gallery[3] ?? props.gallery[0] ?? null)
 const momentSecondary = computed(() => {
@@ -22,6 +32,11 @@ const momentSecondary = computed(() => {
 })
 
 const stripDots = computed(() => props.heatDots.slice(0, 26))
+
+/** 素材只带 i18n 键，这里统一翻译成当前语言的 alt。 */
+const altOf = (media: LandingMedia | null | undefined, fallbackKey: string) => (
+  media ? t(media.altKey, media.altParams ?? {}) : t(fallbackKey)
+)
 
 /** 圈子图片优先用运营配置的真实背景图，不足时回落到公开动态素材。 */
 const circleVisuals = computed<LandingMedia[]>(() => {
@@ -36,7 +51,8 @@ const circleVisuals = computed<LandingMedia[]>(() => {
       seen.add(url)
       images.push({
         url,
-        alt: `${circle.name}兴趣圈图片`,
+        altKey: 'landing.media.circleImageAlt',
+        altParams: { name: circle.name },
         isVideo: false,
         ratio: null
       })
@@ -59,7 +75,7 @@ const circleNames = computed(() => {
     .map(circle => (typeof circle.name === 'string' ? circle.name.trim() : ''))
     .filter(Boolean)
   const unique = [...new Set(names)].slice(0, 6)
-  return unique.length ? unique : FALLBACK_INTERESTS
+  return unique.length ? unique : FALLBACK_INTEREST_KEYS.map(key => t(key))
 })
 </script>
 
@@ -77,7 +93,7 @@ const circleNames = computed(() => {
         >
           <span class="showcase__index">02</span>
           <span class="showcase__eyebrow-line" />
-          <span>核心功能 · CAPABILITIES</span>
+          <span>{{ t('landing.showcase.eyebrow') }}</span>
         </p>
         <div class="showcase__title-row">
           <h2
@@ -85,14 +101,14 @@ const circleNames = computed(() => {
             data-reveal
             style="--reveal-delay: 60ms"
           >
-            在这里，你可以做三件事。
+            {{ t('landing.showcase.title') }}
           </h2>
           <p
             class="showcase__hint"
             data-reveal
             style="--reveal-delay: 120ms"
           >
-            记录 · 同频 · 靠近
+            {{ t('landing.showcase.hint') }}
           </p>
         </div>
       </header>
@@ -104,17 +120,17 @@ const circleNames = computed(() => {
         >
           <p class="feature__index">
             <span>01</span>
-            动态分享 / MOMENTS
+            {{ t('landing.showcase.features.moments.label') }}
           </p>
-          <h3>记录每一个值得分享的瞬间。</h3>
+          <h3>{{ t('landing.showcase.features.moments.title') }}</h3>
           <p class="feature__desc">
-            分享照片、视频和生活动态，与社区里的朋友交流。
+            {{ t('landing.showcase.features.moments.description') }}
           </p>
           <NuxtLink
             to="/dynamics"
             class="feature__link"
           >
-            进入动态
+            {{ t('landing.showcase.features.moments.link') }}
             <ArrowRight
               :size="15"
               aria-hidden="true"
@@ -130,14 +146,14 @@ const circleNames = computed(() => {
           <figure class="shot shot--primary">
             <LandingMediaFrame
               :src="momentPrimary?.url"
-              :alt="momentPrimary?.alt ?? '社区动态图片'"
+              :alt="altOf(momentPrimary, 'landing.media.imageAlt')"
               :video="momentPrimary?.isVideo ?? false"
             />
           </figure>
           <figure class="shot shot--secondary">
             <LandingMediaFrame
               :src="momentSecondary?.url"
-              :alt="momentSecondary?.alt ?? '社区动态图片'"
+              :alt="altOf(momentSecondary, 'landing.media.imageAlt')"
               :video="momentSecondary?.isVideo ?? false"
             />
           </figure>
@@ -154,13 +170,13 @@ const circleNames = computed(() => {
             <figure class="circle-shot circle-shot--a">
               <LandingMediaFrame
                 :src="circleVisuals[0]?.url"
-                :alt="circleVisuals[0]?.alt ?? '兴趣圈图片'"
+                :alt="altOf(circleVisuals[0], 'landing.media.circleImageFallbackAlt')"
               />
             </figure>
             <figure class="circle-shot circle-shot--b">
               <LandingMediaFrame
                 :src="circleVisuals[1]?.url"
-                :alt="circleVisuals[1]?.alt ?? '兴趣圈图片'"
+                :alt="altOf(circleVisuals[1], 'landing.media.circleImageFallbackAlt')"
               />
             </figure>
           </div>
@@ -180,17 +196,17 @@ const circleNames = computed(() => {
         >
           <p class="feature__index">
             <span>02</span>
-            兴趣圈子 / CIRCLES
+            {{ t('landing.showcase.features.circles.label') }}
           </p>
-          <h3>找到与你同频的人。</h3>
+          <h3>{{ t('landing.showcase.features.circles.title') }}</h3>
           <p class="feature__desc">
-            从 Kigurumi、VRChat、Cosplay 到摄影、游戏和音乐，找到与你拥有共同兴趣的人。
+            {{ t('landing.showcase.features.circles.description') }}
           </p>
           <NuxtLink
             to="/circles"
             class="feature__link"
           >
-            进入兴趣圈
+            {{ t('landing.showcase.features.circles.link') }}
             <ArrowRight
               :size="15"
               aria-hidden="true"
@@ -206,17 +222,17 @@ const circleNames = computed(() => {
         >
           <p class="feature__index">
             <span>03</span>
-            社区聚集地 / ATLAS
+            {{ t('landing.showcase.features.atlas.label') }}
           </p>
-          <h3>看看同好都在哪里。</h3>
+          <h3>{{ t('landing.showcase.features.atlas.title') }}</h3>
           <p class="feature__desc">
-            通过公开的位置聚合数据，了解社区成员的大致分布，发现更多连接的可能。
+            {{ t('landing.showcase.features.atlas.description') }}
           </p>
           <NuxtLink
             to="/map"
             class="feature__link"
           >
-            打开聚集地
+            {{ t('landing.showcase.features.atlas.link') }}
             <ArrowRight
               :size="15"
               aria-hidden="true"
@@ -246,21 +262,21 @@ const circleNames = computed(() => {
                 animationDelay: `${Math.min(index, 16) * 35}ms`
               }"
             />
-            <span class="atlas-strip__label">聚合网格</span>
+            <span class="atlas-strip__label">{{ t('landing.showcase.features.atlas.gridLabel') }}</span>
             <span class="atlas-strip__frame" />
           </div>
 
           <p class="atlas-preview__meta">
             <template v-if="publicUserCount !== null && publicUserCount > 0">
-              <strong>{{ formatCount(publicUserCount) }}</strong> 人公开了位置
+              <strong>{{ formatNumber(publicUserCount) }}</strong>{{ t('landing.stats.publicLocationsSuffix') }}
             </template>
             <template v-else-if="publicUserCount === 0">
-              还没有人公开位置
+              {{ t('landing.stats.none') }}
             </template>
             <template v-else>
-              公开位置只以聚合网格展示
+              {{ t('landing.stats.aggregatedOnly') }}
             </template>
-            <span class="atlas-preview__privacy">不显示具体坐标</span>
+            <span class="atlas-preview__privacy">{{ t('landing.stats.privacyNote') }}</span>
           </p>
         </div>
       </article>

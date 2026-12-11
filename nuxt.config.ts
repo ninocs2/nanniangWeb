@@ -1,10 +1,26 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 const productionSiteUrl = 'https://xn--lzsz44d.com'
+const siteUrl = (process.env.NUXT_PUBLIC_SITE_URL || productionSiteUrl).replace(/\/+$/, '')
+
+/**
+ * 国际化语言清单。
+ *
+ * - `zh-CN` 为默认语言，沿用现有 URL（/people），不加前缀，保证已收录链接不失效；
+ * - 其余语言使用固定前缀（/zh-TW/people、/ja/people、/en/people），
+ *   由 @nuxtjs/i18n 的 prefix_except_default 策略统一生成，页面代码不判断语言。
+ */
+const i18nLocales = [
+  { code: 'zh-CN', language: 'zh-CN', name: '简体中文', file: 'zh-CN/index.ts', iso: 'zh-CN' },
+  { code: 'zh-TW', language: 'zh-TW', name: '繁體中文', file: 'zh-TW/index.ts', iso: 'zh-TW' },
+  { code: 'ja', language: 'ja', name: '日本語', file: 'ja/index.ts', iso: 'ja' },
+  { code: 'en', language: 'en', name: 'English', file: 'en/index.ts', iso: 'en' }
+]
 
 export default defineNuxtConfig({
   modules: [
     '@nuxt/eslint',
-    '@nuxt/ui'
+    '@nuxt/ui',
+    '@nuxtjs/i18n'
   ],
 
   ssr: true,
@@ -35,8 +51,10 @@ export default defineNuxtConfig({
   runtimeConfig: {
     apiBase: '',
     public: {
-      siteUrl: process.env.NUXT_PUBLIC_SITE_URL || productionSiteUrl,
-      geetestCaptchaId: ''
+      siteUrl,
+      geetestCaptchaId: '',
+      // 内容语言清单：前端只用于展示与回退提示，真正的内容判定在后端完成。
+      contentLocales: i18nLocales.map(locale => locale.code)
     }
   },
 
@@ -66,5 +84,34 @@ export default defineNuxtConfig({
         braceStyle: '1tbs'
       }
     }
+  },
+
+  /**
+   * 国际化（@nuxtjs/i18n）：SSR 与客户端共用同一份语言状态。
+   *
+   * - 语言写入 Cookie `nn_locale`，服务端首屏据此渲染；
+   * - 首次访问（还没有 Cookie）时，任何不带语言前缀的地址都会参考浏览器
+   *   `Accept-Language` 跳到对应语言版本；已有 Cookie 时以用户选择为准，不再跳转；
+   * - 用户手动选择的语言由 `middleware/locale-prefix.global.ts` 保证站内跳转不丢失。
+   */
+  i18n: {
+    defaultLocale: 'zh-CN',
+    strategy: 'prefix_except_default',
+    langDir: 'locales',
+    locales: i18nLocales,
+    baseUrl: siteUrl,
+    detectBrowserLanguage: {
+      useCookie: true,
+      cookieKey: 'nn_locale',
+      cookieSecure: process.env.NODE_ENV === 'production',
+      cookieCrossOrigin: false,
+      // 首次访问按浏览器语言跳转（任何无前缀地址），有 Cookie 后不再自动跳转。
+      redirectOn: 'no prefix',
+      alwaysRedirect: false,
+      fallbackLocale: 'zh-CN'
+    },
+    // 关闭翻译指令优化：本项目通过 useI18n().t() 取值，不使用 v-t 指令，
+    // 保留默认编译行为可避免构建期做无意义的指令改写。
+    vueI18n: 'i18n.config.ts'
   }
 })

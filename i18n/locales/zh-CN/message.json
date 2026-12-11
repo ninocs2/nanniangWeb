@@ -1,0 +1,27 @@
+{
+  "logoutConfirmTitle": "退出登录",
+  "logoutConfirmMessage": "确定要退出当前账号吗？退出后需要重新登录。",
+  "logoutSuccess": "已退出登录",
+  "requestFailed": "请求失败，请稍后重试",
+  "networkError": "网络连接异常，请检查网络后重试",
+  "saved": "已保存",
+  "deleted": "已删除",
+  "copied": "已复制到剪贴板",
+  "loginRequired": "请先登录后再操作",
+  "permissionDenied": "没有权限执行此操作",
+  "notFound": "内容不存在或已被删除",
+  "serverError": "服务暂时不可用，请稍后重试",
+  "verificationRequired": "该功能需要完成同好认证后才能使用，请先提交社区参与证明。",
+  "http": {
+    "unauthorized": "登录状态已失效或没有访问权限",
+    "notFound": "请求的资源不存在",
+    "tooManyRequests": "请求过于频繁，请稍后重试",
+    "serverError": "服务暂时不可用，请稍后重试",
+    "requestFailed": "请求失败，请稍后重试"
+  },
+  "auth": {
+    "sessionExpired": "登录已失效，请重新登录",
+    "refreshFailed": "登录续期暂时失败",
+    "captchaRequired": "需要完成极验验证"
+  }
+}

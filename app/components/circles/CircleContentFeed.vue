@@ -11,10 +11,10 @@ import type {
 } from '@/api/interestCircles'
 import {
   circleContentKind,
-  circleKindLabels,
+  circleKindLabelKeys,
   circlePostImages,
-  circleRecruitStatusLabel,
-  formatCircleTime,
+  circleRecruitStatusLabelKey,
+  circleTimeFormat,
   safeCircleAccent
 } from '@/utils/interestCircleUi'
 
@@ -34,23 +34,38 @@ const emit = defineEmits<{
   cancelSignup: [post: InterestCirclePost]
 }>()
 
+const { t } = useI18n()
+const { formatDateTime, formatNumber } = useLocaleIntl()
+
 const accent = computed(() => safeCircleAccent(props.accentColor))
+const circleTime = (value: string | null | undefined) => formatDateTime(value, circleTimeFormat)
 
 const filters: Array<{
   value: 'ALL' | InterestCircleContentType
-  label: string
+  labelKey: string
 }> = [
-  { value: 'ALL', label: '全部' },
-  { value: 'TALK', label: '说说' },
-  { value: 'DISCOVERY', label: '发现' },
-  { value: 'RECOMMENDATION', label: '种草' },
-  { value: 'MEETUP', label: '约玩' }
+  { value: 'ALL', labelKey: 'circles.feed.filters.all' },
+  { value: 'TALK', labelKey: 'circles.feed.filters.talk' },
+  { value: 'DISCOVERY', labelKey: 'circles.feed.filters.discovery' },
+  { value: 'RECOMMENDATION', labelKey: 'circles.feed.filters.recommendation' },
+  { value: 'MEETUP', labelKey: 'circles.feed.filters.meetup' }
 ]
 
 const items = computed(() => props.posts.map(post => ({
   post,
   kind: circleContentKind(post, post.contentType === 'MEETUP' ? 'meetup' : 'share')
 })))
+
+const statusLabel = (value: string | null | undefined) => t(circleRecruitStatusLabelKey(value))
+const participantText = (post: InterestCirclePost) => {
+  if (typeof post.participantCount !== 'number') return t('circles.feed.participantsNone')
+  const count = formatNumber(post.participantCount)
+  if (!post.capacity) return t('circles.feed.participants', { count })
+  return t('circles.feed.participantsOf', {
+    count,
+    capacity: formatNumber(post.capacity)
+  })
+}
 
 const titleFor = (post: InterestCirclePost) => post.title?.trim() || ''
 const isFull = (post: InterestCirclePost) => (
@@ -76,17 +91,17 @@ const feedItemClass = (kind: ReturnType<typeof circleContentKind>) => ({
   >
     <header class="section-heading">
       <div>
-        <p>圈内最新</p>
+        <p>{{ t('circles.feed.kicker') }}</p>
         <h2 id="content-feed-title">
-          大家最近在聊什么
+          {{ t('circles.feed.title') }}
         </h2>
       </div>
-      <span>{{ items.length }}</span>
+      <span>{{ formatNumber(items.length) }}</span>
     </header>
 
     <nav
       class="feed-filters"
-      aria-label="筛选圈内内容"
+      :aria-label="t('circles.feed.filterNavLabel')"
     >
       <button
         v-for="entry in filters"
@@ -96,7 +111,7 @@ const feedItemClass = (kind: ReturnType<typeof circleContentKind>) => ({
         :aria-pressed="filter === entry.value"
         @click="emit('filterChange', entry.value)"
       >
-        {{ entry.label }}
+        {{ t(entry.labelKey) }}
       </button>
     </nav>
 
@@ -117,15 +132,15 @@ const feedItemClass = (kind: ReturnType<typeof circleContentKind>) => ({
           >
             <img
               :src="post.avatarUrl || '/yuban.png'"
-              :alt="`${post.userName}的头像`"
+              :alt="t('circles.feed.avatarAlt', { name: post.userName })"
               loading="lazy"
             >
             <span>
               <strong>{{ post.userName }}</strong>
-              <time :datetime="post.createdAt">{{ formatCircleTime(post.createdAt) }}</time>
+              <time :datetime="post.createdAt">{{ circleTime(post.createdAt) }}</time>
             </span>
           </NuxtLink>
-          <span class="feed-kind">{{ circleKindLabels[kind] }}</span>
+          <span class="feed-kind">{{ t(circleKindLabelKeys[kind]) }}</span>
         </header>
 
         <h3 v-if="titleFor(post)">
@@ -138,11 +153,11 @@ const feedItemClass = (kind: ReturnType<typeof circleContentKind>) => ({
         >
           <span>
             <CalendarDays :size="14" />
-            {{ post.meetupAt ? formatCircleTime(post.meetupAt) : '时间待补充' }}
+            {{ post.meetupAt ? circleTime(post.meetupAt) : t('circles.feed.timeTbd') }}
           </span>
           <span>
             <MapPin :size="14" />
-            {{ post.location || '地点待补充' }}
+            {{ post.location || t('circles.feed.locationTbd') }}
           </span>
         </div>
 
@@ -172,12 +187,10 @@ const feedItemClass = (kind: ReturnType<typeof circleContentKind>) => ({
           class="feed-footer"
         >
           <span>
-            {{ circleRecruitStatusLabel(post.recruitStatus) }}
+            {{ statusLabel(post.recruitStatus) }}
           </span>
           <span>
-            {{ typeof post.participantCount === 'number'
-              ? `${post.participantCount}${post.capacity ? ` / ${post.capacity}` : ''} 人`
-              : '0 人参与' }}
+            {{ participantText(post) }}
           </span>
         </footer>
 
@@ -186,7 +199,7 @@ const feedItemClass = (kind: ReturnType<typeof circleContentKind>) => ({
             type="button"
             @click="emit('openPost', post)"
           >
-            查看详情
+            {{ t('circles.feed.viewDetail') }}
           </button>
           <button
             v-if="kind === 'meetup' && post.joinedByViewer"
@@ -194,7 +207,7 @@ const feedItemClass = (kind: ReturnType<typeof circleContentKind>) => ({
             class="feed-action-danger"
             @click="emit('cancelSignup', post)"
           >
-            取消报名
+            {{ t('circles.feed.cancelSignup') }}
           </button>
           <button
             v-else-if="kind === 'meetup'"
@@ -203,7 +216,13 @@ const feedItemClass = (kind: ReturnType<typeof circleContentKind>) => ({
             :disabled="isFull(post) || isEnded(post)"
             @click="emit('signup', post)"
           >
-            {{ isFull(post) ? '名额已满' : isEnded(post) ? '活动已结束' : '报名约玩' }}
+            {{
+              isFull(post)
+                ? t('circles.feed.signupFull')
+                : isEnded(post)
+                  ? t('circles.feed.signupEnded')
+                  : t('circles.feed.signup')
+            }}
           </button>
         </div>
       </article>
@@ -214,7 +233,7 @@ const feedItemClass = (kind: ReturnType<typeof circleContentKind>) => ({
       class="feed-empty"
     >
       <MessageCircle :size="24" />
-      <p>这个分类还很安静，换个分类看看，或者发布第一份内容。</p>
+      <p>{{ t('circles.feed.empty') }}</p>
     </div>
 
     <div
@@ -226,7 +245,7 @@ const feedItemClass = (kind: ReturnType<typeof circleContentKind>) => ({
         :disabled="loadingMore"
         @click="emit('loadMore')"
       >
-        {{ loadingMore ? '正在翻下一页' : '继续往下看' }}
+        {{ loadingMore ? t('circles.feed.loadingMore') : t('circles.feed.loadMore') }}
       </button>
     </div>
   </section>

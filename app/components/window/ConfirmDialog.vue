@@ -1,6 +1,6 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { AlertTriangle, X } from 'lucide-vue-next'
 
 const props = withDefaults(defineProps<{
@@ -14,14 +14,21 @@ const props = withDefaults(defineProps<{
   alternativeDanger?: boolean
 }>(), {
   show: false,
-  title: '请确认操作',
+  title: '',
   message: '',
-  confirmText: '确认',
-  cancelText: '取消',
+  confirmText: '',
+  cancelText: '',
   alternativeText: '',
   danger: false,
   alternativeDanger: false
 })
+
+const { t } = useI18n()
+
+// 调用方没传标题与按钮文案时，按当前语言取默认值；传了就以传入内容为准。
+const displayTitle = computed(() => props.title || t('misc.confirmDialog.title'))
+const confirmLabel = computed(() => props.confirmText || t('common.confirm'))
+const cancelLabel = computed(() => props.cancelText || t('common.cancel'))
 
 const emit = defineEmits<{
   'update:show': [value: boolean]
@@ -97,7 +104,7 @@ onBeforeUnmount(unlockPage)
           <button
             type="button"
             class="confirm-close"
-            aria-label="关闭确认弹窗"
+            :aria-label="t('misc.confirmDialog.closeAria')"
             @click="handleCancel"
           >
             <X :size="18" />
@@ -112,7 +119,7 @@ onBeforeUnmount(unlockPage)
           </div>
 
           <h2 id="confirm-dialog-title">
-            {{ title }}
+            {{ displayTitle }}
           </h2>
           <p id="confirm-dialog-message">
             {{ message }}
@@ -128,7 +135,7 @@ onBeforeUnmount(unlockPage)
               class="confirm-button confirm-button--cancel"
               @click="handleCancel"
             >
-              {{ cancelText }}
+              {{ cancelLabel }}
             </button>
             <button
               v-if="alternativeText"
@@ -145,7 +152,7 @@ onBeforeUnmount(unlockPage)
               :class="{ 'confirm-button--danger': danger }"
               @click="handleConfirm"
             >
-              {{ confirmText }}
+              {{ confirmLabel }}
             </button>
           </div>
         </section>

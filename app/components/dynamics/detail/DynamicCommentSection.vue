@@ -39,6 +39,9 @@ const emit = defineEmits<{
 
 const composer = ref<InstanceType<typeof DynamicCommentComposer> | null>(null)
 
+const { t } = useI18n()
+const { formatNumber } = useLocaleIntl()
+
 defineExpose({
   focusComposer: () => composer.value?.focus()
 })
@@ -58,8 +61,8 @@ defineExpose({
             aria-hidden="true"
           />
         </span>
-        评论
-        <span class="comments-count">{{ commentCount }}</span>
+        {{ t('dynamics.comment.title') }}
+        <span class="comments-count">{{ formatNumber(commentCount) }}</span>
       </h2>
     </header>
 
@@ -84,12 +87,12 @@ defineExpose({
       class="comments-error"
       role="alert"
     >
-      <span>评论加载失败，请稍后重试</span>
+      <span>{{ t('dynamics.comment.loadFailed') }}</span>
       <button
         type="button"
         @click="emit('retry')"
       >
-        重新加载
+        {{ t('common.reload') }}
       </button>
     </div>
 
@@ -113,7 +116,7 @@ defineExpose({
       v-else
       class="comments-empty"
     >
-      还没有评论，来发表第一条吧。
+      {{ t('dynamics.comment.empty') }}
     </p>
   </section>
 </template>

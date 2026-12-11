@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const { t } = useI18n()
 const currentYear = new Date().getFullYear()
 const cookieOpen = ref(false)
 </script>
@@ -18,7 +19,7 @@ const cookieOpen = ref(false)
         >
           <NuxtLink
             to="/"
-            aria-label="男娘网首页"
+            :aria-label="t('footer.homeLabel')"
             class="inline-flex w-fit items-center gap-3 rounded-lg text-(--nn-text) outline-none transition-opacity hover:opacity-85 focus-visible:ring-2 focus-visible:ring-(--nn-sky) focus-visible:ring-offset-2 focus-visible:ring-offset-(--nn-canvas)"
           >
             <img
@@ -32,22 +33,22 @@ const cookieOpen = ref(false)
               id="site-footer-brand-title"
               class="text-base font-bold tracking-wide"
             >
-              男娘网
+              {{ t('footer.brandName') }}
             </strong>
           </NuxtLink>
 
           <p class="mt-3 text-sm leading-6 text-(--nn-text-soft)">
-            找到同好，也找到自己的位置。
+            {{ t('footer.tagline') }}
           </p>
         </section>
 
         <div class="grid grid-cols-2 gap-8 md:contents">
           <nav
-            aria-label="社区资源"
+            :aria-label="t('footer.resourcesLabel')"
             class="min-w-0"
           >
             <h2 class="mb-2 text-xs font-bold tracking-[0.12em] text-(--nn-text)">
-              社区
+              {{ t('footer.community') }}
             </h2>
             <div class="flex flex-col items-start">
               <!--
@@ -63,7 +64,7 @@ const cookieOpen = ref(false)
                 color="neutral"
                 size="sm"
                 icon="i-simple-icons-github"
-                label="开源项目"
+                :label="t('footer.openSource')"
                 class="px-0 text-(--nn-text-muted) hover:text-(--nn-text)"
               >
                 <template #trailing>
@@ -82,7 +83,7 @@ const cookieOpen = ref(false)
                 color="neutral"
                 size="sm"
                 icon="i-simple-icons-x"
-                label="原作者"
+                :label="t('footer.originalAuthor')"
                 class="px-0 text-(--nn-text-muted) hover:text-(--nn-text)"
               >
                 <template #trailing>
@@ -96,11 +97,11 @@ const cookieOpen = ref(false)
           </nav>
 
           <nav
-            aria-label="协议与设置"
+            :aria-label="t('footer.protocolLabel')"
             class="min-w-0"
           >
             <h2 class="mb-2 text-xs font-bold tracking-[0.12em] text-(--nn-text)">
-              协议
+              {{ t('footer.protocol') }}
             </h2>
             <div class="flex flex-col items-start">
               <!-- public 下的静态 HTML 必须 external + href，避免 Nuxt 路由拦截。 -->
@@ -110,7 +111,7 @@ const cookieOpen = ref(false)
                 variant="link"
                 color="neutral"
                 size="sm"
-                label="隐私政策"
+                :label="t('footer.privacyPolicy')"
                 class="px-0 text-(--nn-text-muted) hover:text-(--nn-text)"
               />
               <UButton
@@ -119,7 +120,7 @@ const cookieOpen = ref(false)
                 variant="link"
                 color="neutral"
                 size="sm"
-                label="用户协议"
+                :label="t('footer.userAgreement')"
                 class="px-0 text-(--nn-text-muted) hover:text-(--nn-text)"
               />
               <UButton
@@ -127,7 +128,7 @@ const cookieOpen = ref(false)
                 color="neutral"
                 size="sm"
                 icon="i-lucide-cookie"
-                label="Cookie 设置"
+                :label="t('footer.cookieSettings')"
                 class="px-0 text-(--nn-text-muted) hover:text-(--nn-text)"
                 @click="cookieOpen = true"
               />
@@ -140,7 +141,7 @@ const cookieOpen = ref(false)
 
       <div class="flex flex-col gap-3 text-xs text-(--nn-text-muted) sm:flex-row sm:items-center sm:justify-between">
         <p class="m-0 leading-5">
-          © {{ currentYear }} 男娘网 · 一个属于兴趣、分享与真实连接的社区
+          {{ t('footer.copyright', { year: currentYear, site: t('common.siteName') }) }}
         </p>
       </div>
     </UContainer>

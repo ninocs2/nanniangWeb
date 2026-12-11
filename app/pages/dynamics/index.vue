@@ -20,15 +20,17 @@ import {
   resolveDynamicGridColumns,
   resolveDynamicGridGap
 } from '@/utils/dynamics-layout'
-import { formatDateTimeLong } from '@/utils/api-time'
+import { parseApiDate } from '@/utils/api-time'
 
 definePageMeta({
-  title: '社区-用户动态'
+  titleKey: 'dynamics.pageTitle'
 })
 
 type ViewMode = 'grid' | 'list'
 type PublishState = 'ready' | 'checking' | 'blocked'
 
+const { t } = useI18n()
+const { formatDateTime } = useLocaleIntl()
 const { $api } = useNuxtApp()
 const { isLoggedIn, accessToken } = useAuthSession()
 const { data: systemConfig } = useSystemConfig()
@@ -127,9 +129,9 @@ useMasonryLayout(dynamicGrid, {
 
 const defaultAvatar = computed(() => systemConfig.value?.defaultAvatarUrl || '/emoji_u1f365.svg')
 const feedError = computed(() => {
-  if (error.value) return '动态加载失败，请稍后重试'
+  if (error.value) return t('dynamics.feed.errorDescription')
   if (feedResponse.value && !['0', '200'].includes(String(feedResponse.value.code))) {
-    return feedResponse.value.message || feedResponse.value.msg || '动态加载失败'
+    return feedResponse.value.message || feedResponse.value.msg || t('dynamics.feed.errorShort')
   }
   return ''
 })
@@ -168,7 +170,18 @@ watch(dynamicIds, (ids) => {
 
 /* ---------------- 展示辅助 ---------------- */
 
-const formatTime = formatDateTimeLong
+/* 信息流里的绝对时间：解析 UTC 后按当前语言格式化，分隔符与文案都交给 Intl。 */
+const FEED_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
+  month: 'long',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Asia/Shanghai'
+}
+const formatTime = (value: string) => {
+  const date = parseApiDate(value)
+  return date ? formatDateTime(date, FEED_TIME_OPTIONS) : t('dynamics.time.unknown')
+}
 
 const locationText = (item: DynamicItem) => (
   item.address
@@ -177,8 +190,8 @@ const locationText = (item: DynamicItem) => (
 
 const restrictionDeadline = computed(() => (
   restriction.value?.expiresAt
-    ? `截止 ${formatTime(restriction.value.expiresAt)}`
-    : '长期有效'
+    ? t('dynamics.restriction.deadline', { time: formatTime(restriction.value.expiresAt) })
+    : t('dynamics.restriction.longTerm')
 ))
 
 /*
@@ -195,8 +208,8 @@ onMounted(loadRestriction)
 watch([isLoggedIn, accessToken], loadRestriction)
 
 useSeoMeta({
-  description: '浏览男娘社区用户发布的公开动态，查看文字、图片、视频、位置和发布时间。',
-  ogDescription: '浏览男娘社区用户发布的公开动态，查看文字、图片、视频、位置和发布时间。'
+  description: () => t('dynamics.seo.feedDescription'),
+  ogDescription: () => t('dynamics.seo.feedDescription')
 })
 </script>
 
@@ -230,7 +243,7 @@ useSeoMeta({
             />
           </span>
           <strong class="feed-empty-title">
-            动态加载失败
+            {{ t('dynamics.feed.errorTitle') }}
           </strong>
           <p class="feed-empty-description">
             {{ feedError }}
@@ -244,7 +257,7 @@ useSeoMeta({
               :size="14"
               aria-hidden="true"
             />
-            重新加载
+            {{ t('common.reload') }}
           </button>
         </div>
 
@@ -259,16 +272,16 @@ useSeoMeta({
             />
           </span>
           <strong class="feed-empty-title">
-            暂时还没有用户动态
+            {{ t('dynamics.feed.emptyTitle') }}
           </strong>
           <p class="feed-empty-description">
-            这里还空着，先来分享第一条吧。
+            {{ t('dynamics.feed.emptyDescription') }}
           </p>
           <NuxtLink
             to="/activities/new"
             class="feed-empty-action"
           >
-            发布第一条动态
+            {{ t('dynamics.feed.emptyAction') }}
           </NuxtLink>
         </div>
 

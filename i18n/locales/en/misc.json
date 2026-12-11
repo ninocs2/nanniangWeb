@@ -1,0 +1,50 @@
+{
+  "cookieConsent": {
+    "title": "We use cookies",
+    "description": "{site} stores a few cookies in this browser to keep you signed in and remember your page settings. We do not serve ads, and we do not use cookies to track you across other websites.",
+    "preferencesNote": "You can accept all cookies, or keep only the essential ones needed to sign in. This choice is stored for about {days} days and can still be changed later from Cookie in the page footer. See",
+    "privacyPolicy": "the privacy policy",
+    "privacySuffix": ".",
+    "necessaryName": "Essential cookies",
+    "necessaryState": "Always on",
+    "necessaryDescription": "Remembers that you are signed in. Clearing them means signing in again, so they cannot be turned off.",
+    "preferenceName": "Preference cookies",
+    "preferenceState": "Optional",
+    "preferenceDescription": "Remembers whether the feed shows as a grid or a list, and whether you use dark or light mode. Turning this off falls back to the default display and does not affect browsing or posting.",
+    "necessaryOnly": "Essential only",
+    "acceptAll": "Accept all"
+  },
+  "cookieSettings": {
+    "intro": "Your choice is stored in this browser for about {days} days. The sign-in cookie cannot be turned off.",
+    "necessaryName": "Essential",
+    "necessaryDescription": "Remembers that you are signed in. Clearing it means signing in again.",
+    "necessaryAria": "Essential cookies",
+    "preferenceName": "Preference",
+    "preferenceDescription": "Remembers whether the feed shows as a grid or a list, and dark or light mode.",
+    "preferenceAria": "Preference cookies"
+  },
+  "confirmDialog": {
+    "title": "Confirm this action",
+    "closeAria": "Close confirmation dialog"
+  },
+  "headerAnnouncement": {
+    "closeAria": "Close header announcement",
+    "closeTitle": "Close announcement"
+  },
+  "loading": {
+    "label": "Loading",
+    "aria": "Page loading"
+  },
+  "alert": {
+    "close": "Close notification",
+    "type": {
+      "error": "Error",
+      "warning": "Warning",
+      "success": "Success",
+      "info": "Notice"
+    }
+  },
+  "captcha": {
+    "loadFailed": "Could not load the human verification. Check your connection and try again later."
+  }
+}

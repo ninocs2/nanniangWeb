@@ -4,16 +4,17 @@ import { CheckCircle2, LoaderCircle, XCircle } from 'lucide-vue-next'
 import { activateAccount, isAuthSuccess } from '@/api/auth'
 
 definePageMeta({
-  title: '账户-账号激活'
+  titleKey: 'auth.pageTitle.activate'
 })
 
 type ActivationState = 'loading' | 'success' | 'error'
 
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const { $api } = useNuxtApp()
 const state = ref<ActivationState>('loading')
-const message = ref('正在激活账号，请稍候…')
+const message = ref(t('auth.activate.loadingMessage'))
 const activatedAccount = ref('')
 const stateClass = computed(() => ({
   'activation-icon--loading': state.value === 'loading',
@@ -27,32 +28,32 @@ const token = computed(() => {
 })
 
 const errorMessage = (error: unknown) => {
-  if (typeof error !== 'object' || error === null) return '激活失败，请稍后重试'
+  if (typeof error !== 'object' || error === null) return t('auth.errors.activateFailedRetry')
   const response = 'response' in error
     ? (error as { response?: { _data?: Record<string, unknown> } }).response
     : undefined
   const payload = response?._data
   const value = payload?.message || payload?.msg || payload?.statusMessage
-  return typeof value === 'string' && value.trim() ? value : '激活失败，链接可能已过期'
+  return typeof value === 'string' && value.trim() ? value : t('auth.errors.activateFailedLinkExpired')
 }
 
 const activate = async () => {
   if (!token.value) {
     state.value = 'error'
-    message.value = '激活链接缺少 Token，请重新打开邮件中的激活链接'
+    message.value = t('auth.errors.activateMissingToken')
     return
   }
 
   state.value = 'loading'
-  message.value = '正在激活账号，请稍候…'
+  message.value = t('auth.activate.loadingMessage')
   try {
     const response = await activateAccount($api, token.value)
     if (!isAuthSuccess(response) || !response.data) {
-      throw new Error(response.message || response.msg || '账号激活失败')
+      throw new Error(response.message || response.msg || t('auth.errors.activateFailed'))
     }
     activatedAccount.value = response.data.account
     state.value = 'success'
-    message.value = '邮箱验证成功，账号已经创建，可以正常登录了'
+    message.value = t('auth.activate.successMessage')
     void router.replace({ path: route.path })
   } catch (error) {
     state.value = 'error'
@@ -61,7 +62,7 @@ const activate = async () => {
 }
 
 useSeoMeta({
-  description: '男娘网账号邮箱激活'
+  description: () => t('auth.activate.seoDescription', { site: t('common.siteName') })
 })
 
 onMounted(() => {
@@ -97,7 +98,11 @@ onMounted(() => {
       </div>
 
       <h1>
-        {{ state === 'loading' ? '正在激活账号' : state === 'success' ? '激活成功' : '激活失败' }}
+        {{ state === 'loading'
+          ? t('auth.activate.loadingTitle')
+          : state === 'success'
+            ? t('auth.activate.successTitle')
+            : t('auth.activate.errorTitle') }}
       </h1>
       <p class="activation-message">
         {{ message }}
@@ -106,7 +111,7 @@ onMounted(() => {
         v-if="activatedAccount"
         class="activation-account"
       >
-        登录账号：{{ activatedAccount }}
+        {{ t('auth.activate.accountLabel', { account: activatedAccount }) }}
       </p>
 
       <div class="activation-actions">
@@ -115,14 +120,14 @@ onMounted(() => {
           to="/Taffy?login=1"
           class="activation-button"
         >
-          前往登录
+          {{ t('auth.activate.goLogin') }}
         </NuxtLink>
         <NuxtLink
           v-else-if="state === 'error'"
           to="/"
           class="activation-button activation-button--secondary"
         >
-          返回首页
+          {{ t('auth.activate.backHome') }}
         </NuxtLink>
       </div>
     </section>

@@ -22,6 +22,9 @@ const props = defineProps<{
   failed: boolean
 }>()
 
+const { t } = useI18n()
+const { localeTag } = useLocaleIntl()
+
 interface StoryView {
   id: number
   name: string
@@ -50,8 +53,8 @@ const toView = (item: DynamicItem): StoryView => {
     content: typeof item.content === 'string' ? item.content.trim() : '',
     location: locationOf(item),
     createdAt: item.createdAt,
-    time: formatDynamicRelativeTime(item.createdAt),
-    fullTime: formatDynamicFullTime(item.createdAt)
+    time: formatDynamicRelativeTime(item.createdAt, { t, localeTag: localeTag.value }),
+    fullTime: formatDynamicFullTime(item.createdAt, { t, localeTag: localeTag.value })
   }
 }
 
@@ -88,14 +91,14 @@ const storyLink = (id: number) => `/dynamics/${id}`
           >
             <span class="stories__index">03</span>
             <span class="stories__eyebrow-line" />
-            <span>社区现场 · STORIES</span>
+            <span>{{ t('landing.stories.eyebrow') }}</span>
           </p>
           <h2
             id="home-stories-title"
             data-reveal
             style="--reveal-delay: 60ms"
           >
-            这里，每天都有新的故事。
+            {{ t('landing.stories.title') }}
           </h2>
         </div>
         <NuxtLink
@@ -104,7 +107,7 @@ const storyLink = (id: number) => `/dynamics/${id}`
           data-reveal
           style="--reveal-delay: 120ms"
         >
-          全部动态
+          {{ t('landing.stories.all') }}
           <ArrowRight
             :size="15"
             aria-hidden="true"
@@ -142,9 +145,9 @@ const storyLink = (id: number) => `/dynamics/${id}`
         v-else-if="failed"
         class="stories__state"
       >
-        <p>公开动态暂时读不到。</p>
+        <p>{{ t('landing.stories.failed') }}</p>
         <NuxtLink to="/dynamics">
-          去动态页看看
+          {{ t('landing.stories.failedLink') }}
         </NuxtLink>
       </div>
 
@@ -152,9 +155,9 @@ const storyLink = (id: number) => `/dynamics/${id}`
         v-else-if="!lead"
         class="stories__state"
       >
-        <p>还没有人分享公开动态。</p>
+        <p>{{ t('landing.stories.empty') }}</p>
         <NuxtLink to="/activities/new">
-          去发第一条
+          {{ t('landing.stories.emptyLink') }}
         </NuxtLink>
       </div>
 
@@ -173,7 +176,7 @@ const storyLink = (id: number) => `/dynamics/${id}`
           >
             <LandingMediaFrame
               :src="lead.coverUrl"
-              :alt="lead.coverVideo ? '动态视频缩略图' : '动态图片'"
+              :alt="lead.coverVideo ? t('landing.media.postVideoAlt') : t('landing.media.postImageAlt')"
               :video="lead.coverVideo"
               object-position="center 45%"
             />
@@ -183,7 +186,7 @@ const storyLink = (id: number) => `/dynamics/${id}`
             <div class="story__author">
               <img
                 :src="avatarFor(lead)"
-                :alt="`${lead.name}的头像`"
+                :alt="t('landing.media.avatarAlt', { name: lead.name })"
                 width="34"
                 height="34"
                 loading="lazy"
@@ -209,7 +212,7 @@ const storyLink = (id: number) => `/dynamics/${id}`
               v-else
               class="story__content story__content--muted"
             >
-              这条动态只分享了图片或视频。
+              {{ t('landing.stories.mediaOnly') }}
             </p>
 
             <span class="story__meta">
@@ -220,7 +223,7 @@ const storyLink = (id: number) => `/dynamics/${id}`
                 {{ lead.location }}
               </span>
               <span class="story__more">
-                看这条动态
+                {{ t('landing.stories.viewStory') }}
                 <ArrowRight
                   :size="14"
                   aria-hidden="true"
@@ -245,14 +248,14 @@ const storyLink = (id: number) => `/dynamics/${id}`
             >
               <LandingMediaFrame
                 :src="story.coverUrl"
-                :alt="story.coverVideo ? '动态视频缩略图' : '动态图片'"
+                :alt="story.coverVideo ? t('landing.media.postVideoAlt') : t('landing.media.postImageAlt')"
               />
             </div>
             <div class="mini-story__body">
               <div class="mini-story__meta">
                 <img
                   :src="avatarFor(story)"
-                  :alt="`${story.name}的头像`"
+                  :alt="t('landing.media.avatarAlt', { name: story.name })"
                   width="24"
                   height="24"
                   loading="lazy"
@@ -265,7 +268,7 @@ const storyLink = (id: number) => `/dynamics/${id}`
                 >{{ story.time }}</time>
               </div>
               <p>
-                {{ story.content || '分享了图片或视频。' }}
+                {{ story.content || t('landing.stories.mediaOnlyShort') }}
               </p>
             </div>
           </NuxtLink>

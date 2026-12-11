@@ -2,17 +2,17 @@
 <script setup lang="ts">
 import { useSystemConfig } from '~/api/system'
 
-definePageMeta({
-  title: '社区-聚集地'
-})
+const { t } = useI18n()
 
-const description = '按用户主动公开的经纬度查看聚集地精确点位和人数。'
+definePageMeta({
+  titleKey: 'map.pageTitle'
+})
 
 const { data: config } = await useSystemConfig()
 
 useSeoMeta({
-  description,
-  ogDescription: description
+  description: () => t('map.description'),
+  ogDescription: () => t('map.description')
 })
 </script>
 
@@ -29,13 +29,13 @@ useSeoMeta({
           <div
             class="map-fallback"
             role="status"
-            aria-label="正在加载高德地图"
+            :aria-label="t('map.mapLoadingAria')"
           >
             <span
               class="nn-skeleton map-fallback-skeleton"
               aria-hidden="true"
             />
-            <span class="map-fallback-text">正在加载高德地图…</span>
+            <span class="map-fallback-text">{{ t('map.mapLoading') }}</span>
           </div>
         </template>
       </ClientOnly>

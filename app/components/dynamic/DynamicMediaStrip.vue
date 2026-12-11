@@ -14,6 +14,8 @@ const props = withDefaults(defineProps<{
   baseMaxWidth: 420
 })
 
+const { t } = useI18n()
+
 /* 把后端返回的真实像素收敛到常见比例，避免极端长图把卡片撑得过长。 */
 const STANDARD_MEDIA_RATIOS = [9 / 16, 3 / 4, 1, 4 / 3, 16 / 9] as const
 
@@ -116,7 +118,9 @@ const mediaSrc = (media: DynamicMedia) => (
     >
       <img
         :src="mediaSrc(mediaItem)"
-        :alt="mediaItem.mediaType === 'VIDEO' ? '动态视频缩略图' : '动态图片'"
+        :alt="mediaItem.mediaType === 'VIDEO'
+          ? t('dynamics.media.videoThumbnailAlt')
+          : t('dynamics.media.imageAlt')"
         :class="{ 'is-loaded': loadedMedia.has(mediaKey(mediaItem)) }"
         decoding="async"
         loading="lazy"

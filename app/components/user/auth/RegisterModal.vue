@@ -22,7 +22,7 @@
         v-if="!isLoading"
         type="button"
         class="close-btn"
-        aria-label="关闭注册弹窗"
+        :aria-label="t('auth.register.close')"
         @click="handleClose"
       >
         <X :size="20" />
@@ -36,10 +36,10 @@
           <UserPlus :size="24" />
         </div>
         <h2 id="register-title">
-          创建账号
+          {{ t('auth.register.title') }}
         </h2>
         <p id="register-description">
-          注册后即可登录并完善个人资料
+          {{ t('auth.register.description') }}
         </p>
       </header>
 
@@ -79,7 +79,7 @@
             <label
               for="register-account"
               :class="{ float: form.account || isFocused.account }"
-            >账号</label>
+            >{{ t('auth.register.account') }}</label>
           </div>
           <p
             class="field-hint"
@@ -91,7 +91,7 @@
             }"
             aria-live="polite"
           >
-            {{ accountStatusMessage || '4–32 位字母、数字、下划线或连字符' }}
+            {{ accountStatusMessage || t('auth.register.accountHint') }}
           </p>
         </div>
 
@@ -111,10 +111,10 @@
             <label
               for="register-email"
               :class="{ float: form.email || isFocused.email }"
-            >邮箱</label>
+            >{{ t('auth.register.email') }}</label>
           </div>
           <p class="field-hint">
-            {{ registrationEmailHint }}
+            {{ t(registrationEmailHintKey) }}
           </p>
         </div>
 
@@ -133,11 +133,11 @@
             <label
               for="register-password"
               :class="{ float: form.password || isFocused.password }"
-            >密码</label>
+            >{{ t('auth.register.password') }}</label>
             <button
               type="button"
               class="password-toggle"
-              :aria-label="showPassword ? '隐藏密码' : '显示密码'"
+              :aria-label="showPassword ? t('auth.password.hide') : t('auth.password.show')"
               :disabled="isLoading"
               @click="showPassword = !showPassword"
             >
@@ -152,7 +152,7 @@
             </button>
           </div>
           <p class="field-hint">
-            至少 8 个字符，仅限字母和数字，且两者均需出现
+            {{ t('auth.register.passwordHint') }}
           </p>
         </div>
 
@@ -171,11 +171,11 @@
             <label
               for="register-confirm-password"
               :class="{ float: form.confirmPassword || isFocused.confirmPassword }"
-            >确认密码</label>
+            >{{ t('auth.register.confirmPassword') }}</label>
             <button
               type="button"
               class="password-toggle"
-              :aria-label="showConfirmPassword ? '隐藏确认密码' : '显示确认密码'"
+              :aria-label="showConfirmPassword ? t('auth.password.hideConfirm') : t('auth.password.showConfirm')"
               :disabled="isLoading"
               @click="showConfirmPassword = !showConfirmPassword"
             >
@@ -207,20 +207,21 @@
             />
           </span>
           <span class="checkbox-text">
-            我已阅读并同意
+            {{ t('auth.agreement.prefix') }}
             <a
               href="/protocal/agreement.html"
               target="_blank"
               rel="noopener noreferrer"
               class="agreement-link"
-            >用户协议</a>
-            和
+            >{{ t('auth.agreement.terms') }}</a>
+            {{ t('auth.agreement.and') }}
             <a
               href="/protocal/privacyPolicy.html"
               target="_blank"
               rel="noopener noreferrer"
               class="agreement-link"
-            >隐私政策</a>
+            >{{ t('auth.agreement.privacy') }}</a>
+            {{ t('auth.agreement.suffix') }}
           </span>
         </label>
 
@@ -234,22 +235,22 @@
             || isFormIncomplete"
         >
           {{ isLoading
-            ? '注册中…'
+            ? t('auth.register.submitting')
             : captchaLoading
-              ? '正在加载验证…'
-              : '注册' }}
+              ? t('auth.register.loadingCaptcha')
+              : t('auth.register.submit') }}
         </button>
       </form>
 
       <p class="bottom-options">
-        已经有账号？
+        {{ t('auth.register.hasAccount') }}
         <button
           type="button"
           class="login-link"
           :disabled="isLoading"
           @click="handleLogin"
         >
-          返回登录
+          {{ t('auth.register.backToLogin') }}
         </button>
       </p>
     </section>
@@ -272,7 +273,7 @@ import {
 import { alertService } from '@/utils/alertService'
 import {
   isAllowedRegistrationEmail,
-  registrationEmailHint
+  registrationEmailHintKey
 } from '@/utils/emailDomains'
 import {
   useRegistrationLocation,
@@ -287,6 +288,7 @@ const emit = defineEmits<{
   registered: [result: RegistrationResult]
 }>()
 
+const { t } = useI18n()
 const form = reactive({
   account: '',
   email: '',
@@ -321,14 +323,14 @@ const {
 } = useRegistrationAccountAvailability()
 
 const locationHint = computed(() => {
-  if (locationStatus.value === 'locating') return '正在获取当前位置…'
+  if (locationStatus.value === 'locating') return t('auth.location.locating')
   if (locationStatus.value === 'granted') {
-    return '已获取位置，默认不会公开；如需展示可在隐私设置中开启。'
+    return t('auth.location.granted')
   }
   if (locationStatus.value === 'unavailable') {
-    return '未获取到位置，本次注册不会提交经纬度。'
+    return t('auth.location.unavailable')
   }
-  return '注册时会请求一次定位，位置默认不公开，可稍后在隐私设置中开启'
+  return t('auth.location.idle')
 })
 
 const isFormIncomplete = computed(() => (
@@ -359,38 +361,38 @@ const handleAccountBlur = () => {
 const validateForm = () => {
   const account = form.account.trim().toLowerCase()
   if (!/^[a-z0-9_-]{4,32}$/.test(account)) {
-    alertService.warning('登录账户须为 4 至 32 位字母、数字、下划线或连字符')
+    alertService.warning(t('auth.validation.accountFormat'))
     return null
   }
 
   const email = form.email.trim().toLowerCase()
   if (!/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(email)) {
-    alertService.warning('请输入有效的邮箱地址')
+    alertService.warning(t('auth.validation.emailInvalid'))
     return null
   }
   if (!isAllowedRegistrationEmail(email)) {
-    alertService.warning(registrationEmailHint)
+    alertService.warning(t(registrationEmailHintKey))
     return null
   }
 
   if (form.password.length < 8) {
-    alertService.warning('密码至少需要 8 个字符')
+    alertService.warning(t('auth.validation.passwordMin', { min: 8 }))
     return null
   }
   if (new TextEncoder().encode(form.password).byteLength > 72) {
-    alertService.warning('密码的 UTF-8 编码不能超过 72 字节')
+    alertService.warning(t('auth.validation.passwordMaxBytes', { max: 72 }))
     return null
   }
   if (!/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]+$/.test(form.password)) {
-    alertService.warning('密码只能包含字母和数字，且两者均需出现')
+    alertService.warning(t('auth.validation.passwordCharset'))
     return null
   }
   if (form.password !== form.confirmPassword) {
-    alertService.warning('两次输入的密码不一致')
+    alertService.warning(t('auth.validation.passwordMismatch'))
     return null
   }
   if (!agreementChecked.value) {
-    alertService.warning('请阅读并同意用户协议和隐私政策')
+    alertService.warning(t('auth.validation.agreementRequired'))
     return null
   }
 
@@ -406,7 +408,7 @@ const handleRegisterSubmit = async () => {
   const accountAvailable = await checkAccount(normalized.account)
   if (normalized.account !== form.account.trim().toLowerCase()) return
   if (accountAvailable === false) {
-    alertService.warning('该登录账户已被占用，请更换一个')
+    alertService.warning(t('auth.validation.accountTaken'))
     return
   }
   registrationLocationRequest = requestLocation()
@@ -421,7 +423,7 @@ const openCaptcha = async (values: { account: string, email: string }) => {
   const captchaId = String(runtimeConfig.public.geetestCaptchaId || '').trim()
   if (!captchaId) {
     captchaLoading.value = false
-    alertService.error('人机验证尚未配置，请稍后再试')
+    alertService.error(t('auth.captcha.notConfigured'))
     return
   }
 
@@ -442,7 +444,7 @@ const openCaptcha = async (values: { account: string, email: string }) => {
         captchaLoading.value = false
         captchaVisible.value = false
         destroyGeetestGlobal()
-        alertService.error('人机验证加载失败，请重新点击注册')
+        alertService.error(t('auth.captcha.loadFailedRegister'))
       })
       captcha.onClose(() => {
         if (attempt !== captchaAttempt || isLoading.value) return
@@ -457,7 +459,7 @@ const openCaptcha = async (values: { account: string, email: string }) => {
     if (attempt !== captchaAttempt) return
     console.error('初始化注册 Geetest 失败:', error)
     captchaVisible.value = false
-    alertService.error('人机验证加载失败，请检查网络后重试')
+    alertService.error(t('auth.captcha.networkError'))
   } finally {
     if (attempt === captchaAttempt) captchaLoading.value = false
   }
@@ -492,7 +494,7 @@ const handleCaptchaVerify = async (
       ...validation
     })
     if (!isAuthSuccess(response) || !response.data) {
-      throw new Error(response.message || response.msg || '注册失败')
+      throw new Error(response.message || response.msg || t('auth.errors.registerFailed'))
     }
 
     captchaAttempt += 1
@@ -500,7 +502,7 @@ const handleCaptchaVerify = async (
     captchaVisible.value = false
     destroyGeetestGlobal()
     isLoading.value = false
-    alertService.success(`注册成功，请查收 ${form.email.trim()} 并点击邮件中的激活链接`)
+    alertService.success(t('auth.messages.registered', { email: form.email.trim() }))
     emit('registered', response.data)
   } catch {
     if (attempt !== captchaAttempt) return

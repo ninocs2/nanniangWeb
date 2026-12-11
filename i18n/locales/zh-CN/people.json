@@ -1,0 +1,65 @@
+{
+  "home": {
+    "kicker": "PEOPLE ARCHIVE",
+    "title": "人物志",
+    "lede": "把人物当成档案来做。分类是一条线索，条目是时间线，每条记录尽量带上出处，并把「已证实事实」「公开评论」「未经证实」分开写。",
+    "stats": {
+      "categories": "分类",
+      "persons": "收录人物",
+      "records": "档案记录",
+      "tags": "标签"
+    },
+    "sectionTitle": "分类索引",
+    "loadingAside": "正在读取分类…",
+    "countAside": "共 {count} 个分类，点击进入查看收录人物",
+    "loadingAria": "正在加载分类",
+    "errorTitle": "分类索引没能打开",
+    "errorDescription": "后端接口暂时没有响应，稍后可以再试一次。",
+    "reload": "重新加载",
+    "emptyTitle": "还没有可展示的分类",
+    "emptyDescription": "等第一批档案整理完成，这里会出现分类索引。",
+    "footNote": "档案中的争议内容按三级标注可信度：{fact}需有可核查来源，{statement}只代表公开发表的说法，{unverified}的信息仅作待查线索保留，不作为事实呈现。"
+  },
+  "verification": {
+    "fact": "已证实事实",
+    "statement": "公开评论",
+    "unverified": "未经证实"
+  },
+  "counts": {
+    "records": "{count} 条记录",
+    "sources": "{count} 条来源",
+    "persons": "{count} 位人物",
+    "events": "{count} 条档案记录"
+  },
+  "sections": {
+    "introduction": "人物简介",
+    "experiences": "人物经历",
+    "milestones": "重要事件",
+    "statements": "公开言论",
+    "works": "作品",
+    "controversies": "公开争议",
+    "references": "参考资料"
+  },
+  "notes": {
+    "introductionEmpty": "这份档案还没有整理简介。",
+    "statements": "以下为人物本人公开发表的说法，代表其立场，不等同于事实认定。",
+    "controversies": "争议按可信度分级展示：{fact}需有可核查来源，{statement}只代表公开发表的说法，{unverified}的条目仅作待查线索，不代表事实。"
+  },
+  "loading": {
+    "categoryTitle": "分类正在加载",
+    "categoryDescription": "正在读取分类数据…",
+    "categoryErrorDescription": "分类没有加载成功，请稍后重试或刷新页面。",
+    "personTitle": "人物档案正在加载",
+    "personDescription": "正在读取人物档案…",
+    "personErrorDescription": "这份档案没有加载成功，请稍后重试或刷新页面。",
+    "reload": "重新加载"
+  },
+  "error": {
+    "categoryNotFound": "分类不存在",
+    "categoryLoadFailed": "人物志分类加载失败",
+    "categoryInvalid": "人物志分类数据无效",
+    "personNotFound": "人物不存在或不属于该分类",
+    "personLoadFailed": "人物档案加载失败",
+    "personInvalid": "人物档案数据无效"
+  }
+}

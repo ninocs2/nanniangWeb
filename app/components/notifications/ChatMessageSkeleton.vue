@@ -6,6 +6,8 @@ withDefaults(defineProps<{
 }>(), {
   count: 6
 })
+
+const { t } = useI18n()
 </script>
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
@@ -14,9 +16,9 @@ withDefaults(defineProps<{
     class="chat-message-skeleton"
     role="status"
     aria-busy="true"
-    aria-label="正在加载私聊消息"
+    :aria-label="t('notifications.skeletons.messagesLabel')"
   >
-    <span class="chat-message-skeleton-sr-only">正在加载私聊消息…</span>
+    <span class="chat-message-skeleton-sr-only">{{ t('notifications.skeletons.messagesText') }}</span>
     <div
       v-for="index in count"
       :key="index"

@@ -10,9 +10,9 @@ import {
 } from '@/api/people'
 import {
   buildPeopleCategoryJsonLd,
-  buildPeopleCategorySeo,
-  normalizeSiteBase
+  buildPeopleCategorySeo
 } from '@/utils/people-seo'
+import { normalizeSiteBase } from '@/utils/site-url'
 
 /**
  * 分类页主体：分类头图 + 内容导航（排序）+ 搜索 / 标签筛选 + 人物网格 + 分页。
@@ -25,12 +25,16 @@ const props = defineProps<{
 }>()
 
 const PAGE_SIZE = 12
-const SORT_OPTIONS: Array<{ value: PeopleSort, label: string }> = [
-  { value: 'recommended', label: '推荐' },
-  { value: 'newest', label: '最新收录' },
-  { value: 'name', label: '按名称' }
+/** 排序选项只保留文案 key，实际文案跟随当前语言。 */
+const SORT_OPTIONS: Array<{ value: PeopleSort, labelKey: string }> = [
+  { value: 'recommended', labelKey: 'category.sort.recommended' },
+  { value: 'newest', labelKey: 'category.sort.newest' },
+  { value: 'name', labelKey: 'category.sort.name' }
 ]
 
+const { t } = useI18n()
+const { formatNumber } = useLocaleIntl()
+const { contentLocale } = useContentLocale()
 const route = useRoute()
 const router = useRouter()
 const { $api } = useNuxtApp()
@@ -126,7 +130,7 @@ const {
     sort: activeSort.value,
     page: activePage.value,
     size: PAGE_SIZE
-  }).then(response => unwrapPeopleData(response, '人物列表加载失败')),
+  }).then(response => unwrapPeopleData(response, t('category.loadError'))),
   { watch: [() => listKey.value], default: () => null }
 )
 
@@ -165,11 +169,16 @@ const canonicalListing = computed(() => (
 
 const categoryJsonLd = computed(() => {
   if (!canonicalListing.value || !people.value.length || !seoBaseUrl) return null
+  const seoContext = {
+    locale: contentLocale.value,
+    t,
+    baseUrl: seoBaseUrl
+  }
   const seoPayload = buildPeopleCategorySeo(props.category, {
-    baseUrl: seoBaseUrl,
+    ...seoContext,
     indexable: true
   })
-  return buildPeopleCategoryJsonLd(props.category, people.value, seoBaseUrl, seoPayload)
+  return buildPeopleCategoryJsonLd(props.category, people.value, seoContext, seoPayload)
 })
 
 useHead(() => {
@@ -220,15 +229,15 @@ watch(activePage, () => {
         <PeopleSearch
           v-model="keywordText"
           :loading="initialLoading"
-          placeholder="搜索本分类的人物名称、别名或简介"
-          label="搜索本分类人物"
+          :placeholder="t('category.search.placeholderInCategory')"
+          :label="t('category.search.labelInCategory')"
           @commit="onSearchCommit"
         />
 
         <div
           class="people-tabs"
           role="tablist"
-          aria-label="人物排序"
+          :aria-label="t('category.sort.aria')"
         >
           <button
             v-for="option in SORT_OPTIONS"
@@ -240,7 +249,7 @@ watch(activePage, () => {
             :aria-selected="activeSort === option.value"
             @click="selectSort(option.value)"
           >
-            {{ option.label }}
+            {{ t(option.labelKey) }}
           </button>
         </div>
       </div>
@@ -248,11 +257,11 @@ watch(activePage, () => {
       <div
         class="people-category-filters"
         role="group"
-        aria-label="按标签筛选人物"
+        :aria-label="t('category.filters.aria')"
       >
         <PeopleTag
           as="button"
-          label="全部"
+          :label="t('category.tags.all')"
           interactive
           :active="!activeTag"
           @click="selectTag('')"
@@ -278,34 +287,34 @@ watch(activePage, () => {
             :size="13"
             aria-hidden="true"
           />
-          重置筛选
+          {{ t('category.filters.reset') }}
         </button>
       </div>
     </div>
 
     <div class="people-category-result">
       <p class="people-category-count">
-        共 <strong>{{ total }}</strong> 位人物<template v-if="activeKeyword">
-          ，关键字「{{ activeKeyword }}」
+        {{ t('category.results.countPrefix') }} <strong>{{ formatNumber(total) }}</strong> {{ t('category.results.countSuffix') }}<template v-if="activeKeyword">
+          {{ t('category.results.keywordSuffix', { keyword: activeKeyword }) }}
         </template>
       </p>
       <p
         v-if="totalPages > 1"
         class="people-note"
       >
-        第 {{ activePage }} / {{ totalPages }} 页
+        {{ t('category.results.page', { page: formatNumber(activePage), total: formatNumber(totalPages) }) }}
       </p>
       <span
         v-if="refreshing"
         class="people-category-refreshing"
         aria-live="polite"
-      >更新中…</span>
+      >{{ t('category.results.refreshing') }}</span>
     </div>
 
     <div
       v-if="initialLoading"
       class="people-category-grid"
-      aria-label="正在加载人物"
+      :aria-label="t('category.results.loadingAria')"
     >
       <div
         v-for="index in 6"
@@ -323,17 +332,19 @@ watch(activePage, () => {
     <PeopleEmpty
       v-else-if="error"
       variant="error"
-      title="人物列表没能加载出来"
-      description="后端接口暂时没有响应，检查网络后可以重试，已选筛选条件不会丢失。"
-      action-label="重新加载"
+      :title="t('category.empty.errorTitle')"
+      :description="t('category.empty.errorDescription')"
+      :action-label="t('category.empty.errorAction')"
       @action="refresh()"
     />
 
     <PeopleEmpty
       v-else-if="!people.length"
-      title="没有符合条件的人物"
-      :description="hasFilters ? '换一个关键字或标签试试，也可以清除全部筛选条件。' : '这个分类还没有收录人物。'"
-      :action-label="hasFilters ? '清除筛选条件' : ''"
+      :title="t('category.empty.noResultTitle')"
+      :description="hasFilters
+        ? t('category.empty.noResultDescriptionWithFilters')
+        : t('category.empty.noResultDescription')"
+      :action-label="hasFilters ? t('category.empty.noResultAction') : ''"
       @action="resetFilters"
     />
 

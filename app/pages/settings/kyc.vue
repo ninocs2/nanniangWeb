@@ -7,6 +7,8 @@
 definePageMeta({
   redirect: '/settings/verification'
 })
+
+const { t } = useI18n()
 </script>
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
@@ -14,7 +16,7 @@ definePageMeta({
   <main class="settings-shell">
     <div class="settings-shell-layout">
       <section class="settings-shell-content">
-        <p>正在前往同好认证页面…</p>
+        <p>{{ t('settings.kyc.redirecting') }}</p>
       </section>
     </div>
   </main>

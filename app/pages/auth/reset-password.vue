@@ -6,9 +6,10 @@ import { resetPassword } from '@/api/auth'
 import { alertService } from '@/utils/alertService'
 
 definePageMeta({
-  title: '账户-重置密码'
+  titleKey: 'auth.pageTitle.resetPassword'
 })
 
+const { t } = useI18n()
 const route = useRoute()
 const { $api } = useNuxtApp()
 const token = computed(() => {
@@ -24,15 +25,15 @@ const completed = ref(false)
 
 const handleSubmit = async () => {
   if (!token.value) {
-    alertService.error('密码重置链接无效或已过期')
+    alertService.error(t('auth.errors.resetLinkInvalid'))
     return
   }
   if (!/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,72}$/.test(form.password)) {
-    alertService.warning('密码至少 8 位，仅限字母和数字，且两者均需出现')
+    alertService.warning(t('auth.validation.passwordMin', { min: 8 }))
     return
   }
   if (form.password !== form.confirmPassword) {
-    alertService.warning('两次输入的密码不一致')
+    alertService.warning(t('auth.validation.passwordMismatch'))
     return
   }
   loading.value = true
@@ -42,11 +43,11 @@ const handleSubmit = async () => {
       password: form.password
     })
     if (!['0', '200'].includes(String(response.code))) {
-      throw new Error(response.message || response.msg || '密码重置失败')
+      throw new Error(response.message || response.msg || t('auth.errors.resetFailed'))
     }
     completed.value = true
   } catch {
-    alertService.error('密码重置失败，链接可能已失效')
+    alertService.error(t('auth.errors.resetFailedLinkInvalid'))
   } finally {
     loading.value = false
   }
@@ -62,7 +63,7 @@ const handleSubmit = async () => {
         class="back-link"
       >
         <ArrowLeft :size="16" />
-        返回登录
+        {{ t('auth.resetPassword.backToLogin') }}
       </NuxtLink>
 
       <div class="key-icon">
@@ -70,35 +71,35 @@ const handleSubmit = async () => {
       </div>
 
       <template v-if="completed">
-        <h1>密码已重置</h1>
-        <p>新密码已经生效，请使用新密码登录账户。</p>
+        <h1>{{ t('auth.resetPassword.doneTitle') }}</h1>
+        <p>{{ t('auth.resetPassword.doneDescription') }}</p>
         <NuxtLink
           to="/taffy?login=1"
           class="primary-link"
         >
-          前往登录
+          {{ t('auth.resetPassword.goLogin') }}
         </NuxtLink>
       </template>
 
       <template v-else-if="!token">
-        <h1>链接无效</h1>
-        <p>密码重置链接无效或已过期，请重新申请密码重置。</p>
+        <h1>{{ t('auth.resetPassword.invalidTitle') }}</h1>
+        <p>{{ t('auth.resetPassword.invalidDescription') }}</p>
         <NuxtLink
           to="/auth/forgot-password"
           class="primary-link"
         >
-          重新申请
+          {{ t('auth.resetPassword.reapply') }}
         </NuxtLink>
       </template>
 
       <template v-else>
-        <h1>重置密码</h1>
-        <p>请输入新的登录密码。</p>
+        <h1>{{ t('auth.resetPassword.title') }}</h1>
+        <p>{{ t('auth.resetPassword.description') }}</p>
         <form
           class="password-form"
           @submit.prevent="handleSubmit"
         >
-          <label for="reset-password">新密码</label>
+          <label for="reset-password">{{ t('auth.resetPassword.newPassword') }}</label>
           <input
             id="reset-password"
             v-model="form.password"
@@ -107,7 +108,7 @@ const handleSubmit = async () => {
             autocomplete="new-password"
             :disabled="loading"
           >
-          <label for="reset-confirm-password">确认新密码</label>
+          <label for="reset-confirm-password">{{ t('auth.resetPassword.confirmPassword') }}</label>
           <input
             id="reset-confirm-password"
             v-model="form.confirmPassword"
@@ -120,7 +121,7 @@ const handleSubmit = async () => {
             type="submit"
             :disabled="loading"
           >
-            {{ loading ? '重置中…' : '确认重置' }}
+            {{ loading ? t('auth.resetPassword.submitting') : t('auth.resetPassword.submit') }}
           </button>
         </form>
       </template>

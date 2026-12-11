@@ -12,6 +12,8 @@ const props = withDefaults(defineProps<{
   objectPosition: 'center'
 })
 
+const { t } = useI18n()
+
 const failed = ref(false)
 const loaded = ref(false)
 const imageEl = ref<HTMLImageElement | null>(null)
@@ -61,14 +63,14 @@ onMounted(() => {
         height="34"
         loading="lazy"
       >
-      <span class="lp-media__fallback-text">{{ video ? '视频' : '社区图片' }}</span>
+      <span class="lp-media__fallback-text">{{ video ? t('landing.media.video') : t('landing.media.image') }}</span>
     </span>
     <span
       v-if="video && src && !failed"
       class="lp-media__badge"
       aria-hidden="true"
     >
-      视频
+      {{ t('landing.media.video') }}
     </span>
   </span>
 </template>

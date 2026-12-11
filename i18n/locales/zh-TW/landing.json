@@ -1,0 +1,205 @@
+{
+  "seo": {
+    "description": "男娘網是一個屬於興趣、分享與真實連結的社群。分享動態、探索興趣圈、查看社群聚集地，也可以在人物誌裡翻閱各圈子的檔案。",
+    "ogTitle": "男娘網 · 不必成為誰，做自己就好。"
+  },
+  "brand": {
+    "community": "COMMUNITY"
+  },
+  "media": {
+    "video": "影片",
+    "image": "社群圖片",
+    "imageAlt": "社群動態圖片",
+    "videoThumbnailAlt": "社群動態影片縮圖",
+    "postImageAlt": "動態圖片",
+    "postVideoAlt": "動態影片縮圖",
+    "circleImageAlt": "{name}興趣圈圖片",
+    "circleImageFallbackAlt": "興趣圈圖片",
+    "avatarAlt": "{name}的頭像"
+  },
+  "errors": {
+    "feed": "公開動態載入失敗",
+    "categories": "人物誌分類載入失敗"
+  },
+  "masthead": {
+    "publish": "發動態",
+    "join": "加入社群"
+  },
+  "hero": {
+    "titleLead": "不必成為誰，",
+    "titleAccent": "做自己就好。",
+    "lede": "一個屬於興趣、分享與真實連結的社群。記錄生活，探索同好，讓每一種興趣都能找到共鳴。",
+    "explore": "探索社群",
+    "join": "加入我們",
+    "caption": "來自社群",
+    "captionWithAccount": "來自社群 · {account}",
+    "collageLabel": "社群圖片拼貼",
+    "visualNote": "真實社群內容 · 公開動態",
+    "frames": {
+      "scene": "社群現場",
+      "interests": "興趣切片",
+      "life": "生活記錄"
+    }
+  },
+  "manifesto": {
+    "eyebrow": "品牌理念 · MANIFESTO",
+    "titleLead": "每一種真實的自己，",
+    "titleAccent": "都值得被看見。",
+    "text": "在這裡，分享生活、探索興趣、尋找同好，讓每一種興趣都能找到共鳴。",
+    "principles": {
+      "freedom": {
+        "title": "自由表達",
+        "note": "不必解釋，也不必迎合。"
+      },
+      "identity": {
+        "title": "真實自我",
+        "note": "照片、文字和心情，都可以是現在的你。"
+      },
+      "respect": {
+        "title": "尊重與包容",
+        "note": "不同的興趣和身分，在這裡都被認真對待。"
+      }
+    }
+  },
+  "showcase": {
+    "eyebrow": "核心功能 · CAPABILITIES",
+    "title": "在這裡，你可以做三件事。",
+    "hint": "記錄 · 同頻 · 靠近",
+    "features": {
+      "moments": {
+        "label": "動態分享 / MOMENTS",
+        "title": "記錄每一個值得分享的瞬間。",
+        "description": "分享照片、影片和生活動態，與社群裡的朋友交流。",
+        "link": "進入動態"
+      },
+      "circles": {
+        "label": "興趣圈子 / CIRCLES",
+        "title": "找到與你同頻的人。",
+        "description": "從 Kigurumi、VRChat、Cosplay 到攝影、遊戲和音樂，找到與你擁有共同興趣的人。",
+        "link": "進入興趣圈"
+      },
+      "atlas": {
+        "label": "社群聚集地 / ATLAS",
+        "title": "看看同好都在哪裡。",
+        "description": "透過公開的位置聚合資料，了解社群成員的大致分布，發現更多連結的可能。",
+        "link": "打開聚集地",
+        "gridLabel": "聚合網格"
+      }
+    },
+    "fallbackInterests": {
+      "kigurumi": "Kigurumi",
+      "vrchat": "VRChat",
+      "cosplay": "Cosplay",
+      "photography": "攝影",
+      "gaming": "遊戲",
+      "music": "音樂"
+    }
+  },
+  "stories": {
+    "eyebrow": "社群現場 · STORIES",
+    "title": "這裡，每天都有新的故事。",
+    "all": "全部動態",
+    "failed": "公開動態暫時讀不到。",
+    "failedLink": "去動態頁看看",
+    "empty": "還沒有人分享公開動態。",
+    "emptyLink": "去發第一篇",
+    "mediaOnly": "這則動態只分享了圖片或影片。",
+    "mediaOnlyShort": "分享了圖片或影片。",
+    "viewStory": "看這則動態"
+  },
+  "archive": {
+    "eyebrow": "人物誌 · PEOPLE ARCHIVE",
+    "titleLead": "每個圈子裡，",
+    "titleAccent": "都有幾個神人。",
+    "hint": "檔案 · 出處 · 可信度",
+    "description": "人物誌把各圈子裡被反覆提起的人收進同一份檔案：他們做過什麼、被誰記住、哪些說法有出處。分類按圈子劃分，每筆記錄都標註可信度——傳聞和事實分開寫。",
+    "legendLabel": "記錄可信度分級",
+    "legend": {
+      "fact": {
+        "label": "已證實事實",
+        "note": "有可查核來源"
+      },
+      "statement": {
+        "label": "公開評論",
+        "note": "公開發表的說法"
+      },
+      "unverified": {
+        "label": "未經證實",
+        "note": "僅作待查線索"
+      }
+    },
+    "link": "打開人物誌",
+    "sheetLabel": "人物誌分類索引",
+    "sheetTitle": "分類索引",
+    "sheetMeta": "{categories} 個分類 · {people} 人已收錄",
+    "sheetMetaEmpty": "索引整理中",
+    "rowCount": "{count} 人",
+    "empty": "分類還在整理。可以先打開人物誌，看看已經歸檔的項目。",
+    "viewAll": "查看全部 {count} 個分類"
+  },
+  "atlas": {
+    "eyebrow": "社群聚集地 · ATLAS",
+    "title": "讓興趣連結更近一點。",
+    "description": "公開位置會匯聚成一片片區域。看到的是社群的大致分布，而不是某一個人的座標。",
+    "cta": "打開聚集地",
+    "empty": "還沒有公開的聚合位置",
+    "viewLabel": "聚合視圖 / AGGREGATED",
+    "legend": "每個亮點是一個公開網格",
+    "legendMuted": "不含具體座標"
+  },
+  "stats": {
+    "publicLocationsSuffix": " 人公開了位置",
+    "peopleSharedLabel": "位同好公開了位置",
+    "none": "還沒有人公開位置",
+    "aggregatedOnly": "公開位置只以聚合網格顯示",
+    "privacyNote": "不顯示具體座標"
+  },
+  "roadmap": {
+    "eyebrow": "正在建設 · BUILDING",
+    "title": "有些能力，還在路上。",
+    "note": "下面這些還沒有上線。做好了，會出現在這裡。",
+    "status": "開發中",
+    "items": {
+      "dglab": {
+        "title": "郊狼連接 DG-LAB",
+        "note": "把裝置和社群帳號連接起來。還在開發，暫時還不能用。"
+      },
+      "checkin": {
+        "title": "地圖打卡",
+        "note": "去過的地方，以後可以留在聚集地上。"
+      },
+      "more": {
+        "title": "更多興趣連結",
+        "note": "圍繞興趣的更多連結方式，還在設計。"
+      }
+    }
+  },
+  "cta": {
+    "eyebrow": "加入社群 · JOIN",
+    "titleLead": "故事還在繼續，",
+    "titleAccent": "等你加入。",
+    "description": "認識同好，分享生活，探索屬於自己的興趣世界。",
+    "join": "加入{site}",
+    "explore": "探索興趣圈"
+  },
+  "footer": {
+    "tagline": "一個屬於興趣、分享與真實連結的社群。",
+    "slogan": "不必成為誰，做自己就好。",
+    "communityHeading": "社群",
+    "communityNavLabel": "社群頁面",
+    "joinHeading": "加入",
+    "joinNavLabel": "加入社群",
+    "nav": {
+      "home": "首頁",
+      "dynamics": "動態",
+      "circles": "興趣圈",
+      "people": "人物誌",
+      "map": "聚集地",
+      "login": "登入",
+      "join": "加入社群",
+      "publish": "發動態"
+    },
+    "copyright": "© {year} {site} · 不必成為誰，做自己就好。",
+    "motto": "SHARE · CONNECT · BE YOURSELF"
+  }
+}

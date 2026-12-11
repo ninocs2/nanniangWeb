@@ -13,21 +13,25 @@ const props = withDefaults(defineProps<{
   showEventTitle: false
 })
 
-function formatDate(value: string | null) {
+const { t } = useI18n()
+const { formatDate } = useLocaleIntl()
+
+/** 发布日期按当前语言渲染；后端只给 ISO 日期，不参与翻译。 */
+function resolveDateLabel(value: string | null) {
   if (!value) return ''
   const date = new Date(value.length === 10 ? `${value}T00:00:00+08:00` : value)
   if (Number.isNaN(date.getTime())) return ''
-  return new Intl.DateTimeFormat('zh-CN', {
+  return formatDate(date, {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
     timeZone: 'Asia/Shanghai'
-  }).format(date)
+  })
 }
 
 const items = computed(() => props.sources.map(source => ({
   ...source,
-  dateLabel: formatDate(source.publishedOn),
+  dateLabel: resolveDateLabel(source.publishedOn),
   href: source.url?.trim() || source.archivedUrl?.trim() || ''
 })))
 </script>
@@ -60,7 +64,7 @@ const items = computed(() => props.sources.map(source => ({
           <span
             v-if="showEventTitle && source.eventTitle"
             class="people-source-event"
-          >出自「{{ source.eventTitle }}」</span>
+          >{{ t('profile.source.eventFrom', { title: source.eventTitle }) }}</span>
           <span class="people-source-meta">
             {{ source.sourceTypeLabel }}<template v-if="source.publisher"> · {{ source.publisher }}</template><template v-if="source.dateLabel"> · {{ source.dateLabel }}</template>
           </span>

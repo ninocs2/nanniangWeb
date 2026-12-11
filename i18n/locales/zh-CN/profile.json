@@ -1,0 +1,48 @@
+{
+  "card": {
+    "openAria": "查看人物档案：{name}",
+    "coverAlt": "{name}的档案封面",
+    "featured": "推荐",
+    "tagsAria": "人物标签",
+    "collectedOn": "收录 {date}"
+  },
+  "hero": {
+    "crumbAria": "面包屑导航",
+    "crumbRoot": "人物志",
+    "backToCategory": "返回分类",
+    "coverAlt": "{name}的横幅封面",
+    "tagsAria": "人物标签",
+    "socialAria": "社交账号",
+    "socialLabel": "{label}：{value}",
+    "socialCopyAria": "复制 {label}：{value}",
+    "socialCopyTitle": "点击复制 {label}：{value}",
+    "copied": "已复制",
+    "facts": {
+      "category": "分类",
+      "occupation": "身份",
+      "origin": "地区",
+      "active": "活跃"
+    }
+  },
+  "timeline": {
+    "empty": "暂无收录内容。",
+    "mediaAlt": "{title} 媒体 {index}",
+    "mediaOpenAria": {
+      "video": "{title} 视频 {index}，打开媒体预览",
+      "image": "{title} 配图 {index}，打开媒体预览"
+    },
+    "responseLabel": "当事方回应",
+    "sourcesCount": "来源 {count} 条"
+  },
+  "source": {
+    "eventFrom": "出自「{title}」"
+  },
+  "eventType": {
+    "experience": "经历",
+    "milestone": "重要事件",
+    "statement": "公开言论",
+    "work": "作品",
+    "controversy": "公开争议"
+  },
+  "avatarFallbackGlyph": "人"
+}
