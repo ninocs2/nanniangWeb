@@ -6,7 +6,7 @@ const OAUTH_RETURN_COOKIE_NAME = 'nanniang_oauth_return_to'
 const OAUTH_COOKIE_MAX_AGE = 30 * 60
 const NONCE_PATTERN = /^[A-Za-z0-9_-]{16,128}$/
 
-export default defineEventHandler((event) => {
+export default defineEventHandler(async (event) => {
   const provider = String(getRouterParam(event, 'provider') || '').toLowerCase()
   if (!OAUTH_PROVIDERS.has(provider)) {
     throw createError({ statusCode: 404, statusMessage: '不支持的第三方登录平台' })
@@ -60,5 +60,13 @@ export default defineEventHandler((event) => {
     deleteCookie(event, OAUTH_RETURN_COOKIE_NAME, { path: '/' })
   }
   setResponseHeader(event, 'cache-control', 'no-store')
-  return sendRedirect(event, authorizeUrl, 302)
+  const redirectTarget = await proxyOAuthRedirect(event, authorizeUrl)
+  const providerRedirect = validateOAuthBindingTarget(
+    redirectTarget.toString(),
+    provider
+  )
+  if (!providerRedirect && !isTrustedFrontendRedirect(event, redirectTarget)) {
+    throw createError({ statusCode: 502, statusMessage: 'OAuth  authorize 跳转地址无效' })
+  }
+  return sendRedirect(event, redirectTarget.toString(), 302)
 })

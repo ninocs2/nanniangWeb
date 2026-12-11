@@ -36,7 +36,7 @@ const items = [
             class="roadmap__eyebrow"
             data-reveal
           >
-            <span class="roadmap__index">05</span>
+            <span class="roadmap__index">06</span>
             <span class="roadmap__eyebrow-line" />
             <span>正在建设 · BUILDING</span>
           </p>

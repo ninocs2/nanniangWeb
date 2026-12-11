@@ -26,7 +26,6 @@ import SettingsNav from '@/components/settings/SettingsNav.vue'
 import TotpAuthenticator from '@/components/settings/TotpAuthenticator.vue'
 import {
   consumeOAuthNonce,
-  resolveOAuthTargetUrl,
   startOAuthBindingFlow
 } from '@/utils/oauth'
 
@@ -238,7 +237,7 @@ const handleBinding = async (binding: OAuthBinding) => {
     if (!isAuthSuccess(response) || !response.data?.authorizeUrl) {
       throw new Error(response.message || response.msg || '无法发起绑定')
     }
-    const authorizeUrl = resolveOAuthTargetUrl(response.data.authorizeUrl)
+    const authorizeUrl = String(response.data.authorizeUrl).trim()
     if (!/^https:\/\//i.test(authorizeUrl)) {
       throw new Error('第三方绑定地址无效')
     }

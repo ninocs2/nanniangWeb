@@ -20,7 +20,13 @@ export function useNotificationUnread() {
       total: Math.max(0, value.total),
       announcement: Math.max(0, value.announcement),
       system: Math.max(0, value.system),
-      privateMessage: Math.max(0, value.privateMessage)
+      privateMessage: Math.max(0, value.privateMessage),
+      interactions: Object.fromEntries(
+        Object.entries(value.interactions ?? {}).map(([type, count]) => [
+          type,
+          Math.max(0, Math.trunc(Number(count) || 0))
+        ])
+      )
     }
   }
 

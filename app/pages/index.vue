@@ -2,6 +2,7 @@
 import type { RouteLocationRaw } from 'vue-router'
 import { fetchPublicDynamicsFeed } from '@/api/dynamics'
 import { fetchInterestCircles, type InterestCircle } from '@/api/interestCircles'
+import { fetchPeopleCategories, unwrapPeopleData, type PeopleCategory } from '@/api/people'
 import { fetchUserMapHeatmap } from '@/api/users'
 import { useSystemConfig } from '@/api/system'
 import type { HomeFeed } from '@/types/landing'
@@ -17,6 +18,7 @@ import LandingHero from '@/components/landing/LandingHero.vue'
 import LandingManifesto from '@/components/landing/LandingManifesto.vue'
 import LandingFeatureShowcase from '@/components/landing/LandingFeatureShowcase.vue'
 import LandingCommunity from '@/components/landing/LandingCommunity.vue'
+import LandingPeopleArchive from '@/components/landing/LandingPeopleArchive.vue'
 import LandingMapShowcase from '@/components/landing/LandingMapShowcase.vue'
 import LandingRoadmap from '@/components/landing/LandingRoadmap.vue'
 import LandingJoinCta from '@/components/landing/LandingJoinCta.vue'
@@ -68,6 +70,23 @@ const { data: heatmapData } = useAsyncData('home-heatmap', async () => {
   lazy: true
 })
 
+/**
+ * 人物志分类索引：首页的推广段需要真实分类，直接在服务端取一次；
+ * 接口异常时退化为空数组，页面仍然完整（不伪造分类与人数）。
+ */
+const { data: peopleCategories } = await useAsyncData<PeopleCategory[]>(
+  'home-people-categories',
+  async () => {
+    try {
+      const response = await fetchPeopleCategories($api)
+      return unwrapPeopleData<PeopleCategory[]>(response, '人物志分类加载失败')
+    } catch {
+      return []
+    }
+  },
+  { server: true, lazy: false }
+)
+
 const homeFeed = computed<HomeFeed>(() => (
   feedData.value ?? { spotlight: null, supporting: [], items: [] }
 ))
@@ -93,7 +112,7 @@ const joinTo = computed<RouteLocationRaw>(() => {
   return '/taffy'
 })
 
-const description = '男娘网是一个属于兴趣、分享与真实连接的社区。分享动态、探索兴趣圈、查看社区聚集地，让每一种兴趣都能找到共鸣。'
+const description = '男娘网是一个属于兴趣、分享与真实连接的社区。分享动态、探索兴趣圈、查看社区聚集地，也可以在人物志里翻阅各圈子的档案。'
 
 useSeoMeta({
   description,
@@ -140,6 +159,8 @@ useScrollReveal(pageEl)
         :loading="feedLoading"
         :failed="feedFailed"
       />
+
+      <LandingPeopleArchive :categories="peopleCategories ?? []" />
 
       <LandingMapShowcase
         :dots="heatDots"

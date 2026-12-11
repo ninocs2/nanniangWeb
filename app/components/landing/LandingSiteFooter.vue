@@ -48,6 +48,9 @@ const year = new Date().getFullYear()
         <NuxtLink to="/circles">
           兴趣圈
         </NuxtLink>
+        <NuxtLink to="/people">
+          人物志
+        </NuxtLink>
         <NuxtLink to="/map">
           聚集地
         </NuxtLink>

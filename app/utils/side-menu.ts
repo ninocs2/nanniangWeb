@@ -63,6 +63,12 @@ export const sideMenuItems: SideMenuItem[] = [
     requiresAuth: false
   },
   {
+    label: '人物志',
+    icon: 'i-lucide-notebook-text',
+    to: '/people',
+    requiresAuth: false
+  },
+  {
     label: '聚集地-地区分布',
     icon: 'i-lucide-map',
     to: '/map',

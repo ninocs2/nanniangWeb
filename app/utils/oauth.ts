@@ -11,17 +11,6 @@ interface PendingOAuthFlow {
   createdAt: number
 }
 
-function trimUrl(value: string) {
-  return value.trim().replace(/\/+$/, '')
-}
-
-export function resolveOAuthTargetUrl(pathOrUrl: string) {
-  if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl
-  const apiBase = trimUrl(String(useRuntimeConfig().public.apiBase || ''))
-  if (!apiBase) throw new Error('缺少线上 API 地址')
-  return `${apiBase}${pathOrUrl.replace(/^\/api(?=\/|$)/, '') || '/'}`
-}
-
 function createOAuthNonce() {
   const cryptoApi = globalThis.crypto
   if (!cryptoApi) throw new Error('当前设备不支持安全随机数')

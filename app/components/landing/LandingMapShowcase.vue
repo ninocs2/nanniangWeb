@@ -26,7 +26,7 @@ const hasCount = computed(() => (
           data-reveal
         >
           <p class="atlas__eyebrow">
-            <span class="atlas__index">04</span>
+            <span class="atlas__index">05</span>
             <span class="atlas__eyebrow-line" />
             <span>社区聚集地 · ATLAS</span>
           </p>

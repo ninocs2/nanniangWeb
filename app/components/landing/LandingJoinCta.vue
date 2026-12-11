@@ -23,7 +23,7 @@ defineProps<{
           aria-hidden="true"
         />
         <p class="cta__eyebrow">
-          <span class="cta__index">06</span>
+          <span class="cta__index">07</span>
           <span class="cta__eyebrow-line" />
           <span>加入社区 · JOIN</span>
         </p>

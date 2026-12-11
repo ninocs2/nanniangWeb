@@ -7,6 +7,13 @@ export interface NotificationUnread {
   announcement: number
   system: number
   privateMessage: number
+  interactions?: Record<string, number>
+}
+
+export interface NotificationActor {
+  account: string
+  userName: string | null
+  avatarUrl: string
 }
 
 export interface NotificationItem {
@@ -18,6 +25,7 @@ export interface NotificationItem {
   senderAccount: string | null
   senderName: string | null
   senderAvatarUrl: string | null
+  actors?: NotificationActor[]
   occurredAt: string
   read: boolean
   eventType: 'ANNOUNCEMENT' | 'FOLLOW' | 'COMMENT' | 'LIKE' | 'REPOST' | 'FAVORITE' | 'SYSTEM' | 'PRIVATE'
@@ -84,7 +92,8 @@ export const emptyNotificationUnread = (): NotificationUnread => ({
   total: 0,
   announcement: 0,
   system: 0,
-  privateMessage: 0
+  privateMessage: 0,
+  interactions: {}
 })
 
 export function normalizeNotificationType(value: unknown): NotificationType {

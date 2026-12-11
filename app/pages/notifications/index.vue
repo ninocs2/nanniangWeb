@@ -15,6 +15,7 @@ import {
   fetchNotifications,
   markAllNotificationsRead,
   markNotificationRead,
+  type NotificationActor,
   type NotificationItem
 } from '@/api/notifications'
 import NotificationListSkeleton from '@/components/notifications/NotificationListSkeleton.vue'
@@ -41,6 +42,7 @@ const hasMore = ref(false)
 const markingAll = ref(false)
 const loadError = ref('')
 const failedAvatarIds = ref(new Set<string>())
+const failedActorAvatarKeys = ref(new Set<string>())
 const selectedNotification = ref<NotificationItem | null>(null)
 const bodyScroll = useBodyScrollLock()
 
@@ -67,15 +69,26 @@ const normalizeFilter = (value: unknown): NotificationFilter => {
 }
 
 const activeFilter = computed<NotificationFilter>(() => normalizeFilter(route.query.type))
-const loadedFilter = ref<NotificationFilter>(activeFilter.value)
 const visibleItems = computed(() => (
   activeFilter.value === 'ALL'
     ? items.value
     : items.value.filter(item => item.eventType === activeFilter.value)
 ))
+const normalizeUnreadCount = (value: unknown) => {
+  const count = Number(value)
+  return Number.isFinite(count) ? Math.max(0, Math.trunc(count)) : 0
+}
 const messageUnread = computed(() => (
-  Math.max(0, unread.value.total - unread.value.privateMessage)
+  normalizeUnreadCount(unread.value.total - unread.value.privateMessage)
 ))
+const filterUnreadCount = (filter: NotificationFilter) => {
+  if (filter === 'ALL') return messageUnread.value
+  if (filter === 'ANNOUNCEMENT') {
+    return normalizeUnreadCount(unread.value.announcement)
+  }
+  if (filter === 'SYSTEM') return normalizeUnreadCount(unread.value.system)
+  return normalizeUnreadCount(unread.value.interactions?.[filter])
+}
 const unreadLabel = computed(() => (
   messageUnread.value > 99 ? '99+' : String(messageUnread.value)
 ))
@@ -104,6 +117,40 @@ const senderAvatarUrl = (item: NotificationItem) => (
     ? item.senderAvatarUrl
     : '/emoji_u1f365.svg'
 )
+
+const notificationActors = (item: NotificationItem): NotificationActor[] => {
+  if (item.actors?.length) return item.actors
+  if (!item.senderAccount) return []
+  return [{
+    account: item.senderAccount,
+    userName: item.senderName,
+    avatarUrl: senderAvatarUrl(item)
+  }]
+}
+
+const visibleNotificationActors = (item: NotificationItem) => (
+  notificationActors(item).slice(0, 3)
+)
+
+const remainingNotificationActors = (item: NotificationItem) => (
+  Math.max(0, notificationActors(item).length - 3)
+)
+
+const actorAvatarKey = (item: NotificationItem, actor: NotificationActor) => (
+  `${item.type}:${item.id}:${actor.account}`
+)
+
+const actorAvatarUrl = (item: NotificationItem, actor: NotificationActor) => (
+  !failedActorAvatarKeys.value.has(actorAvatarKey(item, actor)) && actor.avatarUrl
+    ? actor.avatarUrl
+    : '/emoji_u1f365.svg'
+)
+
+const handleActorAvatarError = (item: NotificationItem, actor: NotificationActor) => {
+  const next = new Set(failedActorAvatarKeys.value)
+  next.add(actorAvatarKey(item, actor))
+  failedActorAvatarKeys.value = next
+}
 
 const handleAvatarError = (item: NotificationItem) => {
   const next = new Set(failedAvatarIds.value)
@@ -167,7 +214,6 @@ const loadNotifications = async (refreshSummary = false, append = false) => {
     items.value = append ? [...items.value, ...visiblePage] : visiblePage
     loadedRawCount = offset + listResponse.data.length
     hasMore.value = listResponse.data.length === PAGE_SIZE
-    loadedFilter.value = activeFilter.value
 
     if (refreshSummary) {
       await refreshUnread()
@@ -278,10 +324,6 @@ watch(isLoggedIn, (loggedIn) => {
   }
   void loadNotifications(true)
 })
-
-watch(activeFilter, () => {
-  if (isLoggedIn.value) void loadNotifications()
-})
 </script>
 
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
@@ -330,11 +372,8 @@ watch(activeFilter, () => {
           @click="changeFilter(filter.id)"
         >
           {{ filter.label }}
-          <small v-if="filter.id === 'ANNOUNCEMENT' && unread.announcement">
-            {{ unread.announcement }}
-          </small>
-          <small v-else-if="filter.id === 'SYSTEM' && unread.system">
-            {{ unread.system }}
+          <small v-if="filterUnreadCount(filter.id)">
+            {{ filterUnreadCount(filter.id) }}
           </small>
         </button>
       </nav>
@@ -365,7 +404,6 @@ watch(activeFilter, () => {
       >
         <ol
           v-if="visibleItems.length"
-          :key="`list-${loadedFilter}`"
           class="notification-list"
         >
           <li
@@ -382,9 +420,41 @@ watch(activeFilter, () => {
               @click="openNotificationContent(item)"
             />
 
-            <span class="notification-type-icon">
+            <span
+              class="notification-type-icon"
+              :class="{ 'notification-type-icon--group': notificationActors(item).length > 1 }"
+            >
+              <span
+                v-if="notificationActors(item).length > 1"
+                class="notification-avatar-group"
+                :aria-label="`${notificationActors(item).length} 位用户参与了这条通知`"
+              >
+                <NuxtLink
+                  v-for="actor in visibleNotificationActors(item)"
+                  :key="actor.account"
+                  :to="publicProfilePath(actor.account)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="notification-avatar-member"
+                  :aria-label="`在新标签页查看 ${actor.userName || actor.account}的用户空间`"
+                >
+                  <img
+                    :src="actorAvatarUrl(item, actor)"
+                    :alt="`${actor.userName || actor.account}的头像`"
+                    class="notification-sender-avatar"
+                    @error="handleActorAvatarError(item, actor)"
+                  >
+                </NuxtLink>
+                <span
+                  v-if="remainingNotificationActors(item)"
+                  class="notification-avatar-more"
+                  :title="`还有 ${remainingNotificationActors(item)} 位用户`"
+                >
+                  +{{ remainingNotificationActors(item) }}
+                </span>
+              </span>
               <NuxtLink
-                v-if="item.senderAccount"
+                v-else-if="item.senderAccount"
                 :to="senderProfilePath(item)"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -449,7 +519,6 @@ watch(activeFilter, () => {
 
         <div
           v-else
-          :key="`empty-${loadedFilter}`"
           class="notification-empty"
         >
           <Bell :size="28" />
@@ -512,8 +581,46 @@ watch(activeFilter, () => {
               {{ selectedNotification.title }}
             </h2>
 
+            <div
+              v-if="notificationActors(selectedNotification).length > 1"
+              class="notification-detail-actor-summary"
+            >
+              <span
+                class="notification-avatar-group"
+                :aria-label="`${notificationActors(selectedNotification).length} 位用户参与了这条通知`"
+              >
+                <NuxtLink
+                  v-for="actor in visibleNotificationActors(selectedNotification)"
+                  :key="actor.account"
+                  :to="publicProfilePath(actor.account)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="notification-avatar-member"
+                  :aria-label="`在新标签页查看 ${actor.userName || actor.account}的用户空间`"
+                >
+                  <img
+                    :src="actorAvatarUrl(selectedNotification, actor)"
+                    :alt="`${actor.userName || actor.account}的头像`"
+                    class="notification-sender-avatar"
+                    @error="handleActorAvatarError(selectedNotification, actor)"
+                  >
+                </NuxtLink>
+                <span
+                  v-if="remainingNotificationActors(selectedNotification)"
+                  class="notification-avatar-more"
+                >
+                  +{{ remainingNotificationActors(selectedNotification) }}
+                </span>
+              </span>
+              <span>
+                <strong>{{ notificationActors(selectedNotification).length }} 位用户参与了这条通知</strong>
+                <small>最近一位：{{ notificationActors(selectedNotification)[0]?.userName
+                  || notificationActors(selectedNotification)[0]?.account }}</small>
+              </span>
+            </div>
+
             <NuxtLink
-              v-if="selectedNotification.senderAccount"
+              v-else-if="selectedNotification.senderAccount"
               :to="senderProfilePath(selectedNotification)"
               target="_blank"
               rel="noopener noreferrer"
@@ -728,8 +835,10 @@ watch(activeFilter, () => {
   padding: 0 0.2rem;
   color: var(--nn-ink);
   font-size: 0.62rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
   place-items: center;
-  background: var(--nn-brand);
+  background: var(--nn-sky);
   border-radius: 999px;
 }
 
@@ -838,6 +947,10 @@ watch(activeFilter, () => {
     background-color 0.16s ease;
 }
 
+.notification-item:has(.notification-avatar-group) {
+  grid-template-columns: 112px minmax(0, 1fr);
+}
+
 .notification-card-action {
   position: absolute;
   inset: 0;
@@ -890,6 +1003,70 @@ watch(activeFilter, () => {
 .notification-item:has(.notification-sender-link) .notification-type-icon {
   background: transparent;
   border-radius: 50%;
+}
+
+.notification-type-icon--group {
+  width: 112px;
+  justify-items: start;
+  overflow: visible;
+  background: transparent;
+  border-radius: 12px;
+}
+
+.notification-avatar-group {
+  display: flex;
+  align-items: center;
+  padding-left: 1px;
+  pointer-events: auto;
+}
+
+.notification-avatar-member,
+.notification-avatar-more {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  margin-left: -9px;
+  overflow: hidden;
+  color: var(--nn-text-soft);
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-decoration: none;
+  background: var(--nn-well);
+  border: 2px solid var(--nn-card);
+  border-radius: 50%;
+  place-items: center;
+}
+
+.notification-avatar-member {
+  pointer-events: auto;
+}
+
+.notification-avatar-member:nth-child(1),
+.notification-avatar-more:nth-child(1) {
+  margin-left: 0;
+}
+
+.notification-avatar-member:nth-child(1) {
+  z-index: 3;
+}
+
+.notification-avatar-member:nth-child(2) {
+  z-index: 2;
+}
+
+.notification-avatar-member:nth-child(3) {
+  z-index: 1;
+}
+
+.notification-avatar-member img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.notification-avatar-member:hover img {
+  filter: brightness(1.12);
 }
 
 .notification-sender-avatar {
@@ -1121,6 +1298,29 @@ watch(activeFilter, () => {
 
 .notification-detail-sender:hover strong {
   color: var(--nn-sky);
+}
+
+.notification-detail-actor-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-top: 1rem;
+  color: var(--nn-text-soft);
+}
+
+.notification-detail-actor-summary > span:last-child {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.notification-detail-actor-summary strong {
+  color: var(--nn-text);
+  font-size: 0.9rem;
+}
+
+.notification-detail-actor-summary small {
+  color: var(--nn-text-muted);
+  font-size: 0.72rem;
 }
 
 .notification-detail-content {

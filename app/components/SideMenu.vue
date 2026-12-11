@@ -1089,7 +1089,7 @@ if (import.meta.client) {
     font-weight: 750;
     line-height: 16px;
     text-align: center;
-    background: var(--nn-brand);
+    background: var(--nn-sky);
     border: 1px solid var(--nn-canvas);
     border-radius: 999px;
   }

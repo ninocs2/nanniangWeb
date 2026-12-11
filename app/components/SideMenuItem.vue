@@ -259,7 +259,7 @@ const badgeText = computed(() => (
   font-weight: 700;
   line-height: 1;
   place-items: center;
-  background: var(--nn-brand);
+  background: var(--nn-sky);
   border: 1px solid rgb(91 206 250 / 42%);
   border-radius: 999px;
   box-shadow: 0 3px 12px rgb(91 206 250 / 38%);
