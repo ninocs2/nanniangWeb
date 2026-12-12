@@ -7,7 +7,6 @@ import auth from './auth.json'
 import category from './category.json'
 import circles from './circles.json'
 import common from './common.json'
-import content from './content.json'
 import discover from './discover.json'
 import dynamics from './dynamics.json'
 import error from './error.json'
@@ -31,7 +30,6 @@ export default {
   category,
   circles,
   common,
-  content,
   discover,
   dynamics,
   error,

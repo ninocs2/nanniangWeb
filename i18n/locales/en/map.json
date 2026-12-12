@@ -3,6 +3,137 @@
   "description": "See the exact gathering spots and how many people are there, based on the coordinates users choose to publish.",
   "mapLoading": "Loading Amap…",
   "mapLoadingAria": "Loading Amap",
+  "auth": {
+    "required": "Log in to check in or view your footprints"
+  },
+  "layers": {
+    "label": "Map layers",
+    "all": "All",
+    "spots": "Spots only",
+    "photos": "Photos",
+    "heatmap": "Heatmap only"
+  },
+  "spots": {
+    "stats": "Gathering spots",
+    "statsShort": "Spots",
+    "loading": "Loading gathering spots…",
+    "loadFailed": "Couldn't load gathering spots",
+    "pluginFailed": "Couldn't load the marker cluster plugin",
+    "countAria": "{count} check-ins",
+    "photoAria": "View check-in photos for {name}"
+  },
+  "checkin": {
+    "action": "Check in here",
+    "eyebrow": "Leave a footprint",
+    "title": "Places you've been",
+    "description": "Choose a public place and leave this encounter on the gathering map.",
+    "close": "Close check-in panel",
+    "success": "Check-in saved. Find it in My footprints.",
+    "cancel": "Cancel",
+    "submit": "Save this check-in",
+    "submitting": "Saving…",
+    "place": {
+      "title": "Where did you meet?",
+      "name": "Place name",
+      "namePlaceholder": "Search for or enter a public place",
+      "searchPlaceholder": "Search landmarks, cafés, bookshops nearby…",
+      "searchLabel": "Search nearby public places",
+      "search": "Search",
+      "searching": "Searching…",
+      "locating": "Trying to get your current location…",
+      "hint": "We search public places within 50 km first. If location is unavailable, you can still search for a city landmark.",
+      "nearby": "Nearby public place"
+    },
+    "tags": {
+      "title": "How did it feel?",
+      "explore": "Exploring",
+      "meetup": "Meetup",
+      "convention": "Convention",
+      "walk": "Walk",
+      "memorial": "Memorial"
+    },
+    "photos": {
+      "title": "Photos",
+      "add": "Add photos from this visit",
+      "addMore": "Add more",
+      "hint": "Up to 9 photos. PNG, JPEG, WebP or GIF, no more than 10MB each.",
+      "privacyHint": "Photos on public check-ins appear at the gathering spot. Anonymous and private check-ins never publish photos.",
+      "previewAlt": "Map check-in photo",
+      "remove": "Remove photo",
+      "retry": "Upload failed, retry",
+      "invalidType": "Choose a PNG, JPEG, WebP or GIF image",
+      "maxSize": "Each photo must be no larger than 10MB",
+      "maxCount": "A check-in can contain up to 9 photos",
+      "stillUploading": "Photos are still uploading. Please wait.",
+      "uploadFailed": "Some photos failed to upload. Retry or remove them."
+    },
+    "note": {
+      "title": "Leave a note for later",
+      "placeholder": "Places you've been can stay on the gathering map"
+    },
+    "privacy": {
+      "title": "Who can see this footprint?",
+      "public": {
+        "title": "Share on the gathering spot",
+        "description": "Shows your name, avatar, note and tags, and adds you to the spot count."
+      },
+      "anonymous": {
+        "title": "Count anonymously",
+        "description": "Adds to the spot count without revealing your identity, avatar or note."
+      },
+      "private": {
+        "title": "Only me",
+        "description": "Saved only in My footprints and never adds to the public spot count."
+      }
+    },
+    "errors": {
+      "searchFailed": "Couldn't search nearby places. Try a city or landmark name.",
+      "spotNameRequired": "Enter or choose a public place",
+      "locationRequired": "No location is available yet. Search for a place or allow location access.",
+      "noteTooLong": "Your note cannot exceed 150 characters",
+      "submitFailed": "Couldn't save this check-in. Please try again later."
+    }
+  },
+  "spot": {
+    "eyebrow": "Gathering spot",
+    "close": "Close gathering spot details",
+    "addressFallback": "Address not available yet",
+    "checkinCount": "{count} check-ins",
+    "noteOnlyTags": "Stopped by here and left a footprint.",
+    "timelineEyebrow": "Community notes",
+    "timelineTitle": "What happened here",
+    "loadFailed": "Couldn't load public notes. Please try again later.",
+    "retry": "Reload",
+    "emptyTitle": "No public notes yet",
+    "emptyHint": "Your public check-in can be the first note here.",
+    "loadMore": "Load earlier notes",
+    "loadingMore": "Loading…",
+    "recentUsers": "Recently visited",
+    "checkinAction": "I've been here too"
+  },
+  "footprints": {
+    "action": "My footprints",
+    "eyebrow": "Private collection",
+    "title": "My footprints",
+    "description": "Every place you've visited stays here, including private check-ins.",
+    "close": "Close my footprints",
+    "guestTitle": "Log in to revisit your path",
+    "guestDescription": "Public, anonymous and private check-ins are all saved in your personal footprints.",
+    "login": "Log in",
+    "loadFailed": "Couldn't load your footprints. Please try again later.",
+    "retry": "Reload",
+    "emptyTitle": "No footprints yet",
+    "emptyHint": "Choose a public place on the map and leave your first check-in.",
+    "addressFallback": "Address not available yet",
+    "deleteConfirm": "Delete this footprint?",
+    "cancel": "Keep",
+    "delete": "Delete",
+    "visibility": {
+      "public": "Public",
+      "anonymous": "Anonymous",
+      "private": "Only me"
+    }
+  },
   "heatmap": {
     "title": "Gathering heatmap",
     "description": "The brighter the color, the more users have shared their location in that area",
@@ -24,7 +155,7 @@
       "sourceIp": "IP location",
       "failed": "Couldn't identify your city, showing the nationwide heatmap"
     },
-    "refresh": "Refresh heatmap",
+    "refresh": "Refresh",
     "refreshing": "Refreshing…",
     "reload": "Reload",
     "legend": {
@@ -40,8 +171,7 @@
     "empty": {
       "title": "Nobody has shared a location yet",
       "hint": "Turn on “Show my location on the community map” in settings, and your location will count toward the heatmap as an anonymous grid."
-    },
-    "note": "Opening this page requests your location once, only to move the map to your city. The heatmap never shows individual users or transfers real coordinates, and it only counts healthy accounts with “Show my location on the community map” turned on."
+    }
   },
   "picker": {
     "search": "Search nearby",

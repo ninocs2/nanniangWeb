@@ -61,8 +61,13 @@ const mediaKey = (media: DynamicMedia, index: number): string => {
   return `url:${typeof media.url === 'string' ? media.url : ''}:${index}`
 }
 
-const loadedMedia = reactive(new Set<string>())
-const failedMedia = reactive(new Set<string>())
+const {
+  isLoaded: isLoadedKey,
+  isFailed: isFailedKey,
+  isPending: isPendingKey,
+  markLoaded: markLoadedKey,
+  markFailed: markFailedKey
+} = useMediaLoadState()
 const measuredRatios = reactive(new Map<string, number>())
 
 const mediaSrc = (media: DynamicMedia): string => (
@@ -100,17 +105,20 @@ const singleStyle = computed<Record<string, string>>(() => {
 })
 
 const isLoaded = (media: DynamicMedia, index: number) => (
-  loadedMedia.has(mediaKey(media, index))
+  isLoadedKey(mediaKey(media, index))
 )
 
 const isFailed = (media: DynamicMedia, index: number) => (
-  failedMedia.has(mediaKey(media, index))
+  isFailedKey(mediaKey(media, index))
+)
+
+const isPending = (media: DynamicMedia, index: number) => (
+  isPendingKey(mediaKey(media, index))
 )
 
 const commitLoaded = (media: DynamicMedia, index: number, image: HTMLImageElement | null) => {
   const key = mediaKey(media, index)
-  failedMedia.delete(key)
-  loadedMedia.add(key)
+  markLoadedKey(key)
   if (measuredRatios.has(key)) return
   const width = Number(media.width)
   const height = Number(media.height)
@@ -126,8 +134,7 @@ const handleImageLoad = (media: DynamicMedia, index: number, event: Event) => {
 
 const markFailed = (media: DynamicMedia, index: number) => {
   const key = mediaKey(media, index)
-  loadedMedia.delete(key)
-  failedMedia.add(key)
+  markFailedKey(key)
 }
 
 const groupLabel = computed(() => {
@@ -189,10 +196,9 @@ onMounted(() => {
         @error="markFailed(mediaItem, index)"
       >
 
-      <span
-        v-if="!isLoaded(mediaItem, index) && !isFailed(mediaItem, index)"
-        class="nn-skeleton media-skeleton"
-        aria-hidden="true"
+      <MediaSkeletonOverlay
+        v-if="isPending(mediaItem, index)"
+        :show="isPending(mediaItem, index)"
       />
       <span
         v-else-if="isFailed(mediaItem, index)"
@@ -320,12 +326,6 @@ onMounted(() => {
 
 .is-grid .media-tile {
   aspect-ratio: 1;
-}
-
-.media-skeleton {
-  position: absolute;
-  inset: 0;
-  border-radius: 0;
 }
 
 .media-fallback {

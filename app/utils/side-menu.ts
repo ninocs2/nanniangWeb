@@ -82,8 +82,27 @@ export const sideMenuItems: SideMenuItem[] = [
   {
     labelKey: 'navigation.items.map',
     icon: 'i-lucide-map',
-    to: '/map',
-    requiresAuth: false
+    requiresAuth: false,
+    children: [
+      {
+        labelKey: 'navigation.items.mapHeatmap',
+        icon: 'i-lucide-flame',
+        to: '/map/heatmap',
+        requiresAuth: false
+      },
+      {
+        labelKey: 'navigation.items.footprints',
+        icon: 'i-lucide-footprints',
+        to: '/map/footprints',
+        requiresAuth: true
+      },
+      {
+        labelKey: 'navigation.items.convention',
+        icon: 'i-lucide-ticket',
+        to: '/map/convention',
+        requiresAuth: true
+      }
+    ]
   },
   {
     labelKey: 'navigation.items.notifications',

@@ -80,6 +80,20 @@ interface ActiveMedia {
 
 const mediaLightboxOpen = ref(false)
 const activeMedia = ref<ActiveMedia | null>(null)
+const {
+  isLoaded: isLoadedKey,
+  isPending: isPendingKey,
+  markLoaded: markLoadedKey,
+  markFailed: markFailedKey
+} = useMediaLoadState()
+
+const mediaKey = (entryId: string | number, index: number, src: string) => (
+  `${entryId}:${index}:${src}`
+)
+const isMediaLoaded = (key: string) => isLoadedKey(key)
+const isMediaPending = (key: string) => isPendingKey(key)
+const markMediaLoaded = (key: string) => markLoadedKey(key)
+const markMediaFailed = (key: string) => markFailedKey(key)
 
 const openMedia = (src: string, alt: string) => {
   activeMedia.value = {
@@ -219,6 +233,9 @@ const items = computed(() => props.entries.map((entry) => {
               height="450"
               loading="lazy"
               decoding="async"
+              :class="{ 'is-loaded': isMediaLoaded(mediaKey(entry.id, index, media.src)) }"
+              @load="markMediaLoaded(mediaKey(entry.id, index, media.src))"
+              @error="markMediaFailed(mediaKey(entry.id, index, media.src))"
             >
             <video
               v-else
@@ -227,6 +244,12 @@ const items = computed(() => props.entries.map((entry) => {
               playsinline
               preload="metadata"
               aria-hidden="true"
+              :class="{ 'is-loaded': isMediaLoaded(mediaKey(entry.id, index, media.src)) }"
+              @loadeddata="markMediaLoaded(mediaKey(entry.id, index, media.src))"
+              @error="markMediaFailed(mediaKey(entry.id, index, media.src))"
+            />
+            <MediaSkeletonOverlay
+              :show="isMediaPending(mediaKey(entry.id, index, media.src))"
             />
             <span
               v-if="media.mediaType === 'VIDEO'"
@@ -483,6 +506,13 @@ const items = computed(() => props.entries.map((entry) => {
   height: auto;
   aspect-ratio: 16 / 9;
   object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.people-event-figure img.is-loaded,
+.people-event-figure video.is-loaded {
+  opacity: 1;
 }
 
 .people-event-play {
@@ -594,6 +624,13 @@ const items = computed(() => props.entries.map((entry) => {
 
   .people-event {
     gap: var(--people-space-2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .people-event-figure img,
+  .people-event-figure video {
+    transition: none;
   }
 }
 </style>

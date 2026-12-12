@@ -2,7 +2,6 @@
 <script setup lang="ts">
 import { fetchPeopleCategory, type PeopleCategory } from '@/api/people'
 import { useSystemConfig } from '@/api/system'
-import { CONTENT_LOCALES, type ContentLocale } from '@/composables/i18n/useContentLocale'
 import {
   buildPeopleCategorySeo,
   pickDefaultShareImage
@@ -24,13 +23,11 @@ if (!categorySlug) {
   throw createError({ statusCode: 404, statusMessage: t('people.error.categoryNotFound') })
 }
 
-/**
- * 分类数据按内容语言加载；key 带 locale，切换语言后自动重新请求。
- */
+/** 分类数据不区分内容语言：接口只返回简体中文原文。 */
 const { data, error } = await useAsyncData(
-  () => `people-category:${categorySlug}:${contentLocale.value}`,
-  () => fetchPeopleCategory($api, categorySlug, contentLocale.value),
-  { server: true, lazy: false, watch: [contentLocale] }
+  `people-category:${categorySlug}`,
+  () => fetchPeopleCategory($api, categorySlug),
+  { server: true, lazy: false }
 )
 
 /**
@@ -78,20 +75,9 @@ const isCanonicalListing = computed(() => {
 })
 
 /**
- * 该分类真实存在的语言版本：原文语言 + 后端确认存在译文的语言。
- * hreflang 只声明这些，避免为没有译文的页面生成「重复的多语言版本」。
+ * 人物志内容只有简体中文原文：页面在中文原文与当前界面语言之间存在对应版本，
+ * 其它语言不声明 hreflang，避免出现「声明了却没有译文」的重复页面。
  */
-const availableLocales = computed<ContentLocale[]>(() => {
-  const current = category.value
-  const available = new Set<ContentLocale>(['zh-CN', contentLocale.value])
-  if (current?.availableLocales) {
-    for (const locale of CONTENT_LOCALES) {
-      if (current.availableLocales.includes(locale)) available.add(locale)
-    }
-  }
-  return CONTENT_LOCALES.filter(locale => available.has(locale))
-})
-
 const seoContext = computed(() => ({
   locale: contentLocale.value,
   t,
@@ -113,7 +99,7 @@ const categorySeo = computed(() => {
         indexable: false
       },
       ogType: 'website' as const,
-      locales: availableLocales.value
+      locales: [contentLocale.value]
     }
   }
   const seoPayload = buildPeopleCategorySeo(current, {
@@ -124,7 +110,7 @@ const categorySeo = computed(() => {
     path: `/people/${encodeURIComponent(current.slug)}`,
     payload: seoPayload,
     ogType: 'website' as const,
-    locales: availableLocales.value
+    locales: [contentLocale.value]
   }
 })
 

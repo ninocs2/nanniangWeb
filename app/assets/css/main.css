@@ -301,6 +301,23 @@ html.light .hero-image-scrim {
   animation: nn-skeleton-shimmer 1.45s ease-in-out infinite;
 }
 
+.media-skeleton-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+.media-skeleton-fade-enter-active,
+.media-skeleton-fade-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.media-skeleton-fade-enter-from,
+.media-skeleton-fade-leave-to {
+  opacity: 0;
+}
+
 @keyframes nn-skeleton-shimmer {
   from {
     background-position: 100% 0;
@@ -319,6 +336,11 @@ html.light .hero-image-scrim {
   .nn-skeleton {
     background: rgb(148 163 184 / 12%);
     animation: none;
+  }
+
+  .media-skeleton-fade-enter-active,
+  .media-skeleton-fade-leave-active {
+    transition: none;
   }
 }
 

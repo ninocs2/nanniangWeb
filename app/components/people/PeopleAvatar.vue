@@ -27,16 +27,24 @@ const props = withDefaults(defineProps<{
   preview: true
 })
 
-const failed = ref(false)
 const previewOpen = ref(false)
+const {
+  isLoaded,
+  isFailed,
+  isPending,
+  markLoaded,
+  markFailed,
+  resetKey
+} = useMediaLoadState()
 
 const { t } = useI18n()
 
-watch(() => props.src, () => {
-  failed.value = false
+const mediaKey = computed(() => props.src?.trim() || '')
+watch(mediaKey, (key, previous) => {
+  if (previous) resetKey(previous)
 })
 
-const showImage = computed(() => Boolean(props.src?.trim()) && !failed.value)
+const showImage = computed(() => Boolean(mediaKey.value) && !isFailed(mediaKey.value))
 const previewSrc = computed(() => props.src?.trim() || '')
 const initial = computed(() => props.name?.trim().slice(0, 1) || t('category.avatarFallbackGlyph'))
 const avatarAlt = computed(() => t('category.avatarAlt', { name: props.name }))
@@ -65,9 +73,16 @@ const openPreview = (event: MouseEvent) => {
       :height="pixelSize"
       :loading="eager ? 'eager' : 'lazy'"
       decoding="async"
+      :class="{ 'is-loaded': isLoaded(mediaKey) }"
       @click="openPreview"
-      @error="failed = true"
+      @load="markLoaded(mediaKey)"
+      @error="markFailed(mediaKey)"
     >
+    <MediaSkeletonOverlay
+      v-if="showImage"
+      :show="isPending(mediaKey)"
+      radius="50%"
+    />
     <component
       :is="icon"
       v-else-if="icon"
@@ -129,6 +144,12 @@ const openPreview = (event: MouseEvent) => {
   height: 100%;
   object-fit: cover;
   object-position: center;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.people-avatar img.is-loaded {
+  opacity: 1;
 }
 
 .people-avatar.is-previewable img {
@@ -157,5 +178,11 @@ const openPreview = (event: MouseEvent) => {
 
 .people-avatar.is-sm .people-avatar-initial {
   font-size: 1.15rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .people-avatar img {
+    transition: none;
+  }
 }
 </style>

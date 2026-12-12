@@ -3,6 +3,137 @@
   "description": "ユーザーが自ら公開した緯度・経度から、集まる場所の具体的な地点と人数を確認できます。",
   "mapLoading": "高徳地図を読み込んでいます…",
   "mapLoadingAria": "高徳地図を読み込み中",
+  "auth": {
+    "required": "チェックインや足あとの確認にはログインが必要です"
+  },
+  "layers": {
+    "label": "地図レイヤー",
+    "all": "すべて",
+    "spots": "集まる場所のみ",
+    "photos": "写真",
+    "heatmap": "ヒートマップのみ"
+  },
+  "spots": {
+    "stats": "集まる場所",
+    "statsShort": "場所",
+    "loading": "集まる場所を読み込み中…",
+    "loadFailed": "集まる場所を読み込めませんでした",
+    "pluginFailed": "マーカークラスタープラグインを読み込めませんでした",
+    "countAria": "{count} 人がチェックイン",
+    "photoAria": "{name} のチェックイン写真を見る"
+  },
+  "checkin": {
+    "action": "ここでチェックイン",
+    "eyebrow": "足あとを残す",
+    "title": "訪れた場所",
+    "description": "公共の場所を選んで、この出会いを集まる場所に残しましょう。",
+    "close": "チェックインパネルを閉じる",
+    "success": "チェックインを保存しました。「自分の足あと」で確認できます",
+    "cancel": "キャンセル",
+    "submit": "チェックインを残す",
+    "submitting": "保存中…",
+    "place": {
+      "title": "どこで出会った？",
+      "name": "場所の名前",
+      "namePlaceholder": "公共の場所を検索または入力",
+      "searchPlaceholder": "周辺のランドマーク、カフェ、書店を検索…",
+      "searchLabel": "周辺の公共施設を検索",
+      "search": "検索",
+      "searching": "検索中…",
+      "locating": "現在地を取得しています…",
+      "hint": "周辺 50km の公共施設を優先して検索します。位置情報を取得できない場合も、街やランドマークを検索できます。",
+      "nearby": "周辺の公共施設"
+    },
+    "tags": {
+      "title": "今回の気分",
+      "explore": "お店巡り",
+      "meetup": "オフ会",
+      "convention": "イベント",
+      "walk": "散歩",
+      "memorial": "記念"
+    },
+    "photos": {
+      "title": "写真",
+      "add": "今回の写真を追加",
+      "addMore": "さらに追加",
+      "hint": "最大 9 枚、PNG・JPEG・WebP・GIF に対応。1 枚 10MB までです。",
+      "privacyHint": "公開チェックインの写真は集まる場所に表示されます。匿名・自分のみの写真は公開されません。",
+      "previewAlt": "地図チェックインの写真",
+      "remove": "写真を削除",
+      "retry": "アップロード失敗、再試行",
+      "invalidType": "PNG、JPEG、WebP、GIF 画像を選択してください",
+      "maxSize": "1 枚の写真は 10MB 以下にしてください",
+      "maxCount": "1 回のチェックインで最大 9 枚までです",
+      "stillUploading": "写真をアップロード中です。お待ちください",
+      "uploadFailed": "アップロードに失敗した写真があります。再試行するか削除してください"
+    },
+    "note": {
+      "title": "未来の自分へひとこと",
+      "placeholder": "訪れた場所は、これからも集まる場所に残せます"
+    },
+    "privacy": {
+      "title": "この足あとを誰に見せる？",
+      "public": {
+        "title": "集まる場所に公開",
+        "description": "名前、アイコン、メモ、タグを表示し、人数にも加算します。"
+      },
+      "anonymous": {
+        "title": "匿名で人数だけ加算",
+        "description": "集まる場所の人数にだけ加算し、名前、アイコン、メモは公開しません。"
+      },
+      "private": {
+        "title": "自分のみ表示",
+        "description": "「自分の足あと」にだけ保存し、公開人数には加算しません。"
+      }
+    },
+    "errors": {
+      "searchFailed": "周辺の場所を検索できませんでした。街やランドマーク名を入力してください",
+      "spotNameRequired": "公共の場所を入力または選択してください",
+      "locationRequired": "利用できる地点がありません。場所を検索するか位置情報を許可してください",
+      "noteTooLong": "メモは 150 文字以内にしてください",
+      "submitFailed": "チェックインを保存できませんでした。しばらくしてからお試しください"
+    }
+  },
+  "spot": {
+    "eyebrow": "集まる場所",
+    "close": "場所の詳細を閉じる",
+    "addressFallback": "住所はまだありません",
+    "checkinCount": "累計 {count} 人",
+    "noteOnlyTags": "ここを訪れ、足あとを残しました。",
+    "timelineEyebrow": "みんなのメモ",
+    "timelineTitle": "ここで起きたこと",
+    "loadFailed": "公開メモを読み込めませんでした",
+    "retry": "再読み込み",
+    "emptyTitle": "公開メモはまだありません",
+    "emptyHint": "「集まる場所に公開」でチェックインすると、最初のひとことになります。",
+    "loadMore": "以前のメモを読む",
+    "loadingMore": "読み込み中…",
+    "recentUsers": "最近の訪問者",
+    "checkinAction": "私もここに来ました"
+  },
+  "footprints": {
+    "action": "自分の足あと",
+    "eyebrow": "プライベート記録",
+    "title": "自分の足あと",
+    "description": "訪れたすべての場所を、自分のみ公開の記録も含めて残します。",
+    "close": "自分の足あとを閉じる",
+    "guestTitle": "ログインして歩いた道を見る",
+    "guestDescription": "公開・匿名・自分のみのチェックインは、すべて個人の足あとに保存されます。",
+    "login": "ログイン",
+    "loadFailed": "足あとを読み込めませんでした",
+    "retry": "再読み込み",
+    "emptyTitle": "足あとはまだありません",
+    "emptyHint": "地図で公共の場所を選び、最初のチェックインを残しましょう。",
+    "addressFallback": "住所はまだありません",
+    "deleteConfirm": "この足あとを削除しますか？",
+    "cancel": "残す",
+    "delete": "削除",
+    "visibility": {
+      "public": "公開",
+      "anonymous": "匿名",
+      "private": "自分のみ"
+    }
+  },
   "heatmap": {
     "title": "集まる場所のヒートマップ",
     "description": "色が明るいほど、そのエリアで位置を公開しているユーザーが多いことを示します",
@@ -24,7 +155,7 @@
       "sourceIp": "IP による位置情報",
       "failed": "現在の街を特定できませんでした。全国のヒートマップを表示します"
     },
-    "refresh": "ヒートマップを更新",
+    "refresh": "更新",
     "refreshing": "更新中…",
     "reload": "再読み込み",
     "legend": {
@@ -40,8 +171,7 @@
     "empty": {
       "title": "まだ誰も位置を公開していません",
       "hint": "設定で「地図に自分の位置を表示」をオンにすると、あなたの位置は匿名グリッドとしてヒートマップに集計されます。"
-    },
-    "note": "ページを開いたときに一度だけ位置情報を要求しますが、これは地図をあなたの街へ移動するためだけに使います。ヒートマップは個々のユーザーの地点を表示せず、実際の緯度・経度も送信しません。「地図に自分の位置を表示」をオンにしている正常なアカウントのみを集計します。"
+    }
   },
   "picker": {
     "search": "周辺を検索",

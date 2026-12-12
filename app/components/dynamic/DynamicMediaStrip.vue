@@ -26,8 +26,13 @@ const isSingle = computed(() => items.value.length === 1)
 const isTriple = computed(() => items.value.length === 3)
 
 /* 每张图单独记录加载状态，未加载完先铺骨架，失败显示占位。 */
-const loadedMedia = reactive(new Set<string>())
-const failedMedia = reactive(new Set<string>())
+const {
+  isLoaded: isLoadedKey,
+  isFailed: isFailedKey,
+  isPending: isPendingKey,
+  markLoaded: markLoadedKey,
+  markFailed: markFailedKey
+} = useMediaLoadState()
 /* 老动态没有返回像素时，用图片自身的尺寸补一次比例，行为与旧版一致。 */
 const measuredRatios = reactive(new Map<string, number>())
 
@@ -75,8 +80,7 @@ const frameStyle = (media: DynamicMedia) => {
 
 const markMediaLoaded = (media: DynamicMedia, event: Event) => {
   const key = mediaKey(media)
-  failedMedia.delete(key)
-  loadedMedia.add(key)
+  markLoadedKey(key)
   if (resolveMediaRatio(media) !== null) return
   const image = event.currentTarget
   if (!(image instanceof HTMLImageElement) || !image.naturalWidth || !image.naturalHeight) {
@@ -86,8 +90,7 @@ const markMediaLoaded = (media: DynamicMedia, event: Event) => {
 }
 
 const markMediaFailed = (key: string) => {
-  loadedMedia.delete(key)
-  failedMedia.add(key)
+  markFailedKey(key)
 }
 
 const mediaSrc = (media: DynamicMedia) => (
@@ -121,7 +124,7 @@ const mediaSrc = (media: DynamicMedia) => (
         :alt="mediaItem.mediaType === 'VIDEO'
           ? t('dynamics.media.videoThumbnailAlt')
           : t('dynamics.media.imageAlt')"
-        :class="{ 'is-loaded': loadedMedia.has(mediaKey(mediaItem)) }"
+        :class="{ 'is-loaded': isLoadedKey(mediaKey(mediaItem)) }"
         decoding="async"
         loading="lazy"
         @load="markMediaLoaded(mediaItem, $event)"
@@ -138,17 +141,15 @@ const mediaSrc = (media: DynamicMedia) => (
         />
       </span>
       <span
-        v-if="failedMedia.has(mediaKey(mediaItem))"
+        v-if="isFailedKey(mediaKey(mediaItem))"
         class="dynamic-media-fallback"
         aria-hidden="true"
       >
         <ImageOff :size="20" />
       </span>
-      <span
+      <MediaSkeletonOverlay
         v-else
-        class="nn-skeleton dynamic-media-skeleton"
-        :class="{ 'is-hidden': loadedMedia.has(mediaKey(mediaItem)) }"
-        aria-hidden="true"
+        :show="isPendingKey(mediaKey(mediaItem))"
       />
     </span>
     <span
@@ -234,19 +235,6 @@ const mediaSrc = (media: DynamicMedia) => (
   opacity: 1;
 }
 
-.dynamic-media-skeleton {
-  position: absolute;
-  inset: 0;
-  border-radius: 0;
-  transition: opacity 0.3s ease;
-}
-
-.dynamic-media-skeleton.is-hidden {
-  opacity: 0;
-  pointer-events: none;
-  animation: none;
-}
-
 .dynamic-media-fallback {
   display: grid;
   position: absolute;
@@ -314,7 +302,7 @@ const mediaSrc = (media: DynamicMedia) => (
 
 @media (prefers-reduced-motion: reduce) {
   .dynamic-media-item img,
-  .dynamic-media-skeleton {
+  :deep(.media-skeleton-overlay) {
     transition: none;
   }
 }

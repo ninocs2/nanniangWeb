@@ -6,7 +6,6 @@ import {
   type PeopleProfileDetail
 } from '@/api/people'
 import { useSystemConfig } from '@/api/system'
-import { CONTENT_LOCALES, type ContentLocale } from '@/composables/i18n/useContentLocale'
 import {
   buildPeoplePersonJsonLd,
   buildPeoplePersonSeo,
@@ -31,13 +30,11 @@ if (!categorySlug || !personSlug) {
   throw createError({ statusCode: 404, statusMessage: t('people.error.personNotFound') })
 }
 
-/**
- * 人物档案按内容语言加载；key 带 locale，切换语言后自动重新请求。
- */
+/** 人物档案不区分内容语言：接口只返回简体中文原文。 */
 const { data, error } = await useAsyncData(
-  () => `people-person:${categorySlug}:${personSlug}:${contentLocale.value}`,
-  () => fetchPeopleProfileInCategory($api, categorySlug, personSlug, contentLocale.value),
-  { server: true, lazy: false, watch: [contentLocale] }
+  `people-person:${categorySlug}:${personSlug}`,
+  () => fetchPeopleProfileInCategory($api, categorySlug, personSlug),
+  { server: true, lazy: false }
 )
 
 /**
@@ -103,18 +100,7 @@ const seoBaseUrl = normalizeSiteBase(runtimeConfig.public.siteUrl)
   || normalizeSiteBase(requestUrl.origin)
 const shareFallback = pickDefaultShareImage(systemConfig.value)
 
-/** 该档案真实存在的语言版本（原文语言 + 后端确认有译文的语言）。 */
-const availableLocales = computed<ContentLocale[]>(() => {
-  const current = profile.value
-  const available = new Set<ContentLocale>(['zh-CN', contentLocale.value])
-  if (current?.availableLocales) {
-    for (const locale of CONTENT_LOCALES) {
-      if (current.availableLocales.includes(locale)) available.add(locale)
-    }
-  }
-  return CONTENT_LOCALES.filter(locale => available.has(locale))
-})
-
+/** 人物档案内容只有简体中文原文，hreflang 只声明中文原文与当前界面语言。 */
 const seoContext = computed(() => ({
   locale: contentLocale.value,
   t,
@@ -136,7 +122,7 @@ const personSeo = computed(() => {
         indexable: false
       },
       ogType: 'profile' as const,
-      locales: availableLocales.value
+      locales: [contentLocale.value]
     }
   }
   const seoPayload = buildPeoplePersonSeo(current, seoContext.value)
@@ -144,7 +130,7 @@ const personSeo = computed(() => {
     path: `/people/${encodeURIComponent(current.categorySlug)}/${encodeURIComponent(current.slug)}`,
     payload: seoPayload,
     ogType: 'profile' as const,
-    locales: availableLocales.value,
+    locales: [contentLocale.value],
     jsonLd: buildPeoplePersonJsonLd(current, seoContext.value, seoPayload)
   }
 })
@@ -163,11 +149,6 @@ usePeopleSeo(() => personSeo.value)
       <PeopleProfileHero
         :profile="profile"
         data-reveal
-      />
-
-      <ContentLocaleNotice
-        :translated="profile.translated"
-        :locale="profile.locale"
       />
 
       <div class="people-detail-body">

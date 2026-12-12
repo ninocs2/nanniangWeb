@@ -9,7 +9,10 @@
     "discover": "发现",
     "circles": "同好",
     "people": "人物志",
-    "map": "聚集地-地区分布",
+    "map": "聚集地",
+    "mapHeatmap": "聚集地热力图",
+    "footprints": "我的足迹",
+    "convention": "漫展",
     "notifications": "消息",
     "chat": "私聊"
   },

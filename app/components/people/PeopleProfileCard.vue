@@ -53,6 +53,7 @@ const publishedLabel = computed(() => {
       :initial="initial"
       :accent="accent"
       :scrim="false"
+      :preview="false"
     >
       <span
         v-if="person.featured"

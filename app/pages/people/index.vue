@@ -6,7 +6,6 @@ import {
   type PeopleCategory
 } from '@/api/people'
 import { useSystemConfig } from '@/api/system'
-import { CONTENT_LOCALES, type ContentLocale } from '@/composables/i18n/useContentLocale'
 import {
   buildPeopleHomeJsonLd,
   buildPeopleHomeSeo,
@@ -25,8 +24,8 @@ const { $api } = useNuxtApp()
 const { data: systemConfig } = await useSystemConfig()
 
 /**
- * 数据按内容语言加载：key 里带 locale，切换语言后自动重新请求，
- * 不会继续展示上一门语言的人物志内容。
+ * 人物志内容只有简体中文原文：
+ * 接口不传语言参数，界面文案与 SEO 仍按当前语言渲染。
  */
 const {
   data: categories,
@@ -34,13 +33,13 @@ const {
   error,
   refresh
 } = await useAsyncData(
-  () => `people-categories-${contentLocale.value}`,
-  () => fetchPeopleCategories($api, contentLocale.value)
+  'people-categories',
+  () => fetchPeopleCategories($api)
     .then(response => unwrapPeopleData<PeopleCategory[]>(
       response,
       t('people.home.errorDescription')
     )),
-  { default: () => [] as PeopleCategory[], watch: [contentLocale] }
+  { default: () => [] as PeopleCategory[] }
 )
 
 const loading = computed(() => status.value === 'pending' && !categories.value.length)
@@ -65,22 +64,6 @@ const stats = computed(() => [
   { label: t('people.home.stats.tags'), value: totalTags.value }
 ])
 
-/** 首页在哪些语言下真的有内容：原文语言 + 至少一个分类存在译文的语言。 */
-const availableLocales = computed<ContentLocale[]>(() => {
-  const available = new Set<ContentLocale>(['zh-CN', contentLocale.value])
-  for (const category of categories.value) {
-    for (const locale of CONTENT_LOCALES) {
-      if (category.availableLocales?.includes(locale)) available.add(locale)
-    }
-  }
-  return CONTENT_LOCALES.filter(locale => available.has(locale))
-})
-
-/** 首页聚合了多个分类，只要有一个分类缺译文就给出整体提示。 */
-const anyUntranslated = computed(() => (
-  categories.value.length > 0 && categories.value.some(category => !category.translated)
-))
-
 const runtimeConfig = useRuntimeConfig()
 const requestUrl = useRequestURL()
 const seoBaseUrl = normalizeSiteBase(runtimeConfig.public.siteUrl)
@@ -100,7 +83,7 @@ const homeSeo = computed(() => {
     path: '/people',
     payload,
     ogType: 'website' as const,
-    locales: availableLocales.value,
+    locales: [contentLocale.value],
     jsonLd: buildPeopleHomeJsonLd(categories.value, seoContext.value, payload)
   }
 })
@@ -139,11 +122,6 @@ usePeopleSeo(() => homeSeo.value)
         </div>
       </dl>
     </header>
-
-    <ContentLocaleNotice
-      :translated="!anyUntranslated"
-      :locale="contentLocale"
-    />
 
     <section class="people-section">
       <div

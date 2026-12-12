@@ -9,7 +9,10 @@
     "discover": "Discover",
     "circles": "Circles",
     "people": "People archive",
-    "map": "Gathering spots · Regions",
+    "map": "Gathering spots",
+    "mapHeatmap": "Gathering heatmap",
+    "footprints": "My footprints",
+    "convention": "ACG convention",
     "notifications": "Notifications",
     "chat": "Messages"
   },

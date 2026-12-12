@@ -3,6 +3,137 @@
   "description": "依使用者主動公開的經緯度查看聚集地的精確點位與人數。",
   "mapLoading": "正在載入高德地圖…",
   "mapLoadingAria": "正在載入高德地圖",
+  "auth": {
+    "required": "登入後才能打卡或查看個人足跡"
+  },
+  "layers": {
+    "label": "地圖圖層",
+    "all": "全部檢視",
+    "spots": "僅聚集地",
+    "photos": "照片",
+    "heatmap": "僅熱力圖"
+  },
+  "spots": {
+    "stats": "聚集地數量",
+    "statsShort": "聚集地",
+    "loading": "正在載入聚集地…",
+    "loadFailed": "聚集地載入失敗",
+    "pluginFailed": "聚集地聚合外掛載入失敗",
+    "countAria": "{count} 人次打卡",
+    "photoAria": "查看 {name} 的打卡照片"
+  },
+  "checkin": {
+    "action": "在此打卡",
+    "eyebrow": "留下足跡",
+    "title": "去過的地方",
+    "description": "選擇公共場所，把這次相遇留在聚集地上。",
+    "close": "關閉打卡面板",
+    "success": "打卡已留下，去「我的足跡」看看吧",
+    "cancel": "取消",
+    "submit": "留下這次打卡",
+    "submitting": "正在留下…",
+    "place": {
+      "title": "在哪裡相遇",
+      "name": "聚集地名稱",
+      "namePlaceholder": "搜尋或填寫公共場所名稱",
+      "searchPlaceholder": "搜尋附近地標、咖啡館、書店…",
+      "searchLabel": "搜尋附近公共場所",
+      "search": "搜尋",
+      "searching": "搜尋中…",
+      "locating": "正在嘗試取得目前位置…",
+      "hint": "會優先搜尋周邊 50 公里的公共場所；定位失敗時也可以直接搜尋城市地標。",
+      "nearby": "附近公共場所"
+    },
+    "tags": {
+      "title": "這次是什麼心情",
+      "explore": "探店",
+      "meetup": "面基",
+      "convention": "漫展",
+      "walk": "散步",
+      "memorial": "紀念"
+    },
+    "photos": {
+      "title": "照片",
+      "add": "加入這次的照片",
+      "addMore": "繼續加入",
+      "hint": "最多 9 張，支援 PNG、JPEG、WebP、GIF，單張不超過 10MB。",
+      "privacyHint": "公開打卡的照片會顯示在聚集地；匿名和私密打卡不會公開照片。",
+      "previewAlt": "地圖打卡照片",
+      "remove": "移除照片",
+      "retry": "上傳失敗，重試",
+      "invalidType": "請選擇 PNG、JPEG、WebP 或 GIF 圖片",
+      "maxSize": "單張照片不能超過 10MB",
+      "maxCount": "每次打卡最多上傳 9 張照片",
+      "stillUploading": "照片仍在上傳，請稍候",
+      "uploadFailed": "還有照片上傳失敗，請重試或移除"
+    },
+    "note": {
+      "title": "給以後留句話",
+      "placeholder": "去過的地方，以後可以留在聚集地上"
+    },
+    "privacy": {
+      "title": "誰可以看到這次足跡",
+      "public": {
+        "title": "公開留在聚集地",
+        "description": "顯示暱稱、頭像、留言與標籤，並計入聚集地人數。"
+      },
+      "anonymous": {
+        "title": "匿名僅計人數",
+        "description": "只計入聚集地熱度，不會公開身分、頭像或留言。"
+      },
+      "private": {
+        "title": "僅自己可見",
+        "description": "只保存在「我的足跡」中，不會增加聚集地公開人數。"
+      }
+    },
+    "errors": {
+      "searchFailed": "附近地點搜尋失敗，請嘗試輸入城市或地標名稱",
+      "spotNameRequired": "請填寫或選擇一個公共場所",
+      "locationRequired": "還沒有可用的地點，請搜尋地點或允許定位",
+      "noteTooLong": "心得不能超過 150 個字元",
+      "submitFailed": "打卡沒有儲存成功，請稍後再試"
+    }
+  },
+  "spot": {
+    "eyebrow": "聚集地",
+    "close": "關閉聚集地詳情",
+    "addressFallback": "地址暫未補充",
+    "checkinCount": "累計 {count} 人次",
+    "noteOnlyTags": "來過這裡，留下了幾步足跡。",
+    "timelineEyebrow": "同好留言",
+    "timelineTitle": "這裡發生過什麼",
+    "loadFailed": "公開留言載入失敗，請稍後再試",
+    "retry": "重新載入",
+    "emptyTitle": "還沒有公開留言",
+    "emptyHint": "你的「公開留在聚集地」打卡會成為這裡的第一句話。",
+    "loadMore": "載入更早的留言",
+    "loadingMore": "載入中…",
+    "recentUsers": "最近來過",
+    "checkinAction": "我也來過這裡"
+  },
+  "footprints": {
+    "action": "我的足跡",
+    "eyebrow": "私下收藏",
+    "title": "我的足跡",
+    "description": "所有去過的地方都留在這裡，包括僅自己可見的紀錄。",
+    "close": "關閉我的足跡",
+    "guestTitle": "登入後看看走過的路",
+    "guestDescription": "你的公開、匿名和私密打卡都會保存在個人足跡裡。",
+    "login": "去登入",
+    "loadFailed": "足跡載入失敗，請稍後再試",
+    "retry": "重新載入",
+    "emptyTitle": "還沒有留下足跡",
+    "emptyHint": "在地圖上選一個公共場所，寫下第一次打卡吧。",
+    "addressFallback": "地址暫未補充",
+    "deleteConfirm": "確定刪除這條足跡？",
+    "cancel": "保留",
+    "delete": "刪除",
+    "visibility": {
+      "public": "公開",
+      "anonymous": "匿名",
+      "private": "僅自己"
+    }
+  },
   "heatmap": {
     "title": "聚集地熱力圖",
     "description": "顏色越亮表示該區域公開位置的使用者越多",
@@ -24,7 +155,7 @@
       "sourceIp": "IP 定位",
       "failed": "無法辨識所在城市，先看全國熱力圖"
     },
-    "refresh": "重新整理熱力圖",
+    "refresh": "重新整理",
     "refreshing": "重新整理中…",
     "reload": "重新載入",
     "legend": {
@@ -40,8 +171,7 @@
     "empty": {
       "title": "還沒有人公開位置",
       "hint": "在設定裡開啟「在聚集地地圖顯示我的位置」，你的位置會以匿名網格計入熱力圖。"
-    },
-    "note": "進入頁面時會請求一次定位，只用於把地圖移到你所在的城市；熱力圖不顯示個別使用者點位，也不會傳輸真實經緯度。僅統計已開啟「在聚集地地圖顯示我的位置」的正常帳號。"
+    }
   },
   "picker": {
     "search": "搜尋附近",

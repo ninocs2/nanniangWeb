@@ -28,16 +28,24 @@ const props = withDefaults(defineProps<{
   preview: true
 })
 
-const failed = ref(false)
 const previewOpen = ref(false)
+const {
+  isLoaded,
+  isFailed,
+  isPending,
+  markLoaded,
+  markFailed,
+  resetKey
+} = useMediaLoadState()
 
 const { t } = useI18n()
 
-watch(() => props.src, () => {
-  failed.value = false
+const mediaKey = computed(() => props.src?.trim() || '')
+watch(mediaKey, (key, previous) => {
+  if (previous) resetKey(previous)
 })
 
-const showImage = computed(() => Boolean(props.src?.trim()) && !failed.value)
+const showImage = computed(() => Boolean(mediaKey.value) && !isFailed(mediaKey.value))
 const previewSrc = computed(() => props.src?.trim() || '')
 const glyph = computed(() => props.initial?.trim().slice(0, 1) || t('category.coverFallbackGlyph'))
 const accentStyle = computed(() => (
@@ -74,9 +82,15 @@ const intrinsicSize = computed(() => (
       :fetchpriority="eager ? 'high' : 'auto'"
       decoding="async"
       class="people-cover-image"
+      :class="{ 'is-loaded': isLoaded(mediaKey) }"
       @click="openPreview"
-      @error="failed = true"
+      @load="markLoaded(mediaKey)"
+      @error="markFailed(mediaKey)"
     >
+    <MediaSkeletonOverlay
+      v-if="showImage"
+      :show="isPending(mediaKey)"
+    />
     <span
       v-else
       class="people-cover-fallback"
@@ -90,7 +104,7 @@ const intrinsicSize = computed(() => (
     </span>
 
     <span
-      v-if="scrim"
+      v-if="scrim && (!showImage || isLoaded(mediaKey))"
       class="people-cover-scrim"
       aria-hidden="true"
     />
@@ -137,6 +151,12 @@ const intrinsicSize = computed(() => (
   height: 100%;
   object-fit: cover;
   object-position: center;
+  opacity: 0;
+  transition: opacity 0.24s ease;
+}
+
+.people-cover-image.is-loaded {
+  opacity: 1;
 }
 
 .people-cover.is-previewable .people-cover-image {
@@ -191,6 +211,12 @@ const intrinsicSize = computed(() => (
 
   .people-cover-initial {
     font-size: 2.2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .people-cover-image {
+    transition: none;
   }
 }
 </style>

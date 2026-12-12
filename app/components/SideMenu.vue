@@ -1,19 +1,11 @@
 <!-- eslint-disable better-tailwindcss/no-unknown-classes -->
 <script setup lang="ts">
 import {
-  Check,
   Home,
-  Languages,
-  LogOut,
   CloudSun,
-  Monitor,
-  Moon,
   MoreHorizontal,
   Search,
-  Settings,
   SquarePen,
-  Sun,
-  SunMoon,
   Users
 } from 'lucide-vue-next'
 import {
@@ -46,43 +38,15 @@ const {
 }))
 const route = useRoute()
 const router = useRouter()
-const colorMode = useColorMode()
 const { t } = useI18n()
 /** 站内链接统一带语言前缀：当前语言是 ja 时 /dynamics 会解析成 /ja/dynamics。 */
 const localePath = useLocalePath()
 const loginRequiredMessage = computed(() => t('navigation.requiresLogin'))
 
-/**
- * 外观三种模式：浅色 / 深色 / 跟随系统。
- * 「跟随系统」写入的是 colorMode.preference = 'system'，
- * 之后系统切换深色时页面会实时跟随（@nuxtjs/color-mode 会监听 prefers-color-scheme）。
- */
-const colorModeOptions = [
-  { value: 'light' as const, labelKey: 'navigation.colorMode.light', icon: Sun },
-  { value: 'dark' as const, labelKey: 'navigation.colorMode.dark', icon: Moon },
-  { value: 'system' as const, labelKey: 'navigation.colorMode.system', icon: Monitor }
-]
-const colorModePreference = computed(() => colorMode.preference ?? 'system')
-/** 当前真正生效的配色（跟随系统时随系统变化），用于菜单里的状态提示。 */
-const resolvedColorMode = computed(() => (colorMode.value === 'light' ? 'light' : 'dark'))
 const mobileMoreOpen = ref(false)
 const mobileMoreWrap = ref<HTMLElement | null>(null)
 const desktopMoreWrap = ref<HTMLElement | null>(null)
 
-/** 「更多」菜单里同时只展开一个二级面板（语言 / 外观）。 */
-const openSection = ref<'language' | 'appearance' | null>(null)
-const toggleSection = (section: 'language' | 'appearance') => {
-  openSection.value = openSection.value === section ? null : section
-}
-const selectColorMode = (mode: 'light' | 'dark' | 'system') => {
-  colorMode.preference = mode
-  openSection.value = null
-  mobileMoreOpen.value = false
-}
-// 菜单收起时把二级面板也收起来，下次打开保持简洁
-watch(mobileMoreOpen, (open) => {
-  if (!open) openSection.value = null
-})
 const userInfo = computed(() => session.value?.user ?? null)
 const userDisplayName = computed(() => (
   isLoggedIn.value
@@ -379,105 +343,13 @@ if (import.meta.client) {
               <MoreHorizontal :size="18" />
             </button>
 
-            <Transition name="mobile-more">
-              <div
-                v-if="mobileMoreOpen"
-                class="mobile-more-menu side-menu-more-menu"
-                role="menu"
-                :aria-label="t('navigation.accountMenu')"
-              >
-                <div
-                  class="mobile-more-actions"
-                  role="group"
-                >
-                  <button
-                    type="button"
-                    class="mobile-more-action"
-                    :class="{ active: openSection === 'language' }"
-                    role="menuitem"
-                    :title="t('locale.label')"
-                    :aria-label="t('locale.label')"
-                    :aria-expanded="openSection === 'language'"
-                    @click="toggleSection('language')"
-                  >
-                    <Languages :size="18" />
-                  </button>
-                  <button
-                    type="button"
-                    class="mobile-more-action"
-                    :class="{ active: openSection === 'appearance' }"
-                    role="menuitem"
-                    :title="t('navigation.colorMode.label')"
-                    :aria-label="t('navigation.colorMode.label')"
-                    :aria-expanded="openSection === 'appearance'"
-                    @click="toggleSection('appearance')"
-                  >
-                    <SunMoon :size="18" />
-                  </button>
-                  <NuxtLink
-                    v-if="isLoggedIn"
-                    :to="localePath('/settings')"
-                    class="mobile-more-action"
-                    role="menuitem"
-                    :title="t('navigation.settings')"
-                    :aria-label="t('navigation.settings')"
-                    @click="mobileMoreOpen = false"
-                  >
-                    <Settings :size="18" />
-                  </NuxtLink>
-                  <button
-                    v-if="isLoggedIn"
-                    type="button"
-                    class="mobile-more-action mobile-more-action--danger"
-                    role="menuitem"
-                    :title="t('navigation.logout')"
-                    :aria-label="t('navigation.logout')"
-                    @click="requestLogout"
-                  >
-                    <LogOut :size="18" />
-                  </button>
-                </div>
-                <div
-                  v-if="openSection === 'language'"
-                  class="mobile-more-panel"
-                >
-                  <LocaleSwitcher />
-                </div>
-                <div
-                  v-if="openSection === 'appearance'"
-                  class="mobile-more-panel"
-                >
-                  <button
-                    v-for="option in colorModeOptions"
-                    :key="option.value"
-                    type="button"
-                    class="mobile-more-item"
-                    role="menuitemradio"
-                    :aria-checked="colorModePreference === option.value"
-                    @click="selectColorMode(option.value)"
-                  >
-                    <component
-                      :is="option.icon"
-                      :size="17"
-                    />
-                    <span>{{ t(option.labelKey) }}</span>
-                    <Check
-                      v-if="colorModePreference === option.value"
-                      :size="15"
-                      class="color-mode-check"
-                    />
-                  </button>
-                  <span
-                    v-if="colorModePreference === 'system'"
-                    class="mobile-more-hint"
-                  >
-                    {{ resolvedColorMode === 'dark'
-                      ? t('navigation.colorMode.dark')
-                      : t('navigation.colorMode.light') }}
-                  </span>
-                </div>
-              </div>
-            </Transition>
+            <SideMenuMoreMenu
+              :show="mobileMoreOpen"
+              placement="desktop"
+              :is-logged-in="isLoggedIn"
+              @close="mobileMoreOpen = false"
+              @logout="requestLogout"
+            />
           </div>
           <NuxtLink
             v-if="!isLoggedIn"
@@ -577,105 +449,13 @@ if (import.meta.client) {
             <MoreHorizontal :size="21" />
           </button>
 
-          <Transition name="mobile-more">
-            <div
-              v-if="mobileMoreOpen"
-              class="mobile-more-menu"
-              role="menu"
-              :aria-label="t('navigation.accountMenu')"
-            >
-              <div
-                class="mobile-more-actions"
-                role="group"
-              >
-                <button
-                  type="button"
-                  class="mobile-more-action"
-                  :class="{ active: openSection === 'language' }"
-                  role="menuitem"
-                  :title="t('locale.label')"
-                  :aria-label="t('locale.label')"
-                  :aria-expanded="openSection === 'language'"
-                  @click="toggleSection('language')"
-                >
-                  <Languages :size="18" />
-                </button>
-                <button
-                  type="button"
-                  class="mobile-more-action"
-                  :class="{ active: openSection === 'appearance' }"
-                  role="menuitem"
-                  :title="t('navigation.colorMode.label')"
-                  :aria-label="t('navigation.colorMode.label')"
-                  :aria-expanded="openSection === 'appearance'"
-                  @click="toggleSection('appearance')"
-                >
-                  <SunMoon :size="18" />
-                </button>
-                <NuxtLink
-                  v-if="isLoggedIn"
-                  :to="localePath('/settings')"
-                  class="mobile-more-action"
-                  role="menuitem"
-                  :title="t('navigation.settings')"
-                  :aria-label="t('navigation.settings')"
-                  @click="mobileMoreOpen = false"
-                >
-                  <Settings :size="18" />
-                </NuxtLink>
-                <button
-                  v-if="isLoggedIn"
-                  type="button"
-                  class="mobile-more-action mobile-more-action--danger"
-                  role="menuitem"
-                  :title="t('navigation.logout')"
-                  :aria-label="t('navigation.logout')"
-                  @click="requestLogout"
-                >
-                  <LogOut :size="18" />
-                </button>
-              </div>
-              <div
-                v-if="openSection === 'language'"
-                class="mobile-more-panel"
-              >
-                <LocaleSwitcher />
-              </div>
-              <div
-                v-if="openSection === 'appearance'"
-                class="mobile-more-panel"
-              >
-                <button
-                  v-for="option in colorModeOptions"
-                  :key="option.value"
-                  type="button"
-                  class="mobile-more-item"
-                  role="menuitemradio"
-                  :aria-checked="colorModePreference === option.value"
-                  @click="selectColorMode(option.value)"
-                >
-                  <component
-                    :is="option.icon"
-                    :size="17"
-                  />
-                  <span>{{ t(option.labelKey) }}</span>
-                  <Check
-                    v-if="colorModePreference === option.value"
-                    :size="15"
-                    class="color-mode-check"
-                  />
-                </button>
-                <span
-                  v-if="colorModePreference === 'system'"
-                  class="mobile-more-hint"
-                >
-                  {{ resolvedColorMode === 'dark'
-                    ? t('navigation.colorMode.dark')
-                    : t('navigation.colorMode.light') }}
-                </span>
-              </div>
-            </div>
-          </Transition>
+          <SideMenuMoreMenu
+            :show="mobileMoreOpen"
+            placement="mobile"
+            :is-logged-in="isLoggedIn"
+            @close="mobileMoreOpen = false"
+            @logout="requestLogout"
+          />
         </div>
         <NuxtLink
           v-if="!isLoggedIn"
@@ -1036,170 +816,6 @@ if (import.meta.client) {
   color: var(--nn-text);
   background: rgb(91 206 250 / 16%);
   border-color: rgb(91 206 250 / 36%);
-}
-
-.mobile-more-menu {
-  display: grid;
-  position: absolute;
-  top: calc(100% + 0.55rem);
-  right: 0;
-  z-index: 70;
-  /* 菜单里要放下两列语言按钮，168px 会挤成一列 */
-  width: 208px;
-  /* 窄屏时不允许超出浏览器左右边缘 */
-  max-width: calc(100vw - 1.25rem);
-  /*
-   * 展开「语言 / 外观」二级面板后菜单会变高：
-   * 限制高度并允许内部滚动，保证整个菜单始终留在可视区域内。
-   * 先写 vh（旧浏览器兜底），再写 dvh（移动端地址栏收放时不越界）。
-   */
-  max-height: calc(100vh - var(--nn-chrome-top, 64px) - 1.5rem);
-  max-height: calc(100dvh - var(--nn-chrome-top, 64px) - 1.5rem);
-  gap: 0.2rem;
-  padding: 0.35rem;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  background: var(--nn-well);
-  border: 1px solid rgb(148 163 184 / 18%);
-  border-radius: 11px;
-  box-shadow: 0 16px 40px rgb(0 0 0 / 42%);
-  scrollbar-width: thin;
-}
-
-/* 「更多」菜单里的语言切换分组 */
-.mobile-more-section {
-  display: grid;
-  gap: 0.15rem;
-}
-
-.mobile-more-caption {
-  padding: 0.1rem 0.5rem 0.15rem;
-  color: var(--nn-text-muted);
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-}
-
-/* 一级操作只显示图标，语言和外观的具体选项在下方面板展开。 */
-.mobile-more-actions {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  gap: 0.3rem;
-  padding: 0.1rem;
-}
-
-.mobile-more-action {
-  display: grid;
-  min-width: 0;
-  min-height: 38px;
-  padding: 0;
-  color: var(--nn-text-soft);
-  cursor: pointer;
-  background: rgb(148 163 184 / 7%);
-  border: 1px solid rgb(148 163 184 / 16%);
-  border-radius: 8px;
-  place-items: center;
-  transition:
-    color 0.16s ease,
-    background-color 0.16s ease,
-    border-color 0.16s ease;
-}
-
-.mobile-more-action:hover,
-.mobile-more-action.active {
-  color: var(--nn-text);
-  background: rgb(91 206 250 / 14%);
-  border-color: rgb(91 206 250 / 32%);
-}
-
-.mobile-more-action--danger {
-  color: #fca5a5;
-}
-
-.mobile-more-action--danger:hover {
-  color: #fecaca;
-  background: rgb(239 68 68 / 12%);
-  border-color: rgb(239 68 68 / 28%);
-}
-
-.mobile-more-panel {
-  display: grid;
-  gap: 0.2rem;
-  padding: 0.15rem 0.2rem 0.3rem 0.5rem;
-  margin-left: 0.35rem;
-  border-left: 1px solid rgb(148 163 184 / 18%);
-}
-
-/* 当前选中的外观模式打勾，占位保证文字左对齐 */
-.color-mode-check {
-  margin-left: auto;
-  color: var(--nn-sky);
-  flex: 0 0 auto;
-}
-
-.mobile-more-hint {
-  padding: 0 0.6rem 0.15rem;
-  color: var(--nn-text-muted);
-  font-size: 0.68rem;
-  opacity: 0.85;
-}
-
-.mobile-more-item {
-  display: flex;
-  width: 100%;
-  min-height: 40px;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0 0.7rem;
-  color: var(--nn-text-soft);
-  font: inherit;
-  font-size: 0.8rem;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-  background: transparent;
-  border: 0;
-  border-radius: 8px;
-}
-
-.mobile-more-item:hover {
-  color: var(--nn-text);
-  background: rgb(91 206 250 / 14%);
-}
-
-.mobile-more-enter-active,
-.mobile-more-leave-active {
-  transition:
-    opacity 0.16s ease,
-    transform 0.16s ease;
-  transform-origin: top right;
-}
-
-.mobile-more-enter-from,
-.mobile-more-leave-to {
-  opacity: 0;
-  transform: translateY(-4px) scale(0.97);
-}
-
-.side-menu-user .side-menu-more-menu {
-  top: auto;
-  right: auto;
-  bottom: calc(100% + 0.45rem);
-  left: 0;
-  /* 侧边栏是从下往上弹的，高度受上方可视空间限制，同样内部滚动 */
-  max-height: min(70vh, calc(100vh - 6rem));
-  max-height: min(70dvh, calc(100dvh - 6rem));
-}
-
-.side-menu-user .mobile-more-enter-active,
-.side-menu-user .mobile-more-leave-active {
-  transform-origin: bottom left;
-}
-
-.side-menu-user .mobile-more-enter-from,
-.side-menu-user .mobile-more-leave-to {
-  transform: translateY(4px) scale(0.97);
 }
 
 .mobile-header,

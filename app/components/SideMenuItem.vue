@@ -29,7 +29,7 @@ const { t } = useI18n()
 /** 菜单链接统一带语言前缀：当前语言是 ja 时 /dynamics 会解析成 /ja/dynamics。 */
 const localePath = useLocalePath()
 const hasChildren = computed(() => Boolean(props.item.children?.length))
-const expanded = ref(props.depth === 0)
+const expanded = ref(false)
 const isLocked = computed(() => (
   !props.isLoggedIn && sideMenuItemRequiresAuth(props.item)
 ))

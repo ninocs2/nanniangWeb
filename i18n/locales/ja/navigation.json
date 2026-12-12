@@ -9,7 +9,10 @@
     "discover": "見つける",
     "circles": "同好サークル",
     "people": "人物誌",
-    "map": "集まる場所・地域分布",
+    "map": "集まる場所",
+    "mapHeatmap": "集まる場所のヒートマップ",
+    "footprints": "自分の足あと",
+    "convention": "アニメイベント",
     "notifications": "お知らせ",
     "chat": "個別チャット"
   },
